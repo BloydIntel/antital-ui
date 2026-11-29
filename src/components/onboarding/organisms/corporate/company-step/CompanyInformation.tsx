@@ -2,7 +2,7 @@
 
 import { useOnboardingStore } from '@/store/onboardingStore';
 import { useRouter } from 'next/navigation';
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { CompanyDetails } from '@/components/onboarding/organisms/corporate/company-step/CompanyDetails';
 import { CompanyAddress } from '@/components/onboarding/organisms/corporate/company-step/CompanyAddress';
 import { AccountRepresentativeDetails } from '@/components/onboarding/organisms/corporate/company-step/AccountRepresentativeDetails';
@@ -52,6 +52,8 @@ export function CompanyInformation() {
 
     const canProceedCurrent = validateSubStep(currentStep.id as CompanySubStepId, store);
 
+    const loginEmail = store.formData.companyEmail || store.formData.loginEmail || "";
+
     const persistExistingAccountCompanyStep = async () => {
         if (isFundraiser) {
             await onboardingService.saveFundraiserCompany({
@@ -59,7 +61,7 @@ export function CompanyInformation() {
                 tradingBrandName: store.formData.brandName || null,
                 registrationType: store.formData.registrationType,
                 registrationNumber: store.formData.registrationNumber,
-                companyLoginEmail: store.formData.loginEmail,
+                companyLoginEmail: loginEmail,
                 dateOfRegistration: store.formData.registrationDate || null,
                 companyWebsite: store.formData.companyWebsite || null,
                 businessAddress: store.formData.businessAddress || "",
@@ -75,7 +77,7 @@ export function CompanyInformation() {
             tradingBrandName: store.formData.brandName,
             registrationType: store.formData.registrationType,
             registrationNumber: store.formData.registrationNumber,
-            companyLoginEmail: store.formData.loginEmail,
+            companyLoginEmail: loginEmail,
         });
 
         await onboardingService.saveCorporateAddress({
@@ -110,7 +112,6 @@ export function CompanyInformation() {
             const isFullyValid = validateFullStep(isFundraiser ? 'fundraiser' : 'corporate', store);
 
             if (!isFullyValid) {
-
                 const firstInvalidIndex = STEPS_TO_USE.findIndex(
                     (step) => !validateSubStep(step.id as CompanySubStepId, store)
                 );
@@ -148,7 +149,7 @@ export function CompanyInformation() {
                     const data = await authService.signup({
                         firstName: companyFirstName,
                         lastName: companyLastName,
-                        email: store.formData.loginEmail,
+                        email: loginEmail,
                         userType: "Fundraiser",
                         preferredName: store.formData.brandName || undefined,
                         phoneNumber: null,
@@ -164,7 +165,7 @@ export function CompanyInformation() {
                         tradingBrandName: store.formData.brandName || undefined,
                         registrationType: store.formData.registrationType,
                         registrationNumber: store.formData.registrationNumber,
-                        companyLoginEmail: store.formData.loginEmail,
+                        companyLoginEmail: loginEmail,
                         dateOfRegistration: store.formData.registrationDate || undefined,
                         companyWebsite: store.formData.companyWebsite || undefined,
                         businessAddress: store.formData.businessAddress || undefined,
@@ -202,7 +203,7 @@ export function CompanyInformation() {
                 const data = await authService.signup({
                     firstName: firstName || store.formData.companyName || "Corporate",
                     lastName: lastName || store.formData.brandName || "Investor",
-                    email: store.formData.loginEmail,
+                    email: loginEmail,
                     userType: "CorporateInvestor",
                     preferredName: store.formData.brandName || undefined,
                     phoneNumber: store.formData.repPhoneNumber,
@@ -218,7 +219,7 @@ export function CompanyInformation() {
                     tradingBrandName: store.formData.brandName,
                     registrationType: store.formData.registrationType,
                     registrationNumber: store.formData.registrationNumber,
-                    companyLoginEmail: store.formData.loginEmail,
+                    companyLoginEmail: loginEmail,
                     dateOfRegistration: store.formData.registrationDate || undefined,
                     companyWebsite: store.formData.companyWebsite || undefined,
                     businessAddress: store.formData.businessAddress || undefined,
@@ -324,8 +325,6 @@ export function CompanyInformation() {
                     className={subStep > 0 ? "w-[230px]" : undefined}
                 />
             </div>
-
-
 
         </div>
     )

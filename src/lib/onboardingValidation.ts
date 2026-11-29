@@ -2,6 +2,13 @@ import { StepKey } from "@/constants/steps";
 import { OnboardingFormData, OnboardingState } from "@/store/onboardingStore";
 import { hasOnboardingDocument } from "@/lib/onboarding-file-upload";
 
+export const STRONG_PASSWORD_REGEX =
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+
+export const validateStrongPassword = (password: string | undefined | null): boolean => {
+    return STRONG_PASSWORD_REGEX.test(password || '');
+};
+
 export function validateStep(step: StepKey, state: OnboardingState): boolean {
     const { formData, investorUserType, emailVerified } = state;
     const { kycData } = formData;
@@ -95,28 +102,28 @@ export function validateStep(step: StepKey, state: OnboardingState): boolean {
                 const isQII = formData.selectedCategoryId === "qii";
                 return isQII
                     ? baseKyc &&
-                      !!(
-                          hasOnboardingDocument(kycData.qiiLicense, kycData.qiiLicensePathOrKey) &&
-                          hasOnboardingDocument(kycData.statusReport, kycData.statusReportPathOrKey) &&
-                          hasOnboardingDocument(
-                              kycData.boardResolution,
-                              kycData.boardResolutionPathOrKey
-                          ) &&
-                          (kycData.selfieCompleted || !!kycData.selfiePathOrKey)
-                      )
+                    !!(
+                        hasOnboardingDocument(kycData.qiiLicense, kycData.qiiLicensePathOrKey) &&
+                        hasOnboardingDocument(kycData.statusReport, kycData.statusReportPathOrKey) &&
+                        hasOnboardingDocument(
+                            kycData.boardResolution,
+                            kycData.boardResolutionPathOrKey
+                        ) &&
+                        (kycData.selfieCompleted || !!kycData.selfiePathOrKey)
+                    )
                     : baseKyc &&
-                      !!(
-                          hasOnboardingDocument(
-                              kycData.incorporationCertificate,
-                              kycData.incorporationCertificatePathOrKey
-                          ) &&
-                          hasOnboardingDocument(kycData.statusReport, kycData.statusReportPathOrKey) &&
-                          hasOnboardingDocument(
-                              kycData.boardResolution,
-                              kycData.boardResolutionPathOrKey
-                          ) &&
-                          (kycData.selfieCompleted || !!kycData.selfiePathOrKey)
-                      );
+                    !!(
+                        hasOnboardingDocument(
+                            kycData.incorporationCertificate,
+                            kycData.incorporationCertificatePathOrKey
+                        ) &&
+                        hasOnboardingDocument(kycData.statusReport, kycData.statusReportPathOrKey) &&
+                        hasOnboardingDocument(
+                            kycData.boardResolution,
+                            kycData.boardResolutionPathOrKey
+                        ) &&
+                        (kycData.selfieCompleted || !!kycData.selfiePathOrKey)
+                    );
             }
 
             // Fundraiser KYC (usually similar to Corporate or base)
@@ -176,8 +183,7 @@ export function validateSubStep(
                 formData.companyName &&
                 formData.registrationNumber &&
                 formData.registrationType &&
-                validateEmail(formData.loginEmail) &&
-                (formData.password?.length >= 8) &&
+                validateStrongPassword(formData.password) &&
                 formData.password === formData.confirmPassword
             );
 
