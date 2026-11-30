@@ -23,27 +23,19 @@ export function BusinessProfileStep({ onBack, onNext }: BusinessProfileStepProps
 
     const formData = useOnboardingStore((state) => state.formData);
     const investorUserType = useOnboardingStore((state) => state.investorUserType);
-
-    // Uses store sub-step index if available, otherwise local state
-    const storeRecord = useOnboardingStore() as unknown as {
-        businessProfileSubStep?: number;
-        setBusinessProfileSubStep?: (step: number) => void;
-    };
-    const [localSubStep, setLocalSubStep] = useState<number>(0);
-    const subStep = storeRecord.businessProfileSubStep ?? localSubStep;
-    const setSubStep = storeRecord.setBusinessProfileSubStep ?? setLocalSubStep;
+    const subStep = useOnboardingStore((state) => state.businessProfileSubStep);
+    const setSubStep = useOnboardingStore((state) => state.setBusinessProfileSubStep);
 
     const [showErrors, setShowErrors] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const isLastSubStep = subStep === FUNDRAISER_BUSINESS_PROFILE_SUB_STEPS.length - 1;
     const currentSubStep = FUNDRAISER_BUSINESS_PROFILE_SUB_STEPS[subStep];
-    const record = formData as unknown as Record<string, unknown>;
 
     const isProfileSubStepValid = useMemo(() => {
         const hasLogo = hasOnboardingDocument(
-            (record.companyLogo as File | null | undefined) ?? null,
-            (record.companyLogoPathOrKey as string | null | undefined) ?? null
+            formData.companyLogo,
+            formData.companyLogoPathOrKey
         );
         const fundingErr = getFundingTargetError(formData.fundingTarget, formData.businessSize);
 
@@ -57,20 +49,20 @@ export function BusinessProfileStep({ onBack, onNext }: BusinessProfileStepProps
             formData.investmentRound &&
             hasLogo
         );
-    }, [formData, record]);
+    }, [formData]);
 
     const isPitchDeckSubStepValid = useMemo(() => {
         const hasPitchDeck = hasOnboardingDocument(
-            (formData.fundraisingDeck as File | null | undefined) ?? null,
-            (formData.fundraisingDeckPathOrKey as string | null | undefined) ?? null
+            formData.fundraisingDeck,
+            formData.fundraisingDeckPathOrKey
         );
         const hasCac = hasOnboardingDocument(
-            (record.cacCertificate as File | null | undefined) ?? null,
-            (record.cacCertificatePathOrKey as string | null | undefined) ?? null
+            formData.cacCertificate,
+            formData.cacCertificatePathOrKey
         );
 
         return hasPitchDeck && hasCac;
-    }, [formData, record]);
+    }, [formData]);
 
     const handleNext = async () => {
         if (!isLastSubStep) {

@@ -24,9 +24,9 @@ const SECTOR_OPTIONS: readonly SelectOption[] = [
 ];
 
 const INSTRUMENT_OPTIONS: readonly SelectOption[] = [
-    { label: 'Equity', value: 'equity' },
-    { label: 'Debt', value: 'debt' },
-    { label: 'Simple Investment Contracts (SIC)', value: 'sic' },
+    { label: 'Equity', value: 'Equity' },
+    { label: 'Debt', value: 'Debt' },
+    { label: 'Simple Investment Contracts (SIC)', value: 'Convertible' },
 ];
 
 const BUSINESS_SIZE_OPTIONS: readonly SelectOption[] = [

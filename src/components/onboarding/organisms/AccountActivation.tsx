@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils"
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton"
 import { TYPOGRAPHY } from "@/constants/styles"
 import { useOnboardingStore } from "@/store/onboardingStore"
+import { InvestorUserType } from "@/constants/steps"
 
 const individualActivationSteps = [
     {
@@ -51,25 +52,52 @@ const corporateActivationSteps = [
 ];
 
 const fundraiserSubmissionMessage = [
-    "Thank you for submitting your fundraising application on Antital! Our team has received it and will begin the review and due diligence process in line with the relevant regulations. You can expect feedback within two weeks, although it may take a little longer in some cases.",
-    "Please note that submitting an application does not guarantee approval or listing.",
-    "Approval depends on successful due diligence, regulatory compliance checks, and alignment with our platform standards. We appreciate your cooperation and timely response to any follow-up requests.",
-]
+    "Your application has been submitted successfully. Our team will review your company information and supporting documents to determine your eligibility to proceed with fundraising on Antital. You will be notified when your application status changes or if additional information is required."
+];
+
+function formatSubmissionTimestamp(value?: string | Date | null): string {
+    const date = value ? new Date(value) : new Date();
+    const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
+
+    const day = safeDate.getDate();
+    const month = safeDate.toLocaleString("en-GB", { month: "short" });
+    const year = safeDate.getFullYear();
+    const time = safeDate.toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+    });
+    return `${day} ${month} ${year}, ${time}`;
+}
 
 export function AccountActivation() {
     const router = useRouter();
-    const { investorUserType } = useOnboardingStore();
-    const isCorporate = investorUserType === "corporate";
-    const isFundraiser = investorUserType === "fundraiser"
+    const { investorUserType, applicationReference, submittedAt } = useOnboardingStore();
+    const activeType: InvestorUserType = investorUserType ?? "individual";
+    const isCorporate = activeType === "corporate";
+    const isFundraiser = activeType === "fundraiser";
 
     const steps = isCorporate ? corporateActivationSteps : individualActivationSteps;
-    const titles = {
-        corporate: "Business Account Application Submitted!",
-        individual: "Individual Account Application Submitted Successfully!",
-        fundraiser: "Fundraiser Account Application Submitted!"
+    const formattedDate = formatSubmissionTimestamp(submittedAt);
+
+    const headerContent: Record<InvestorUserType, { title: string; subtitle: string }> = {
+        corporate: {
+            title: "Business Account Application Submitted!",
+            subtitle: "Your documents have been received and are now under review by our compliance team.",
+        },
+        individual: {
+            title: "Individual Account Application Submitted Successfully!",
+            subtitle: "Your documents have been received and are now under review by our compliance team.",
+        },
+        fundraiser: {
+            title: "Fundraiser Account Application Submitted!",
+            subtitle: applicationReference
+                ? `Application reference ${applicationReference} · ${formattedDate}`
+                : `Submitted · ${formattedDate}`,
+        },
     };
 
-    const mainTitle = investorUserType ? titles[investorUserType] : titles.individual;
+    const { title: mainTitle, subtitle } = headerContent[activeType];
 
     return (
         <div className="max-w-[558px] flex flex-col items-center mx-auto">
@@ -86,55 +114,59 @@ export function AccountActivation() {
             </h4>
 
             <p className="text-[16px] text-center text-[#858585] mt-2 px-6" style={TYPOGRAPHY.body}>
-                Your documents have been received and are now under review by our compliance team.
+                {subtitle}
             </p>
 
             <div className="w-full mt-10">
-                {!isFundraiser && <h2 className="text-[18px] font-medium text-[#1B1B1B] mb-4" style={TYPOGRAPHY.body}>
-                    What Happens Next
-                </h2>}
+                {!isFundraiser && (
+                    <h2 className="text-[18px] font-medium text-[#1B1B1B] mb-4" style={TYPOGRAPHY.body}>
+                        What Happens Next
+                    </h2>
+                )}
 
-                {isFundraiser ?
-                    (
-                        <div className="w-full lg:w-[558px] p-[24px] text-center border border-[#E6E6E6] rounded-lg gap-6 flex flex-col">
-                            {fundraiserSubmissionMessage.map((msg, i) => (
-                                <p key={i} className="text-[18px] text-[#505050] leading-tight"
-                                    style={TYPOGRAPHY.body}
-                                >
-                                    {msg}
-                                </p>
-                            ))
-                            }
-                        </div>
-                    ) : (
-                        <div className="flex flex-col gap-3">
-                            {steps.map((step, index) => (
+                {isFundraiser ? (
+                    <div className="w-full lg:w-[558px] px-2 py-4 text-center border border-[#E6E6E6] rounded-lg gap-6 flex flex-col">
+                        {fundraiserSubmissionMessage.map((msg, i) => (
+                            <p
+                                key={i}
+                                className="text-[18px] text-[#505050] leading-tight"
+                                style={TYPOGRAPHY.body}
+                            >
+                                {msg}
+                            </p>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="flex flex-col gap-3">
+                        {steps.map((step, index) => (
+                            <div
+                                key={index}
+                                className="flex items-center gap-4 p-4 border border-[#EAEAEA] rounded-xl bg-white transition-all"
+                            >
                                 <div
-                                    key={index}
-                                    className="flex items-center gap-4 p-4 border border-[#EAEAEA] rounded-xl bg-white transition-all"
-                                >
-                                    <div className={cn(
+                                    className={cn(
                                         "flex items-center justify-center min-w-[48px] h-[48px] rounded-lg",
                                         step.bgColor
-                                    )}>
-                                        {step.icon}
-                                    </div>
-
-                                    <div className="flex flex-col">
-                                        <h4 className="text-[16px] font-medium text-[#1B1B1B] leading-snug">
-                                            {step.title}
-                                        </h4>
-                                        <p className="text-[13px] text-[#858585] leading-relaxed mt-0.5">
-                                            {step.desc}
-                                        </p>
-                                    </div>
+                                    )}
+                                >
+                                    {step.icon}
                                 </div>
-                            ))}
-                        </div>)
-                }
+
+                                <div className="flex flex-col">
+                                    <h4 className="text-[16px] font-medium text-[#1B1B1B] leading-snug">
+                                        {step.title}
+                                    </h4>
+                                    <p className="text-[13px] text-[#858585] leading-relaxed mt-0.5">
+                                        {step.desc}
+                                    </p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
             </div>
 
             <OnboardingButton label="Go to Login" className="mt-[32px]" onClick={() => router.push("/sign-in")} />
         </div>
-    )
+    );
 }

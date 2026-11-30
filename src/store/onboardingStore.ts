@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import { StepKey, InvestorUserType } from '@/constants/steps'
-import { PaymentMethod } from '@/types/payment';
 
 export type AllowedStepBeforeVerify = "personal" | "email" | "company";
 
@@ -84,28 +83,31 @@ export interface OnboardingFormData {
     // Kyc Data
     kycData: KYCData;
 
-    // Fundraiser Business Documents
-    founderAndTeamIntroduction: File | null;
-    founderAndTeamIntroductionPathOrKey: string | null;
+    // Fundraiser Business Profile & Screening Documents (aligned with backend response)
+    companyLogo: File | null;
+    companyLogoPathOrKey: string | null;
+    cacCertificate: File | null;
+    cacRegistrationCertificateDocumentPathOrKey: string | null;
     fundraisingDeck: File | null;
-    fundraisingDeckPathOrKey: string | null;
-    investmentMemo: File | null;
-    investmentMemoPathOrKey: string | null;
-    termsOfOffering: File | null;
-    termsOfOfferingPathOrKey: string | null;
+    fundraisingDeckDocumentPathOrKey: string | null;
     productDemo: File | null;
-    productDemoPathOrKey: string | null;
+    productDemoDocumentPathOrKey: string | null;
+    productDemoLink: string;
+    linkedInUrl: string;
+    xUrl: string;
+    instagramUrl: string;
+    facebookUrl: string;
     businessDescription: string;
     businessSector: string;
     instrumentType: string;
     businessSize: string;
     fundingTarget: string;
     investmentRound: string;
+}
 
-    paymentMethod: PaymentMethod | null;
-    paymentReference: string | null;
-    paymentStatus: 'pending' | 'success' | 'failed';
-    applicationFeePaid: boolean;
+export interface SubmissionMeta {
+    applicationReference?: string | null;
+    submittedAt?: string | null;
 }
 
 export interface OnboardingState {
@@ -115,18 +117,23 @@ export interface OnboardingState {
     personalSubStep: number
     companySubStep: number
     fundraiserCompanySubStep: number
+    businessProfileSubStep: number
     kycSubStep: number
     emailVerified: boolean
     lastAllowedStep: AllowedStepBeforeVerify
+    applicationReference: string | null
+    submittedAt: string | null
     formData: OnboardingFormData
 
     setCurrentStep: (step: StepKey) => void
     setPersonalSubStep: (subStep: number) => void
     setCompanySubStep: (subStep: number) => void
     setFundraiserCompanySubStep: (subStep: number) => void
+    setBusinessProfileSubStep: (subStep: number) => void
     setKycSubStep: (subStep: number) => void
     setEmailVerified: (verified: boolean) => void
     setLastAllowedStep: (step: AllowedStepBeforeVerify) => void
+    setSubmissionMeta: (meta: SubmissionMeta) => void
     updateFormData: (data: Partial<Omit<OnboardingFormData, 'kycData'>> & { kycData?: Partial<KYCData> }) => void
     resetOnboarding: () => void
 }
@@ -198,28 +205,26 @@ const initialFormData: OnboardingFormData = {
         qiiLicensePathOrKey: null,
     },
 
-    // Fundraiser Business Documents
-    founderAndTeamIntroduction: null,
-    founderAndTeamIntroductionPathOrKey: null,
+    // Fundraiser Business Profile & Screening Documents
+    companyLogo: null,
+    companyLogoPathOrKey: null,
+    cacCertificate: null,
+    cacRegistrationCertificateDocumentPathOrKey: null,
     fundraisingDeck: null,
-    fundraisingDeckPathOrKey: null,
-    investmentMemo: null,
-    investmentMemoPathOrKey: null,
-    termsOfOffering: null,
-    termsOfOfferingPathOrKey: null,
+    fundraisingDeckDocumentPathOrKey: null,
     productDemo: null,
-    productDemoPathOrKey: null,
+    productDemoDocumentPathOrKey: null,
+    productDemoLink: "",
+    linkedInUrl: "",
+    xUrl: "",
+    instagramUrl: "",
+    facebookUrl: "",
     businessDescription: "",
     businessSector: "",
     instrumentType: "",
     businessSize: "",
     fundingTarget: "",
     investmentRound: "",
-
-    paymentMethod: null,
-    paymentReference: null,
-    paymentStatus: 'pending',
-    applicationFeePaid: false,
 };
 
 export const useOnboardingStore = create<OnboardingState>((set) => ({
@@ -229,22 +234,32 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     personalSubStep: 0,
     companySubStep: 0,
     fundraiserCompanySubStep: 0,
+    businessProfileSubStep: 0,
     kycSubStep: 0,
     emailVerified: false,
     lastAllowedStep: "personal",
+    applicationReference: null,
+    submittedAt: null,
     formData: initialFormData,
 
     setCurrentStep: (step) => set({ currentStep: step }),
     setPersonalSubStep: (subStep) => set({ personalSubStep: subStep }),
     setCompanySubStep: (subStep) => set({ companySubStep: subStep }),
     setFundraiserCompanySubStep: (subStep) => set({ fundraiserCompanySubStep: subStep }),
+    setBusinessProfileSubStep: (subStep) => set({ businessProfileSubStep: subStep }),
     setKycSubStep: (subStep) => set({ kycSubStep: subStep }),
     setEmailVerified: (verified) => set({ emailVerified: verified }),
     setLastAllowedStep: (step) => set({ lastAllowedStep: step }),
+    setSubmissionMeta: ({ applicationReference, submittedAt }) =>
+        set((state) => ({
+            applicationReference:
+                applicationReference !== undefined ? applicationReference : state.applicationReference,
+            submittedAt:
+                submittedAt !== undefined ? submittedAt : state.submittedAt,
+        })),
 
     updateFormData: (data) =>
         set((state) => {
-            // Prepare the new KYC data by merging existing with the incoming partial data
             const updatedKycData = data.kycData
                 ? { ...state.formData.kycData, ...data.kycData }
                 : state.formData.kycData;
@@ -265,9 +280,12 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
             personalSubStep: 0,
             companySubStep: 0,
             fundraiserCompanySubStep: 0,
+            businessProfileSubStep: 0,
             kycSubStep: 0,
             emailVerified: false,
             lastAllowedStep: "personal",
+            applicationReference: null,
+            submittedAt: null,
             formData: initialFormData,
         }),
 }))

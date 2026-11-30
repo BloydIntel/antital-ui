@@ -19,7 +19,6 @@ import { CorporateCategorization } from "@/components/onboarding/organisms/corpo
 import { InvestmentProfile } from "@/components/onboarding/organisms/corporate/InvestmentProfile"
 
 // Fundraiser Components
-import { PaymentApplicationFee } from "./fundraiser/payment-application-fee/PaymentApplicationFee"
 import { BusinessProfileStep } from "@/components/onboarding/organisms/fundraiser/business-profile-step/BusinessProfileStep"
 
 
@@ -80,8 +79,6 @@ export default function StepRenderer({ step, investorUserTypeFromUrl }: StepRend
         case "representative-kyc":
             return <IdentityVerification onBack={navigateToBack} onNext={navigateToNext} />;
 
-        case "application-fee":
-            return <PaymentApplicationFee onBack={navigateToBack} />
 
         case "review":
             return <Review onBack={navigateToBack} onNext={navigateToNext} />;
