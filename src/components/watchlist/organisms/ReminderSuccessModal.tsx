@@ -5,6 +5,7 @@ import { AlarmClock } from 'lucide-react';
 import Image from 'next/image'
 import { TYPOGRAPHY } from '@/constants/styles';
 import { OnboardingButton } from '../../onboarding/molecules/OnboardingButton';
+import { useDialogDismiss } from '@/hooks/use-dialog-dismiss';
 
 interface ReminderSuccessModalProps {
     isOpen: boolean;
@@ -13,10 +14,12 @@ interface ReminderSuccessModalProps {
 }
 
 export function ReminderSuccessModal({ isOpen, onClose, startupName }: ReminderSuccessModalProps) {
+    const { handleBackdropClick } = useDialogDismiss({ open: isOpen, onDismiss: onClose });
+
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-fade-in" onClick={handleBackdropClick}>
             <div className="w-full max-w-[460px] bg-white rounded-md p-6 shadow-xl border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
                 <div className="text-center space-y-5">
 

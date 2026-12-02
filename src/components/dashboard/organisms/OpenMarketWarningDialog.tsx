@@ -1,6 +1,7 @@
 import React from 'react'
 import { Ban, X } from 'lucide-react'
 import { TYPOGRAPHY } from "@/constants/styles"
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss"
 
 interface OpenMarketWarningDialogProps {
     isOpen: boolean;
@@ -11,15 +12,16 @@ export function OpenMarketWarningDialog({
     isOpen,
     onOpenChange,
 }: OpenMarketWarningDialogProps) {
-    // If the component state flag is turned off, render absolutely nothing
-    if (!isOpen) return null;
-
     const handleClose = () => {
         onOpenChange(false);
     };
+    const { handleBackdropClick } = useDialogDismiss({ open: isOpen, onDismiss: handleClose });
+
+    // If the component state flag is turned off, render absolutely nothing
+    if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={handleBackdropClick}>
             {/* Backdrop Blur Overlay Area */}
             <div
                 className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity cursor-pointer"

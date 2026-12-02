@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, X, ChevronDown, Check } from "lucide-react";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 
 interface ClearFlagModalProps {
     isOpen: boolean;
@@ -34,6 +35,7 @@ export function ClearFlagModal({
 }: ClearFlagModalProps) {
     const [category, setCategory] = useState<string>(defaultCategory);
     const [notes, setNotes] = useState<string>(defaultNotes);
+    const { handleBackdropClick } = useDialogDismiss({ open: isOpen, onDismiss: onClose });
 
     if (!isOpen) return null;
 
@@ -47,6 +49,7 @@ export function ClearFlagModal({
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
             aria-modal="true"
             role="dialog"
+            onClick={handleBackdropClick}
         >
             <div className="w-full max-w-[520px] rounded-2xl bg-white shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
                 {/* Header */}

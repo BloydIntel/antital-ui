@@ -13,6 +13,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 
 type NotificationChannel = "email" | "in-app" | "sms";
 
@@ -55,6 +56,7 @@ export function ContactInvestorModal({ isOpen, onClose, user }: ContactInvestorM
         sendCopyToOfficer: true,
         readReceipt: true,
     });
+    const { handleBackdropClick } = useDialogDismiss({ open: isOpen, onDismiss: onClose });
 
     const handleToggleChannel = (channelId: NotificationChannel, checked: boolean) => {
         setSendVia((prev) =>
@@ -78,7 +80,7 @@ export function ContactInvestorModal({ isOpen, onClose, user }: ContactInvestorM
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 lg:p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 lg:p-4" onClick={handleBackdropClick}>
             <div
                 role="dialog"
                 aria-modal="true"

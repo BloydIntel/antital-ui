@@ -10,6 +10,7 @@ import { ChatHeader } from "./chat-header"
 import { MessageList } from "./message-list"
 import { MessageInput } from "./message-input"
 import { useChat, type Conversation, type Message, type User } from "../use-chat"
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss"
 
 interface ChatProps {
   conversations: Conversation[]
@@ -33,6 +34,7 @@ export function Chat({
   } = useChat()
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const { handleBackdropClick } = useDialogDismiss({ open: isSidebarOpen, onDismiss: () => setIsSidebarOpen(false) })
 
   // Close sidebar when clicking outside on mobile
   useEffect(() => {
@@ -102,7 +104,7 @@ export function Chat({
         {isSidebarOpen && (
           <div
             className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-            onClick={() => setIsSidebarOpen(false)}
+            onClick={handleBackdropClick}
           />
         )}
 

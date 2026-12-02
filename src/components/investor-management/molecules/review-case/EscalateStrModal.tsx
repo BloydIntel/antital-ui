@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { FileText, Images, Camera, User } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 
 
 interface EscalateStrModalProps {
@@ -67,11 +68,12 @@ export function EscalateStrModal({ isOpen, onClose, user }: EscalateStrModalProp
         kycProfile: true,
     });
     const [keepFrozen, setKeepFrozen] = useState(true);
+    const { handleBackdropClick } = useDialogDismiss({ open: isOpen, onDismiss: onClose });
 
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 lg:p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 lg:p-4" onClick={handleBackdropClick}>
             <div
                 role="dialog"
                 aria-modal="true"

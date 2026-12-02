@@ -10,6 +10,7 @@ import { OcrExtractedData } from "@/components/investor-management/molecules/kyc
 import { ApprovalDetailsCard } from "@/components/investor-management/molecules/kyc/ApprovalDetailsCard";
 import { ApprovalAuditTrail } from "@/components/investor-management/molecules/kyc/ApprovalAuditTrail";
 import { KycVerificationData } from "@/types/admin-investor-kyc";
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 
 interface KycReviewPageProps {
     investorId: string;
@@ -95,10 +96,19 @@ export function KycReviewPage({ investorId }: KycReviewPageProps) {
         REQUEST_INFORMATION_OPTIONS[1],
     ]);
     const [responseDeadline, setResponseDeadline] = useState("7");
-    const [requestMessage, setRequestMessage] = useState(
-        `Dear ${data.user.name}, we reviewed your KYC submission and need the selected information before we can proceed.`
-    );
+    const initialRequestMessage = `Dear ${data.user.name}, we reviewed your KYC submission and need the selected information before we can proceed.`;
+    const [requestMessage, setRequestMessage] = useState(initialRequestMessage);
     const [notificationChannels, setNotificationChannels] = useState<string[]>(["Email", "In App"]);
+    const hasUnsavedRequestChanges =
+        responseDeadline !== "7" ||
+        requestMessage !== initialRequestMessage ||
+        selectedInfoRequests.join("|") !== REQUEST_INFORMATION_OPTIONS.slice(0, 2).join("|") ||
+        notificationChannels.join("|") !== ["Email", "In App"].join("|");
+    const closeRequestModal = () => {
+        if (hasUnsavedRequestChanges && !window.confirm("Discard your unsaved request?")) return;
+        setIsRequestModalOpen(false);
+    };
+    const { handleBackdropClick } = useDialogDismiss({ open: isRequestModalOpen, onDismiss: closeRequestModal });
 
     const isApproved = data.user.status === "approved";
 
@@ -214,7 +224,7 @@ export function KycReviewPage({ investorId }: KycReviewPageProps) {
             </div>
 
             {isRequestModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={handleBackdropClick}>
                     <div
                         role="dialog"
                         aria-modal="true"
@@ -224,7 +234,7 @@ export function KycReviewPage({ investorId }: KycReviewPageProps) {
                             <h2 className="text-xl font-semibold">Request More Information</h2>
                             <button
                                 type="button"
-                                onClick={() => setIsRequestModalOpen(false)}
+                                onClick={closeRequestModal}
                                 aria-label="Close request information"
                                 className="text-[#2C2C2C]"
                             >
@@ -296,7 +306,7 @@ export function KycReviewPage({ investorId }: KycReviewPageProps) {
                         <div className="mt-6 flex justify-end gap-3">
                             <button
                                 type="button"
-                                onClick={() => setIsRequestModalOpen(false)}
+                                onClick={closeRequestModal}
                                 className="rounded-lg border border-[#EAEAEA] px-4 py-2 text-sm font-medium text-[#2C2C2C]"
                             >
                                 Cancel

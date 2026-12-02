@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/select"; // Adjust this path based on where your Radix wrappers live
 import { OnboardingButton } from '../../onboarding/molecules/OnboardingButton';
 import { TYPOGRAPHY } from '@/constants/styles';
+import { useDialogDismiss } from '@/hooks/use-dialog-dismiss';
 
 interface SetReminderModalProps {
     isOpen: boolean;
@@ -23,6 +24,7 @@ export function SetReminderModal({ isOpen, onClose, onSuccess, startupName }: Se
     const [reminderType, setReminderType] = useState('Deadline Reminder');
     const [timeBefore, setTimeBefore] = useState('3');
     const [unit, setUnit] = useState('Days');
+    const { handleBackdropClick } = useDialogDismiss({ open: isOpen, onDismiss: onClose });
 
     if (!isOpen) return null;
 
@@ -32,7 +34,7 @@ export function SetReminderModal({ isOpen, onClose, onSuccess, startupName }: Se
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-fade-in" onClick={handleBackdropClick}>
             <div className="w-full max-w-[460px] bg-white rounded-2xl p-6 shadow-xl border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
                 <form onSubmit={handleSubmit} className="space-y-3">
 

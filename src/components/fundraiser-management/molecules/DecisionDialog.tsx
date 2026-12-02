@@ -1,0 +1,271 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { AlertCircle, CheckCircle2, ChevronDown, FileText, X } from "lucide-react"
+
+import type { FundraiserDocument } from "@/components/fundraiser-management/types"
+import { Button } from "@/components/ui/button"
+import { Textarea } from "@/components/ui/textarea"
+import { SuccessDialogContent } from "@/components/fundraiser-management/molecules/SuccessDialogContent"
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss"
+
+export type DecisionType = "reject" | "information" | "preapprove"
+
+interface DecisionDialogProps {
+  type: DecisionType | null
+  companyName: string
+  registrationNumber: string
+  documents?: FundraiserDocument[]
+  onClose: () => void
+  onConfirm: (note: string) => void
+}
+
+const copy: Record<DecisionType, { title: string; heading: string; description: string; action: string; placeholder: string }> = {
+  reject: { title: "Reject Application", heading: "Reject Application?", description: "This application will be marked as rejected and the applicant will be notified.", action: "Confirm Rejection", placeholder: "Explain the reason for rejection..." },
+  information: { title: "Request Additional Information", heading: "Request Additional Information", description: "The applicant will be notified to provide the information required to continue screening.", action: "Send Request", placeholder: "Describe the information or documents required..." },
+  preapprove: { title: "Pre-approve Company?", heading: "Pre-Approve Company?", description: "Are you sure you want to pre-approve this company? This will allow the company to proceed with creating a fundraising application.", action: "Confirm Pre-Approval", placeholder: "Visible only to authorized administrators and reviewers" },
+}
+
+export function DecisionDialog({ type, companyName, registrationNumber, documents = [], onClose, onConfirm }: DecisionDialogProps) {
+  const [note, setNote] = useState("")
+  const [requestedDocumentId, setRequestedDocumentId] = useState("")
+  const [reason, setReason] = useState("")
+  const [instruction, setInstruction] = useState("")
+  const [success, setSuccess] = useState(false)
+  const [submittedDocumentName, setSubmittedDocumentName] = useState("Pitch Deck")
+  const isInformation = type === "information"
+  const selectedDocument = documents.find((document) => document.id === requestedDocumentId) ?? documents[0]
+
+  useEffect(() => {
+    setNote("")
+    setReason("")
+    setInstruction("")
+    setRequestedDocumentId(documents[0]?.id ?? "pitch-deck")
+    setSuccess(false)
+    setSubmittedDocumentName("Pitch Deck")
+  }, [documents, type])
+
+  const hasUnsavedChanges = !success && Boolean(note.trim() || reason.trim() || instruction.trim())
+  const dismiss = () => {
+    if (hasUnsavedChanges && !window.confirm("Discard your unsaved request?")) return
+    onClose()
+  }
+  const { handleBackdropClick } = useDialogDismiss({ open: Boolean(type), onDismiss: dismiss })
+
+  if (!type) return null
+
+  const content = copy[type]
+  const initials = companyName
+    .split(/\s+/)
+    .map((word) => word[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase()
+  const documentMetadata = selectedDocument
+    ? `${registrationNumber} • ${selectedDocument.fileType} • ${selectedDocument.size} • Uploaded ${selectedDocument.uploadedAt}`
+    : `${registrationNumber} • PDF • 4.2 MB • Uploaded Nov 01, 2026`
+  const canSubmit = isInformation
+    ? Boolean(reason.trim() && instruction.trim() && note.trim())
+    : Boolean(note.trim())
+
+  const handleConfirm = () => {
+    if (!canSubmit) return
+
+    if (isInformation) {
+      const documentName = selectedDocument?.name ?? "Pitch Deck"
+      onConfirm([
+        `Document: ${documentName}`,
+        `Reason: ${reason.trim()}`,
+        `Instruction: ${instruction.trim()}`,
+        `Internal notes: ${note.trim()}`,
+      ].join("\n"))
+      setSubmittedDocumentName(documentName)
+      setSuccess(true)
+      return
+    }
+
+    onConfirm(note.trim())
+  }
+
+  const headerIcon = isInformation
+    ? <FileText className="h-5 w-5" />
+    : type === "preapprove"
+      ? <CheckCircle2 className="h-5 w-5" />
+      : <AlertCircle className="h-5 w-5" />
+  const headerIconClass = isInformation
+    ? "border border-[#E6E6E6] bg-white text-[#8B8B8B]"
+    : type === "preapprove"
+      ? "bg-[#E6F7E3] text-[#48AF3A]"
+      : "bg-[#FFF2F2] text-[#D11313]"
+
+  if (success && isInformation) {
+    return (
+      <div
+        className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55 p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="request-success-title"
+        onClick={handleBackdropClick}
+      >
+        <div className="w-full max-w-[480px] overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <SuccessDialogContent
+            title="Sent to Fundraiser"
+            titleId="request-success-title"
+            description={<>A request has been submitted for the creation of a new “{submittedDocumentName}” document.</>}
+            closeLabel="Close request confirmation"
+            actionLabel="Back to Techhub Solutions"
+            onClose={onClose}
+          />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="decision-dialog-title"
+      onClick={handleBackdropClick}
+    >
+      <div className={`flex w-full max-w-[610px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ${isInformation ? "max-h-[calc(100vh-2rem)]" : ""}`}>
+        <div className="flex shrink-0 items-center justify-between border-b border-[#ECECEC] px-6 py-5">
+          <div className="flex items-center gap-3">
+            <span className={`flex h-9 w-9 items-center justify-center rounded-full ${headerIconClass}`}>
+              {headerIcon}
+            </span>
+            <h2 id="decision-dialog-title" className="text-lg font-semibold">
+              {content.title}
+            </h2>
+          </div>
+          <button
+            type="button"
+            aria-label={`Close ${content.title}`}
+            onClick={dismiss}
+            className="rounded-full p-1 text-[#81918E] hover:bg-[#F4F5F5]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {isInformation ? (
+          <div className="min-h-0 space-y-5 overflow-y-auto px-6 py-6">
+            <div className="flex items-center gap-3 rounded-xl border border-[#E7E7E7] p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E7E7E7] text-xs font-medium text-[#5F5F5F]">
+                {initials}
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-medium">{companyName}</p>
+                <p className="mt-1 truncate text-xs text-[#858585]">{documentMetadata}</p>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="requested-document" className="text-sm font-medium">
+                Requested Information / Document<span className="text-[#D11313]">*</span>
+              </label>
+              <div className="relative mt-2">
+                <select
+                  id="requested-document"
+                  value={requestedDocumentId}
+                  onChange={(event) => setRequestedDocumentId(event.target.value)}
+                  className="h-12 w-full appearance-none rounded border border-[#E7E7E7] bg-white px-4 pr-10 text-sm text-[#4E4E4E] outline-none focus:border-[#35645C] focus:ring-1 focus:ring-[#35645C]"
+                >
+                  {documents.length > 0 ? documents.map((document) => (
+                    <option key={document.id} value={document.id}>
+                      {document.name}
+                    </option>
+                  )) : <option value="pitch-deck">Pitch Deck</option>}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4E4E4E]" />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="request-reason" className="text-sm font-medium">
+                Reason for Request<span className="text-[#D11313]">*</span>
+              </label>
+              <Textarea
+                id="request-reason"
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                placeholder="Why this is needed"
+                className="mt-2 min-h-[126px] resize-none bg-[#FBFBFB]"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="request-instruction" className="text-sm font-medium">
+                Instruction to Applicant<span className="text-[#D11313]">*</span>
+              </label>
+              <Textarea
+                id="request-instruction"
+                value={instruction}
+                onChange={(event) => setInstruction(event.target.value)}
+                placeholder="what the applicant should do"
+                className="mt-2 min-h-[126px] resize-none bg-[#FBFBFB]"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="decision-note" className="text-sm font-medium">
+                Internal Notes (Visible to reviewers only)<span className="text-[#D11313]">*</span>
+              </label>
+              <Textarea
+                id="decision-note"
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                placeholder="Visible only to authorized administrators and reviewers"
+                className="mt-2 min-h-[84px] resize-none bg-[#FBFBFB]"
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-5 px-6 py-6">
+            <div>
+              <h3 className="text-base font-medium">{content.heading}</h3>
+              <p className="mt-2 text-sm leading-6 text-[#5F5F5F]">{content.description}</p>
+            </div>
+            <div className="rounded-xl border border-[#E7E7E7] p-4 text-sm">
+              <div className="flex justify-between gap-4 border-b border-[#EEEEEE] pb-3">
+                <span className="text-[#5F5F5F]">Company Name</span>
+                <span className="font-medium">{companyName}</span>
+              </div>
+              <div className="flex justify-between gap-4 pt-3">
+                <span className="text-[#5F5F5F]">Registration Number</span>
+                <span className="font-medium">{registrationNumber}</span>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="decision-note" className="text-sm font-medium">
+                Internal Notes (Visible to reviewers only)<span className="text-[#D11313]">*</span>
+              </label>
+              <Textarea
+                id="decision-note"
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                placeholder={content.placeholder}
+                className="mt-2 min-h-[105px] resize-none bg-[#FBFBFB]"
+              />
+            </div>
+          </div>
+        )}
+
+        <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-[#ECECEC] px-6 py-5 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" onClick={dismiss} className="border-[#BDBDBD]">
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            disabled={!canSubmit}
+            onClick={handleConfirm}
+            className={type === "reject" ? "bg-[#D11313] hover:bg-[#B30D0D]" : "bg-[#064338] hover:bg-[#05352D]"}
+          >
+            {content.action}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}

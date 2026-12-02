@@ -45,7 +45,9 @@ export function NavMain({
   const pathname = usePathname()
   const logoutMutation = useLogout()
   const isItemActive = (item: NavMainItem) =>
-    pathname === item.url || (item.url === "/dashboard" && pathname === "/activity-logs")
+    pathname === item.url ||
+    (item.url !== "/" && pathname.startsWith(`${item.url}/`)) ||
+    (item.url === "/dashboard" && pathname === "/activity-logs")
 
   // Check if any subitem is active to determine if parent should be open
   const shouldBeOpen = (item: NavMainItem) => {

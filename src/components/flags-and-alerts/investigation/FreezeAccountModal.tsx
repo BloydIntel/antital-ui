@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { X, ChevronDown, LockKeyhole } from "lucide-react";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 
 interface FreezeAccountModalProps {
     isOpen: boolean;
@@ -33,6 +34,7 @@ export function FreezeAccountModal({
     const [reason, setReason] = useState<string>(defaultReason);
     const [notes, setNotes] = useState<string>(defaultNotes);
     const [notifyUser, setNotifyUser] = useState<boolean>(true);
+    const { handleBackdropClick } = useDialogDismiss({ open: isOpen, onDismiss: onClose });
 
     if (!isOpen) return null;
 
@@ -46,6 +48,7 @@ export function FreezeAccountModal({
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
             aria-modal="true"
             role="dialog"
+            onClick={handleBackdropClick}
         >
             <div className="w-full max-w-[520px] rounded-2xl bg-white shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
                 {/* Header */}

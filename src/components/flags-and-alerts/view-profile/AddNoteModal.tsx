@@ -4,6 +4,7 @@ import { useState, FormEvent } from "react";
 import { X, ChevronDown } from "lucide-react";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
 import Image from "next/image";
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 
 interface AddNoteModalProps {
     isOpen: boolean;
@@ -32,6 +33,7 @@ export function AddNoteModal({
 }: AddNoteModalProps) {
     const [category, setCategory] = useState(NOTE_CATEGORIES[0]);
     const [content, setContent] = useState("");
+    const { handleBackdropClick } = useDialogDismiss({ open: isOpen, onDismiss: onClose });
 
     if (!isOpen) return null;
 
@@ -44,7 +46,7 @@ export function AddNoteModal({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={handleBackdropClick}>
             <div className="w-full max-w-[520px] rounded-2xl bg-white shadow-xl overflow-hidden">
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-[#EAEAEA] px-6 py-5">

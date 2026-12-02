@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { X, ChevronDown } from "lucide-react";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 
 interface ReassignInvestigationModalProps {
     isOpen: boolean;
@@ -30,6 +31,7 @@ export function ReassignInvestigationModal({
 }: ReassignInvestigationModalProps) {
     const [assignee, setAssignee] = useState<string>(defaultAssignee);
     const [note, setNote] = useState<string>(defaultNote);
+    const { handleBackdropClick } = useDialogDismiss({ open: isOpen, onDismiss: onClose });
 
     if (!isOpen) return null;
 
@@ -43,6 +45,7 @@ export function ReassignInvestigationModal({
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4"
             aria-modal="true"
             role="dialog"
+            onClick={handleBackdropClick}
         >
             <div className="w-full max-w-[520px] rounded-2xl bg-white shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
                 {/* Header */}
