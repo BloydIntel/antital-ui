@@ -54,11 +54,11 @@ export function BusinessProfileStep({ onBack, onNext }: BusinessProfileStepProps
     const isPitchDeckSubStepValid = useMemo(() => {
         const hasPitchDeck = hasOnboardingDocument(
             formData.fundraisingDeck,
-            formData.fundraisingDeckPathOrKey
+            formData.fundraisingDeckDocumentPathOrKey
         );
         const hasCac = hasOnboardingDocument(
             formData.cacCertificate,
-            formData.cacCertificatePathOrKey
+            formData.cacRegistrationCertificateDocumentPathOrKey
         );
 
         return hasPitchDeck && hasCac;

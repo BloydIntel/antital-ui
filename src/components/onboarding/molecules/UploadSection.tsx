@@ -77,8 +77,12 @@ function validateImageDimensions(file: File, minSquarePixels: number): Promise<s
         const img = new Image()
         img.onload = () => {
             URL.revokeObjectURL(url)
-            if (img.width < minSquarePixels || img.height < minSquarePixels) {
-                resolve(`Image must be at least ${minSquarePixels} x ${minSquarePixels} pixels.`)
+            if (
+                img.width < minSquarePixels ||
+                img.height < minSquarePixels ||
+                img.width !== img.height
+            ) {
+                resolve(`Image must be square and at least ${minSquarePixels} x ${minSquarePixels} pixels.`)
                 return
             }
             resolve(null)
@@ -168,16 +172,6 @@ export function UploadSection({
             return;
         }
 
-        if (!documentsOnly && selectedFile.type.startsWith("image/") && !isAllowedImage(selectedFile, allowSvg)) {
-            setTypeError(
-                allowSvg
-                    ? "Please upload a JPG, PNG, or SVG file"
-                    : "Please upload a JPG or PNG file"
-            );
-            onUpload?.(null);
-            return;
-        }
-
         if (documentsOnly && !isAllowedDocument(selectedFile, allowVideo)) {
             setTypeError(
                 allowVideo
@@ -195,12 +189,30 @@ export function UploadSection({
         }
 
         if (minSquarePixels !== undefined) {
+            if (!isAllowedImage(selectedFile, allowSvg)) {
+                setTypeError(
+                    allowSvg
+                        ? "Please upload a JPG, PNG, or SVG file"
+                        : "Please upload a JPG or PNG file"
+                );
+                onUpload?.(null);
+                return;
+            }
+
             const dimensionError = await validateImageDimensions(selectedFile, minSquarePixels);
             if (dimensionError) {
                 setTypeError(dimensionError);
                 onUpload?.(null);
                 return;
             }
+        } else if (!documentsOnly && selectedFile.type.startsWith("image/") && !isAllowedImage(selectedFile, allowSvg)) {
+            setTypeError(
+                allowSvg
+                    ? "Please upload a JPG, PNG, or SVG file"
+                    : "Please upload a JPG or PNG file"
+            );
+            onUpload?.(null);
+            return;
         }
 
         setTypeError(null);

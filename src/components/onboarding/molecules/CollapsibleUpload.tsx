@@ -45,9 +45,11 @@ export function CollapsibleUpload({
 }: CollapsibleProps) {
     return (
         <div className="space-y-1 pt-4 border-b border-gray-50">
-            <div
-                className="flex justify-between items-center cursor-pointer group"
+            <button
+                type="button"
+                aria-expanded={isOpen}
                 onClick={onToggle}
+                className="w-full flex justify-between items-center cursor-pointer group text-left rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#042E27]"
             >
                 <h3 className="text-[16px] text-[#1B1B1B]" style={TYPOGRAPHY.heading}>
                     {title}
@@ -57,7 +59,7 @@ export function CollapsibleUpload({
                         className={`w-5 h-5 text-gray-400 transition-transform duration-300 ${!isOpen ? "rotate-180" : ""}`}
                     />
                 </div>
-            </div>
+            </button>
 
             <div
                 className={cn(

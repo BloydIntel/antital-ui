@@ -41,22 +41,23 @@ export function PitchDeckSubStep({ showErrors }: PitchDeckSubStepProps) {
     });
     const [fileErrors, setFileErrors] = useState<Record<string, string | null>>({});
 
-    const record = formData as unknown as Record<string, unknown>;
-
-    const pitchDeckFile = (formData.fundraisingDeck as File | null | undefined) ?? null;
-    const pitchDeckUrl = (formData.fundraisingDeckPathOrKey as string | null | undefined) ?? null;
+    const pitchDeckFile = formData.fundraisingDeck ?? null;
+    const pitchDeckUrl = formData.fundraisingDeckDocumentPathOrKey ?? null;
     const hasPitchDeck = hasOnboardingDocument(pitchDeckFile, pitchDeckUrl);
 
-    const cacFile = (record.cacCertificate as File | null | undefined) ?? null;
-    const cacUrl = (record.cacCertificatePathOrKey as string | null | undefined) ?? null;
+    const cacFile = formData.cacCertificate ?? null;
+    const cacUrl = formData.cacRegistrationCertificateDocumentPathOrKey ?? null;
     const hasCac = hasOnboardingDocument(cacFile, cacUrl);
 
-    const demoFile = (formData.productDemo as File | null | undefined) ?? null;
-    const demoUrl = (formData.productDemoPathOrKey as string | null | undefined) ?? null;
+    const demoFile = formData.productDemo ?? null;
+    const demoUrl = formData.productDemoDocumentPathOrKey ?? null;
 
     const handleUpload = (
         field: 'fundraisingDeck' | 'cacCertificate' | 'productDemo',
-        pathKey: 'fundraisingDeckPathOrKey' | 'cacCertificatePathOrKey' | 'productDemoPathOrKey',
+        pathKey:
+            | 'fundraisingDeckDocumentPathOrKey'
+            | 'cacRegistrationCertificateDocumentPathOrKey'
+            | 'productDemoDocumentPathOrKey',
         file: File | null,
         maxMb?: number
     ) => {
@@ -66,7 +67,7 @@ export function PitchDeckSubStep({ showErrors }: PitchDeckSubStepProps) {
             updateFormData({
                 [field]: null,
                 [pathKey]: null,
-            } as Record<string, unknown>);
+            });
             return;
         }
 
@@ -145,7 +146,7 @@ export function PitchDeckSubStep({ showErrors }: PitchDeckSubStepProps) {
                 uploading={isUploading('fundraisingDeck')}
                 isError={Boolean(fileErrors.fundraisingDeck) || (showErrors && !hasPitchDeck)}
                 onUpload={(file) =>
-                    handleUpload('fundraisingDeck', 'fundraisingDeckPathOrKey', file, 25)
+                    handleUpload('fundraisingDeck', 'fundraisingDeckDocumentPathOrKey', file, 25)
                 }
             />
 
@@ -165,7 +166,12 @@ export function PitchDeckSubStep({ showErrors }: PitchDeckSubStepProps) {
                 uploading={isUploading('cacCertificate')}
                 isError={Boolean(fileErrors.cacCertificate) || (showErrors && !hasCac)}
                 onUpload={(file) =>
-                    handleUpload('cacCertificate', 'cacCertificatePathOrKey', file, 10)
+                    handleUpload(
+                        'cacCertificate',
+                        'cacRegistrationCertificateDocumentPathOrKey',
+                        file,
+                        10
+                    )
                 }
             />
 
@@ -191,20 +197,20 @@ export function PitchDeckSubStep({ showErrors }: PitchDeckSubStepProps) {
                 uploading={isUploading('productDemo')}
                 isError={Boolean(fileErrors.productDemo)}
                 onUpload={(file) =>
-                    handleUpload('productDemo', 'productDemoPathOrKey', file, 200)
+                    handleUpload('productDemo', 'productDemoDocumentPathOrKey', file, 200)
                 }
             />
 
             {/* Demo link */}
             <div className="mt-6 mb-4">
                 <OnboardingInput
-                    name="demoLink"
+                    name="productDemoLink"
                     label="Demo link"
                     type="url"
                     placeholder="https://youtu.be/... or https://vimeo.com/..."
-                    value={(record.demoLink as string) || ''}
+                    value={formData.productDemoLink || ''}
                     onChange={(e) =>
-                        updateFormData({ demoLink: e.target.value } as Record<string, unknown>)
+                        updateFormData({ productDemoLink: e.target.value })
                     }
                     inputAreaStyle="bg-[#FFFFFF] border border-[#A8A8A8]"
                 />

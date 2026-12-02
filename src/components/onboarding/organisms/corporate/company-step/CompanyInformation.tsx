@@ -127,7 +127,7 @@ export function CompanyInformation() {
                 try {
                     await persistExistingAccountCompanyStep();
                     const nextAfterEmail = isFundraiser
-                        ? "company-documentation"
+                        ? "business-profile"
                         : "categorization";
                     router.push(`/onboarding/${investorUserType}/${nextAfterEmail}`);
                 } catch (error) {

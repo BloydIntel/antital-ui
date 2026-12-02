@@ -104,13 +104,13 @@ export function useFundraiserOnboardingApi() {
   > => ({
     companyLogoPathOrKey: pathOrKeyOrNull(formData.companyLogoPathOrKey) ?? "",
     cacRegistrationCertificateDocumentPathOrKey:
-      pathOrKeyOrNull(formData.cacCertificatePathOrKey) ?? "",
+      pathOrKeyOrNull(formData.cacRegistrationCertificateDocumentPathOrKey) ?? "",
     fundraisingDeckDocumentPathOrKey:
-      pathOrKeyOrNull(formData.fundraisingDeckPathOrKey) ?? "",
-    productDemoDocumentPathOrKey: pathOrKeyOrNull(formData.productDemoPathOrKey),
-    demoLink: toNullable(formData.demoLink),
-    linkedinUrl: toNullable(formData.linkedinUrl),
-    twitterUrl: toNullable(formData.twitterUrl),
+      pathOrKeyOrNull(formData.fundraisingDeckDocumentPathOrKey) ?? "",
+    productDemoDocumentPathOrKey: pathOrKeyOrNull(formData.productDemoDocumentPathOrKey),
+    demoLink: toNullable(formData.productDemoLink),
+    linkedinUrl: toNullable(formData.linkedInUrl),
+    twitterUrl: toNullable(formData.xUrl),
     instagramUrl: toNullable(formData.instagramUrl),
     facebookUrl: toNullable(formData.facebookUrl),
 

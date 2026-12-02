@@ -27,22 +27,16 @@ type KycPathField =
   | "boardResolutionPathOrKey";
 
 export type BusinessFileField =
-  | "founderAndTeamIntroduction"
-  | "fundraisingDeck"
-  | "investmentMemo"
-  | "termsOfOffering"
-  | "productDemo"
   | "companyLogo"
-  | "cacCertificate";
+  | "cacCertificate"
+  | "fundraisingDeck"
+  | "productDemo";
 
 export type BusinessPathField =
-  | "founderAndTeamIntroductionPathOrKey"
-  | "fundraisingDeckPathOrKey"
-  | "investmentMemoPathOrKey"
-  | "termsOfOfferingPathOrKey"
-  | "productDemoPathOrKey"
   | "companyLogoPathOrKey"
-  | "cacCertificatePathOrKey";
+  | "cacRegistrationCertificateDocumentPathOrKey"
+  | "fundraisingDeckDocumentPathOrKey"
+  | "productDemoDocumentPathOrKey";
 
 const KYC_DOC_KIND: Record<KycFileField, string> = {
   idFile: "government-id",
@@ -56,10 +50,7 @@ const KYC_DOC_KIND: Record<KycFileField, string> = {
 };
 
 const BUSINESS_DOC_KIND: Record<BusinessFileField, string> = {
-  founderAndTeamIntroduction: "founder-team-intro",
   fundraisingDeck: "fundraising-deck",
-  investmentMemo: "investment-memo",
-  termsOfOffering: "terms-of-offering",
   productDemo: "product-demo",
   companyLogo: "company-logo",
   cacCertificate: "cac-certificate",

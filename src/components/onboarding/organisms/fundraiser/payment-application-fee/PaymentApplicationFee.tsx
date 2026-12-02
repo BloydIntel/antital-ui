@@ -8,7 +8,7 @@ import { useRouter, usePathname } from "next/navigation"
 
 import { PaymentSummary } from "@/components/onboarding/organisms/fundraiser/payment-application-fee/PaymentSummary"
 import { PaymentMethodSelect } from "@/components/onboarding/organisms/fundraiser/payment-application-fee/PaymentMethodSelect"
-import { useOnboardingStore } from "@/store/onboardingStore"
+import { useApplicationFeeStore } from "@/store/applicationFeeStore"
 import { PAYMENT_SUBSTEPS } from "@/constants/paymentStep"
 import { InvestmentPaymentSummary } from "@/app/(dashboard)/marketplace/invest/InvestmentPaymentSummary"
 import { PaymentSuccessPage } from "@/components/marketplace/organisms/PaymentSuccessPage"
@@ -45,7 +45,11 @@ export function PaymentApplicationFee({
 
     const pathName = usePathname()
     const router = useRouter();
-    const { formData, updateFormData } = useOnboardingStore();
+    const {
+        paymentMethod,
+        applicationFeePaid,
+        setPaymentState,
+    } = useApplicationFeeStore();
     const { data: currentUser } = useCurrentUser();
 
     const tokenUserId = getUserIdFromAccessToken(tokenStorage.getAccessToken());
@@ -59,7 +63,7 @@ export function PaymentApplicationFee({
     const [checkoutOrder, setCheckoutOrder] = useState<CreateInvestmentOrderResponse | null>(null);
 
     const [subStepIndex, setSubStepIndex] = useState(0);
-    const [method, setMethod] = useState<PaymentMethod | null>(formData.paymentMethod);
+    const [method, setMethod] = useState<PaymentMethod | null>(paymentMethod);
 
     const isFundraiserPaymentPage = pathName === "/onboarding/fundraiser/application-fee"
 
@@ -81,7 +85,7 @@ export function PaymentApplicationFee({
                 paymentReference?: string | null;
                 paymentStatus?: "pending" | "success" | "failed";
             };
-            updateFormData({
+            setPaymentState({
                 paymentMethod: persisted.paymentMethod ?? null,
                 applicationFeePaid: !!persisted.applicationFeePaid,
                 paymentReference: persisted.paymentReference ?? null,
@@ -94,17 +98,17 @@ export function PaymentApplicationFee({
         } catch {
             // Ignore malformed session cache.
         }
-    }, [isFundraiserPaymentPage, updateFormData]);
+    }, [isFundraiserPaymentPage, setPaymentState]);
 
     useEffect(() => {
         if (!applicationFeeQuery.data?.applicationFeePaid) return;
-        updateFormData({
+        setPaymentState({
             applicationFeePaid: true,
             paymentReference: applicationFeeQuery.data.paymentReference,
             paymentStatus: "success",
             paymentMethod: (applicationFeeQuery.data.paymentMethod as PaymentMethod | null) ?? method,
         });
-    }, [applicationFeeQuery.data, updateFormData, method]);
+    }, [applicationFeeQuery.data, setPaymentState, method]);
 
     useEffect(() => {
         setShowError(false);
@@ -150,8 +154,8 @@ export function PaymentApplicationFee({
     });
 
     useEffect(() => {
-        updateFormData({ paymentMethod: method });
-    }, [method, updateFormData]);
+        setPaymentState({ paymentMethod: method });
+    }, [method, setPaymentState]);
 
     const handleNext = async () => {
         if (currentSubStep === "summary" && isBelowMinimum) {
@@ -176,7 +180,7 @@ export function PaymentApplicationFee({
             if (!method) return;
 
             if (isFundraiserPaymentPage) {
-                if (formData.applicationFeePaid || applicationFeeQuery.data?.applicationFeePaid) {
+                if (applicationFeePaid || applicationFeeQuery.data?.applicationFeePaid) {
                     router.push("/onboarding/fundraiser/review");
                     return;
                 }
@@ -226,7 +230,7 @@ export function PaymentApplicationFee({
                     })
                 );
             }
-            updateFormData({
+            setPaymentState({
                 paymentMethod: channel,
                 paymentReference: session.reference,
                 paymentStatus: "pending",
@@ -278,13 +282,13 @@ export function PaymentApplicationFee({
     const nextLabel = useMemo(() => {
         if (isSubmitting) return "Please wait…";
         if (currentSubStep === "method") {
-            if (isFundraiserPaymentPage && (formData.applicationFeePaid || applicationFeeQuery.data?.applicationFeePaid)) {
+            if (isFundraiserPaymentPage && (applicationFeePaid || applicationFeeQuery.data?.applicationFeePaid)) {
                 return "Continue to review";
             }
             return "Pay with Paystack";
         }
         return "Next";
-    }, [currentSubStep, isFundraiserPaymentPage, isSubmitting, formData.applicationFeePaid, applicationFeeQuery.data?.applicationFeePaid]);
+    }, [currentSubStep, isFundraiserPaymentPage, isSubmitting, applicationFeePaid, applicationFeeQuery.data?.applicationFeePaid]);
 
     const backLabel = (!isFundraiserPaymentPage && subStepIndex === 0) ? "Cancel" : "Go back";
 
@@ -335,7 +339,7 @@ export function PaymentApplicationFee({
                 <main>
                     {currentSubStep === "summary" && (
                         <PaymentSummary
-                            email={formData.loginEmail}
+                            email={currentUser?.email ?? ""}
                             userId={displayUserId ?? "Loading…"}
                             isFundraiserPaymentPage={isFundraiserPaymentPage}
                             unitCount={unitCount}

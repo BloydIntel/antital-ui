@@ -5,6 +5,7 @@ import type {
   OnboardingFormData,
   OnboardingState,
 } from "@/store/onboardingStore";
+import type { ApplicationFeePaymentState } from "@/store/applicationFeeStore";
 import type {
   ApiInvestorCategory,
   ApiKycIdType,
@@ -14,16 +15,16 @@ import type {
 import type { UserProfile } from "@/types/user-api";
 
 const INVESTOR_CATEGORY_TO_UI: Record<string, OnboardingFormData["selectedCategoryId"]> =
-  {
-    Retail: "retail",
-    Sophisticated: "sophisticated",
-    HighNetWorth: "hni",
-    QualifiedInstitutionalInvestor: "qii",
-    OtherCorporateInvestor: "oci",
-    "0": "retail",
-    "1": "sophisticated",
-    "2": "hni",
-  };
+{
+  Retail: "retail",
+  Sophisticated: "sophisticated",
+  HighNetWorth: "hni",
+  QualifiedInstitutionalInvestor: "qii",
+  OtherCorporateInvestor: "oci",
+  "0": "retail",
+  "1": "sophisticated",
+  "2": "hni",
+};
 
 const KYC_ID_TYPE_TO_UI: Record<string, KYCData["idType"]> = {
   NationalIdCard: "national_id",
@@ -61,15 +62,15 @@ const API_STEP_TO_UI_STEP_CORPORATE: Record<string, StepKey> = {
 };
 
 const API_STEP_TO_UI_STEP_FUNDRAISER: Record<string, StepKey> = {
-  InvestorCategory: "company-documentation",
-  InvestmentProfile: "representative-kyc",
+  InvestorCategory: "company",
+  InvestmentProfile: "business-profile",
   Kyc: "representative-kyc",
-  Review: "application-fee",
+  Review: "review",
   Submitted: "application-submitted",
-  "0": "company-documentation",
-  "1": "representative-kyc",
+  "0": "company",
+  "1": "business-profile",
   "2": "representative-kyc",
-  "3": "application-fee",
+  "3": "review",
   "4": "application-submitted",
 };
 
@@ -106,13 +107,58 @@ export function mapOnboardingStepToUiStep(
       ? API_STEP_TO_UI_STEP_CORPORATE
       : investorType === "fundraiser"
         ? API_STEP_TO_UI_STEP_FUNDRAISER
-      : API_STEP_TO_UI_STEP;
-  return map[String(step)] ??
+        : API_STEP_TO_UI_STEP;
+  return (
+    map[String(step)] ??
     (investorType === "corporate"
       ? "categorization"
       : investorType === "fundraiser"
-        ? "company-documentation"
-        : "investor");
+        ? "company"
+        : "investor")
+  );
+}
+
+/** Optional standalone helper to hydrate `useApplicationFeeStore` from an onboarding payload if needed later. */
+export function buildApplicationFeePatchFromOnboarding(
+  response: OnboardingResponse
+): Partial<ApplicationFeePaymentState> {
+  const patch: Partial<ApplicationFeePaymentState> = {};
+
+  if (response.fundRaiserProfile?.payment) {
+    patch.paymentMethod = normalizePaymentMethod(response.fundRaiserProfile.payment.paymentMethod);
+    patch.paymentReference = response.fundRaiserProfile.payment.paymentReference ?? null;
+    patch.paymentStatus =
+      response.fundRaiserProfile.payment.paymentStatus === "success" ||
+        response.fundRaiserProfile.payment.paymentStatus === "failed"
+        ? response.fundRaiserProfile.payment.paymentStatus
+        : "pending";
+    patch.applicationFeePaid = response.fundRaiserProfile.payment.applicationFeePaid === true;
+  }
+
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.sessionStorage.getItem(FUNDRAISER_PAYMENT_STATE_KEY);
+      if (raw) {
+        const persisted = JSON.parse(raw) as {
+          paymentMethod?: string | null;
+          applicationFeePaid?: boolean;
+        };
+
+        if (!patch.paymentMethod && persisted.paymentMethod) {
+          patch.paymentMethod = normalizePaymentMethod(persisted.paymentMethod);
+        }
+
+        if (persisted.applicationFeePaid === true) {
+          patch.applicationFeePaid = true;
+          patch.paymentStatus = "success";
+        }
+      }
+    } catch {
+      // Ignore malformed session cache.
+    }
+  }
+
+  return patch;
 }
 
 export function buildFormPatchFromOnboarding(
@@ -226,49 +272,32 @@ export function buildFormPatchFromOnboarding(
   }
 
   if (response.fundRaiserProfile?.businessDocuments) {
-    patch.businessDescription = response.fundRaiserProfile.businessDocuments.businessDescription ?? "";
-    patch.businessSector = response.fundRaiserProfile.businessDocuments.businessSector ?? "";
-    patch.instrumentType = response.fundRaiserProfile.businessDocuments.instrumentType ?? "";
-    patch.businessSize = response.fundRaiserProfile.businessDocuments.businessSize ?? "";
-    patch.fundingTarget = response.fundRaiserProfile.businessDocuments.fundingTarget != null
-      ? String(response.fundRaiserProfile.businessDocuments.fundingTarget)
-      : "";
-    patch.investmentRound = response.fundRaiserProfile.businessDocuments.investmentRound ?? "";
-  }
+    const docs = response.fundRaiserProfile.businessDocuments;
+    patch.businessDescription = docs.businessDescription ?? "";
+    patch.businessSector = docs.businessSector ?? "";
+    patch.instrumentType = docs.instrumentType ?? "";
+    patch.businessSize = docs.businessSize ?? "";
+    patch.fundingTarget =
+      docs.fundingTarget != null ? String(docs.fundingTarget) : "";
+    patch.investmentRound = docs.investmentRound ?? "";
+    patch.productDemoLink = docs.demoLink ?? "";
+    patch.linkedInUrl = docs.linkedinUrl ?? "";
+    patch.xUrl = docs.twitterUrl ?? "";
+    patch.instagramUrl = docs.instagramUrl ?? "";
+    patch.facebookUrl = docs.facebookUrl ?? "";
 
-  if (response.fundRaiserProfile?.payment) {
-    patch.paymentMethod = normalizePaymentMethod(response.fundRaiserProfile.payment.paymentMethod);
-    patch.paymentReference = response.fundRaiserProfile.payment.paymentReference ?? null;
-    patch.paymentStatus =
-      response.fundRaiserProfile.payment.paymentStatus === "success"
-        || response.fundRaiserProfile.payment.paymentStatus === "failed"
-        ? response.fundRaiserProfile.payment.paymentStatus
-        : "pending";
-    patch.applicationFeePaid = response.fundRaiserProfile.payment.applicationFeePaid === true;
-  }
-
-  // Temporary fallback while backend payment persistence is being finalized:
-  // keep fundraiser payment completion from session state so review/submit can continue.
-  if (typeof window !== "undefined") {
-    try {
-      const raw = window.sessionStorage.getItem(FUNDRAISER_PAYMENT_STATE_KEY);
-      if (raw) {
-        const persisted = JSON.parse(raw) as {
-          paymentMethod?: string | null;
-          applicationFeePaid?: boolean;
-        };
-
-        if (!patch.paymentMethod && persisted.paymentMethod) {
-          patch.paymentMethod = normalizePaymentMethod(persisted.paymentMethod);
-        }
-
-        if (persisted.applicationFeePaid === true) {
-          patch.applicationFeePaid = true;
-          patch.paymentStatus = "success";
-        }
-      }
-    } catch {
-      // Ignore malformed session cache.
+    if (docs.companyLogoPathOrKey) {
+      patch.companyLogoPathOrKey = docs.companyLogoPathOrKey;
+    }
+    if (docs.cacRegistrationCertificateDocumentPathOrKey) {
+      patch.cacRegistrationCertificateDocumentPathOrKey =
+        docs.cacRegistrationCertificateDocumentPathOrKey;
+    }
+    if (docs.fundraisingDeckDocumentPathOrKey) {
+      patch.fundraisingDeckDocumentPathOrKey = docs.fundraisingDeckDocumentPathOrKey;
+    }
+    if (docs.productDemoDocumentPathOrKey) {
+      patch.productDemoDocumentPathOrKey = docs.productDemoDocumentPathOrKey;
     }
   }
 
@@ -296,13 +325,13 @@ export function buildFormPatchFromOnboarding(
     };
     questionnairePatch["Does your institution have a valid registration or license as Qualified Institutional Investor?"] =
       response.corporateProfile.qiiProfile.hasValidQiiRegistrationOrLicense === true ? "Yes" :
-      response.corporateProfile.qiiProfile.hasValidQiiRegistrationOrLicense === false ? "No" : "";
+        response.corporateProfile.qiiProfile.hasValidQiiRegistrationOrLicense === false ? "No" : "";
     questionnairePatch["Does your institution have an approved investment mandate that allows participation in alternative or high-risk investments such as crowdfunding?"] =
       response.corporateProfile.qiiProfile.hasApprovedAlternativeInvestmentMandate === true ? "Yes" :
-      response.corporateProfile.qiiProfile.hasApprovedAlternativeInvestmentMandate === false ? "No" : "";
+        response.corporateProfile.qiiProfile.hasApprovedAlternativeInvestmentMandate === false ? "No" : "";
     questionnairePatch["Do you confirm that your institution meets the SEC Nigeria criteria for a Qualified Institutional Investor and consent to be categorized as such on Antital?"] =
       response.corporateProfile.qiiProfile.confirmsSecNigeriaQiiCriteria === true ? "Yes" :
-      response.corporateProfile.qiiProfile.confirmsSecNigeriaQiiCriteria === false ? "No" : "";
+        response.corporateProfile.qiiProfile.confirmsSecNigeriaQiiCriteria === false ? "No" : "";
   }
 
   if (response.corporateProfile?.ociProfile) {
@@ -315,20 +344,20 @@ export function buildFormPatchFromOnboarding(
     };
     questionnairePatch["Does the company have a Board resolution or internal approval mandate permitting investment in private, alternative, or high-risk opportunities?"] =
       response.corporateProfile.ociProfile.hasBoardResolutionOrInternalMandate === true ? "Yes" :
-      response.corporateProfile.ociProfile.hasBoardResolutionOrInternalMandate === false ? "No" : "";
+        response.corporateProfile.ociProfile.hasBoardResolutionOrInternalMandate === false ? "No" : "";
     questionnairePatch["What is the company’s approximate net asset value?"] =
       response.corporateProfile.ociProfile.netAssetValueRange
         ? (rangeToLabel[String(response.corporateProfile.ociProfile.netAssetValueRange)] ?? "")
         : "";
     questionnairePatch["Does the company have the financial capacity to withstand loss of invested funds without impairing operations or liquidity?"] =
       response.corporateProfile.ociProfile.hasFinancialCapacityToWithstandLoss === true ? "Yes" :
-      response.corporateProfile.ociProfile.hasFinancialCapacityToWithstandLoss === false ? "No" : "";
+        response.corporateProfile.ociProfile.hasFinancialCapacityToWithstandLoss === false ? "No" : "";
     questionnairePatch["Does the company understand that crowdfunding investments are high-risk and may result in partial or total loss of capital?"] =
       response.corporateProfile.ociProfile.understandsCrowdfundingHighRiskLoss === true ? "Yes" :
-      response.corporateProfile.ociProfile.understandsCrowdfundingHighRiskLoss === false ? "No" : "";
+        response.corporateProfile.ociProfile.understandsCrowdfundingHighRiskLoss === false ? "No" : "";
     questionnairePatch["Does your institution employ or have access to qualified investment professionals who can evaluate high-risk or complex offerings?"] =
       response.corporateProfile.ociProfile.hasQualifiedInvestmentProfessionalsAccess === true ? "Yes" :
-      response.corporateProfile.ociProfile.hasQualifiedInvestmentProfessionalsAccess === false ? "No" : "";
+        response.corporateProfile.ociProfile.hasQualifiedInvestmentProfessionalsAccess === false ? "No" : "";
   }
   if (Object.keys(questionnairePatch).length > 0) patch.questionnaireAnswers = questionnairePatch;
 
@@ -371,26 +400,6 @@ export function buildFormPatchFromOnboarding(
       response.kyc.incorporationCertificateDocumentPathOrKey;
   }
   if (Object.keys(kycPatch).length > 0) patch.kycData = kycPatch;
-
-  if (response.fundRaiserProfile?.businessDocuments) {
-    const docs = response.fundRaiserProfile.businessDocuments;
-    if (docs.founderAndTeamIntroductionDocumentPathOrKey) {
-      patch.founderAndTeamIntroductionPathOrKey =
-        docs.founderAndTeamIntroductionDocumentPathOrKey;
-    }
-    if (docs.fundraisingDeckDocumentPathOrKey) {
-      patch.fundraisingDeckPathOrKey = docs.fundraisingDeckDocumentPathOrKey;
-    }
-    if (docs.investmentMemoDocumentPathOrKey) {
-      patch.investmentMemoPathOrKey = docs.investmentMemoDocumentPathOrKey;
-    }
-    if (docs.termsOfOfferingDocumentPathOrKey) {
-      patch.termsOfOfferingPathOrKey = docs.termsOfOfferingDocumentPathOrKey;
-    }
-    if (docs.productDemoDocumentPathOrKey) {
-      patch.productDemoPathOrKey = docs.productDemoDocumentPathOrKey;
-    }
-  }
 
   return patch;
 }

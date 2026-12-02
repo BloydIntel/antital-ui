@@ -44,12 +44,18 @@ const ROUND_OPTIONS: readonly SelectOption[] = [
     { label: 'Initial Public Offering (IPO)', value: 'Initial Public Offering (IPO)' },
 ];
 
-const SOCIAL_FIELDS = [
-    { name: 'linkedinUrl', label: 'LinkedIn', placeholder: 'linkedin.com/yourcompany/' },
-    { name: 'twitterUrl', label: 'X (Twitter)', placeholder: '@yourcompany' },
-    { name: 'instagramUrl', label: 'Instagram', placeholder: '@yourcompany' },
-    { name: 'facebookUrl', label: 'Facebook', placeholder: 'Facebook.com/yourcompany' },
-] as const;
+type SocialFieldKey = 'linkedInUrl' | 'xUrl' | 'instagramUrl' | 'facebookUrl';
+
+const SOCIAL_FIELDS: readonly {
+    name: SocialFieldKey;
+    label: string;
+    placeholder: string;
+}[] = [
+        { name: 'linkedInUrl', label: 'LinkedIn', placeholder: 'linkedin.com/yourcompany/' },
+        { name: 'xUrl', label: 'X (Twitter)', placeholder: '@yourcompany' },
+        { name: 'instagramUrl', label: 'Instagram', placeholder: '@yourcompany' },
+        { name: 'facebookUrl', label: 'Facebook', placeholder: 'Facebook.com/yourcompany' },
+    ];
 
 export function getBusinessSizeInfo(size: string | undefined): string | null {
     switch (size) {
@@ -93,9 +99,8 @@ export function BusinessProfileSubStep({ showErrors }: BusinessProfileSubStepPro
 
     const [isFundingBlurred, setIsFundingBlurred] = useState(false);
 
-    const record = formData as unknown as Record<string, unknown>;
-    const logoFile = (record.companyLogo as File | null | undefined) ?? null;
-    const logoPathOrKey = (record.companyLogoPathOrKey as string | null | undefined) ?? null;
+    const logoFile = formData.companyLogo ?? null;
+    const logoPathOrKey = formData.companyLogoPathOrKey ?? null;
     const hasLogo = hasOnboardingDocument(logoFile, logoPathOrKey);
 
     const businessSizeInfo = useMemo(
@@ -238,19 +243,19 @@ export function BusinessProfileSubStep({ showErrors }: BusinessProfileSubStepPro
                         allowSvg
                         value={logoFile}
                         uploadedUrl={logoPathOrKey}
-                        uploading={isUploading('companyLogo' as never)}
+                        uploading={isUploading('companyLogo')}
                         isError={showErrors && !hasLogo}
                         onUpload={(file) => {
                             if (!file) {
                                 updateFormData({
                                     companyLogo: null,
                                     companyLogoPathOrKey: null,
-                                } as Record<string, unknown>);
+                                });
                                 return;
                             }
                             void uploadBusinessDocument(
-                                'companyLogo' as never,
-                                'companyLogoPathOrKey' as never,
+                                'companyLogo',
+                                'companyLogoPathOrKey',
                                 file
                             );
                         }}
@@ -270,9 +275,9 @@ export function BusinessProfileSubStep({ showErrors }: BusinessProfileSubStepPro
                                 name={field.name}
                                 label={field.label}
                                 placeholder={field.placeholder}
-                                value={(record[field.name] as string) || ''}
+                                value={formData[field.name] || ''}
                                 onChange={(e) =>
-                                    updateFormData({ [field.name]: e.target.value } as Record<string, unknown>)
+                                    updateFormData({ [field.name]: e.target.value })
                                 }
                                 inputAreaStyle="bg-[#F4F4F4] border-0 rounded-lg"
                             />
