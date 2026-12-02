@@ -124,101 +124,76 @@ const techhubApplication: FundraiserApplication = {
   informationRequests: [],
 }
 
+function createMockApplication({
+  id,
+  companyName,
+  initials,
+  registrationNumber,
+  businessSector,
+  fundingTarget,
+  instrumentType = "Equity",
+  submissionDate,
+  status,
+}: Pick<FundraiserApplication, "id" | "companyName" | "initials" | "registrationNumber" | "businessSector" | "fundingTarget" | "submissionDate" | "status"> & Pick<FundraiserApplication, "instrumentType">): FundraiserApplication {
+  const filePrefix = companyName.replace(/\s+/g, "_")
+  const representativeName = `${companyName} Founder`
+  const documents = techhubApplication.documents.map((document) => ({
+    ...document,
+    fileName: document.kind === "video"
+      ? `${filePrefix}_demo.mp4`
+      : `${filePrefix}_${document.id}.pdf`,
+  }))
+  const identityDocument = { ...techhubApplication.representative.identityDocument, fileName: `${filePrefix}_id.pdf` }
+  const proofOfAddress = { ...techhubApplication.representative.proofOfAddress, fileName: `${filePrefix}_utility_bill.pdf` }
+
+  return {
+    ...techhubApplication,
+    id,
+    companyName,
+    initials,
+    registrationNumber,
+    businessSector,
+    fundingTarget,
+    instrumentType,
+    submissionDate,
+    status,
+    reviewStage: status === "Pending Review" ? "Stage 1" : "Stage 2",
+    assignee: status === "Pending Review" ? "Unassigned" : "Assigned to Mayowa Rita",
+    company: {
+      ...techhubApplication.company,
+      logoInitials: initials,
+      legalName: companyName,
+      brandName: companyName,
+      registrationNumber,
+      instrumentType,
+      industry: businessSector,
+    },
+    representative: {
+      ...techhubApplication.representative,
+      name: representativeName,
+      email: `founder@${id}.example`,
+      identityDocument,
+      proofOfAddress,
+    },
+    documents,
+    notes: [],
+    auditTrail: techhubApplication.auditTrail.map((event) => ({
+      ...event,
+      actor: event.actor.includes("Applicant") ? `${representativeName} (Applicant)` : event.actor,
+    })),
+    informationRequests: [],
+  }
+}
+
 const applicationRows: FundraiserApplication[] = [
   techhubApplication,
-  {
-    ...techhubApplication,
-    id: "solaris-grid",
-    companyName: "Solaris Grid",
-    initials: "SG",
-    registrationNumber: "RC-79493",
-    businessSector: "Energy",
-    fundingTarget: "₦120,000,000",
-    submissionDate: "Aug 1, 2026",
-    reviewStage: "Stage 2",
-    assignee: "Assigned to Mayowa Rita",
-    status: "Information Requested",
-  },
-  {
-    ...techhubApplication,
-    id: "medplace-diagnostics",
-    companyName: "MedPlace Diagnostics",
-    initials: "MD",
-    registrationNumber: "RC-79493",
-    businessSector: "Healthcare",
-    fundingTarget: "₦300,000,000",
-    submissionDate: "Apr 7, 2026",
-    reviewStage: "Stage 2",
-    assignee: "Assigned to Mayowa Rita",
-    status: "Approved",
-  },
-  {
-    ...techhubApplication,
-    id: "swiftlogixtic",
-    companyName: "SwiftLogixtic",
-    initials: "SL",
-    registrationNumber: "RC-79493",
-    businessSector: "Logistics",
-    fundingTarget: "₦200,000,000",
-    instrumentType: "Convertible Note",
-    submissionDate: "Apr 6, 2026",
-    reviewStage: "Stage 2",
-    assignee: "Assigned to Mayowa Rita",
-    status: "Approved",
-  },
-  {
-    ...techhubApplication,
-    id: "payflex9ja",
-    companyName: "Payflex9ja",
-    initials: "PF",
-    registrationNumber: "RC-79493",
-    businessSector: "Financial Services",
-    fundingTarget: "₦250,000,000",
-    submissionDate: "April 5, 2026",
-    reviewStage: "Stage 2",
-    assignee: "Assigned to Mayowa Rita",
-    status: "Approved",
-  },
-  {
-    ...techhubApplication,
-    id: "brightpath-edtech",
-    companyName: "Brightpath EdTech",
-    initials: "BE",
-    registrationNumber: "RC-76543",
-    businessSector: "Education",
-    fundingTarget: "₦220,000,000",
-    submissionDate: "April 5, 2026",
-    reviewStage: "Stage 2",
-    assignee: "Assigned to Mayowa Rita",
-    status: "Rejected",
-  },
-  {
-    ...techhubApplication,
-    id: "lumina-diagnostics",
-    companyName: "Lumina Diagnostics",
-    initials: "LD",
-    registrationNumber: "RC-79494",
-    businessSector: "HealthCare",
-    fundingTarget: "₦115,000,000",
-    instrumentType: "Debt (Notes)",
-    submissionDate: "April 5, 2026",
-    reviewStage: "Stage 2",
-    assignee: "Assigned to Mayowa Rita",
-    status: "In Review",
-  },
-  {
-    ...techhubApplication,
-    id: "urban-nesting-realty",
-    companyName: "Urban Nesting Realty",
-    initials: "UN",
-    registrationNumber: "RC-79493",
-    businessSector: "Real estate",
-    fundingTarget: "₦150,000,000",
-    submissionDate: "April 4, 2026",
-    reviewStage: "Stage 2",
-    assignee: "Assigned to Mayowa Rita",
-    status: "In Review",
-  },
+  createMockApplication({ id: "solaris-grid", companyName: "Solaris Grid", initials: "SG", registrationNumber: "RC-79493", businessSector: "Energy", fundingTarget: "₦120,000,000", submissionDate: "Aug 1, 2026", status: "Information Requested", instrumentType: "Equity" }),
+  createMockApplication({ id: "medplace-diagnostics", companyName: "MedPlace Diagnostics", initials: "MD", registrationNumber: "RC-79493", businessSector: "Healthcare", fundingTarget: "₦300,000,000", submissionDate: "Apr 7, 2026", status: "Approved", instrumentType: "Equity" }),
+  createMockApplication({ id: "swiftlogixtic", companyName: "SwiftLogixtic", initials: "SL", registrationNumber: "RC-79493", businessSector: "Logistics", fundingTarget: "₦200,000,000", instrumentType: "Convertible Note", submissionDate: "Apr 6, 2026", status: "Approved" }),
+  createMockApplication({ id: "payflex9ja", companyName: "Payflex9ja", initials: "PF", registrationNumber: "RC-79493", businessSector: "Financial Services", fundingTarget: "₦250,000,000", submissionDate: "April 5, 2026", status: "Approved", instrumentType: "Equity" }),
+  createMockApplication({ id: "brightpath-edtech", companyName: "Brightpath EdTech", initials: "BE", registrationNumber: "RC-76543", businessSector: "Education", fundingTarget: "₦220,000,000", submissionDate: "April 5, 2026", status: "Rejected", instrumentType: "Equity" }),
+  createMockApplication({ id: "lumina-diagnostics", companyName: "Lumina Diagnostics", initials: "LD", registrationNumber: "RC-79494", businessSector: "HealthCare", fundingTarget: "₦115,000,000", instrumentType: "Debt (Notes)", submissionDate: "April 5, 2026", status: "In Review" }),
+  createMockApplication({ id: "urban-nesting-realty", companyName: "Urban Nesting Realty", initials: "UN", registrationNumber: "RC-79493", businessSector: "Real estate", fundingTarget: "₦150,000,000", submissionDate: "April 4, 2026", status: "In Review", instrumentType: "Equity" }),
 ]
 
 export const fundraiserApplications = applicationRows
@@ -318,6 +293,6 @@ export const intakeApplications: IntakeApplication[] = [
   },
 ]
 
-export function getFundraiserApplication(applicationId: string): FundraiserApplication {
-  return fundraiserApplications.find((application) => application.id === applicationId) ?? techhubApplication
+export function getFundraiserApplication(applicationId: string): FundraiserApplication | undefined {
+  return fundraiserApplications.find((application) => application.id === applicationId)
 }

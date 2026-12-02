@@ -9,10 +9,9 @@ import { Badge } from "@/components/ui/badge"
 import { Textarea } from "@/components/ui/textarea"
 import { DecisionDialog, type DecisionType } from "@/components/fundraiser-management/molecules/DecisionDialog"
 import { DocumentPreviewDialog } from "@/components/fundraiser-management/molecules/DocumentPreviewDialog"
-import { getFundraiserApplication } from "@/data/fundraiserManagementMock"
 import type { ApplicationStatus, FundraiserApplication, FundraiserDocument, ReviewNote } from "@/components/fundraiser-management/types"
 
-interface FundraiserApplicationPageProps { applicationId: string }
+interface FundraiserApplicationPageProps { application: FundraiserApplication }
 
 function cloneApplication(application: FundraiserApplication): FundraiserApplication { return { ...application, documents: application.documents.map((document) => ({ ...document })), notes: application.notes.map((note) => ({ ...note })), auditTrail: application.auditTrail.map((event) => ({ ...event })), informationRequests: [...application.informationRequests] } }
 
@@ -31,9 +30,9 @@ function DocumentRow({ document, onOpen, onDownload }: { document: FundraiserDoc
 }
 function CompanyLogo({ initials }: { initials: string }) { return <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#063C34] text-sm font-semibold text-white shadow-sm">{initials}</span> }
 
-export function FundraiserApplicationPage({ applicationId }: FundraiserApplicationPageProps) {
+export function FundraiserApplicationPage({ application: initialApplication }: FundraiserApplicationPageProps) {
   const router = useRouter()
-  const [application, setApplication] = useState(() => cloneApplication(getFundraiserApplication(applicationId)))
+  const [application, setApplication] = useState(() => cloneApplication(initialApplication))
   const [selectedDocument, setSelectedDocument] = useState<FundraiserDocument | null>(null)
   const [documentMode, setDocumentMode] = useState<"preview" | "review">("preview")
   const [decisionType, setDecisionType] = useState<DecisionType | null>(null)

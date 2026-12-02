@@ -36,6 +36,7 @@ No endpoint is required. Dialogs use existing local contracts:
 |---|---|---|
 | 1 | Add shared dismissal policy and migrate hand-rolled dialog entry points | completed |
 | 2 | Browser-verify every dialog family and regression-check unsaved review state | completed |
+| 3 | Address actionable PR review findings in the fundraiser mock flow and affected dirty forms | completed |
 
 ### Checkpoint 1: Shared dismissal policy and migration
 
@@ -108,7 +109,41 @@ No endpoint is required. Dialogs use existing local contracts:
 
 ## Permission rule
 
-The user approved implementation through completion. Both checkpoints are complete; any future scope or dismissal-policy change must update this plan before implementation.
+The user approved implementation through completion. Checkpoints 1 and 2 are complete. Checkpoint 3 is approved for implementation; auth/API integration, design-label changes, reference-data reconciliation, and multi-page PDF support remain explicitly deferred.
+
+### Checkpoint 3: Actionable PR review findings
+
+- [x] Status: completed
+- UI trigger or entry point: Fundraiser Management status tabs, pagination controls, fundraiser detail links, identity preview, document replacement review, unknown detail URLs, and existing KYC request dialogs.
+- API contract: none; all changes remain mock/local state. Auth/API integration is deferred.
+- Exact files to change:
+  - `src/components/fundraiser-management/organisms/FundraiserManagementPage.tsx`
+  - `src/data/fundraiserManagementMock.ts`
+  - `src/components/fundraiser-management/molecules/DocumentPreviewDialog.tsx`
+  - `src/components/fundraiser-management/organisms/FundraiserApplicationPage.tsx`
+  - `src/app/(dashboard)/fundraiser-management/applications/[applicationId]/page.tsx`
+  - `src/app/(dashboard)/investor-management/kyc-document-review/[investorId]/components/KycReviewPage.tsx`
+  - `src/app/(dashboard)/investor-profile/[investorId]/components/KycReviewPage.tsx`
+- Function-level code plan:
+  - Filter fundraiser rows by their existing status rather than rewriting rows for a selected tab.
+  - Make mock pagination slice the displayed rows and show accurate mock counts without changing the reference layout.
+  - Prevent non-Techhub list rows from rendering Techhub’s nested detail data; return an explicit missing application for unknown IDs.
+  - Correct identity metadata and replacement-request success copy.
+  - Add dirty-state guards to the two existing KYC request dialogs for Escape, backdrop, and explicit close/cancel paths.
+- Observable done criteria:
+  - Each fundraiser status tab displays only matching rows.
+  - Page controls change the displayed mock rows and footer range.
+  - Known non-Techhub detail links do not show Techhub’s nested company/KYC data; unknown IDs render the existing not-found experience.
+  - Identity preview uses Funke Adeyemi, and replacement requests have replacement-specific confirmation copy.
+  - KYC request dialogs preserve edits when dismissal is cancelled and close after explicit discard confirmation.
+  - Type-check, lint, build, and Playwright checks pass.
+- Current observed behavior before integration: status tabs rewrite every row, pagination only changes button styling, non-Techhub rows shallow-copy Techhub details, unknown IDs fall back to Techhub, identity metadata names Ngozi Obi, replacement requests use review-success copy, and the two KYC request forms dismiss without dirty-state protection.
+- Verification evidence:
+  - Playwright confirmed intake status filtering returns only matching rows, fundraiser Approved filtering shows only Approved rows with Stage 2 and the assigned reviewer, and page 2 shows the remaining row with an updated range.
+  - Playwright confirmed Solaris Grid renders Solaris-specific company, representative, and audit details rather than Techhub details.
+  - Playwright confirmed the Techhub identity preview uses Funke Adeyemi, replacement review ends with replacement-specific success copy, and an unknown application URL renders the existing 404 page.
+  - Fresh browser reloads produced no new UI/parser errors; the only current console error is the pre-existing unavailable notifications API at `https://localhost:7008`.
+  - `npm run type-check`, `npm run lint`, `npm run build`, and `git diff --check` pass.
 
 ## Readiness checklist
 
