@@ -1,10 +1,11 @@
 "use client"
 
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { OnboardingInput } from '@/components/onboarding/molecules/OnboardingInput'
 import { TYPOGRAPHY } from '@/constants/styles'
 import { useOnboardingStore } from '@/store/onboardingStore'
 import { validateEmail } from '@/lib/onboardingValidation'
+import { Calendar, Home } from 'lucide-react'
 
 const ADDRESS_FIELDS = [
     {
@@ -12,7 +13,8 @@ const ADDRESS_FIELDS = [
         label: "Date of Registration",
         placeholder: "Sandbox example: 19/07/2024",
         type: "date",
-        autoComplete: "bday"
+        autoComplete: "bday",
+        icon: Calendar
     },
     {
         name: "companyWebsite",
@@ -25,13 +27,15 @@ const ADDRESS_FIELDS = [
         name: "businessAddress",
         label: "Business Address",
         placeholder: "23A Unity Crescent Lekki Phase 1, Lagos State, Nigeria.",
-        autoComplete: "street-address"
+        autoComplete: "street-address",
+        icon: Home
     },
     {
         name: "registeredAddress",
         label: "Registered Address",
         placeholder: "23A Unity Crescent Lekki Phase 1, Lagos State, Nigeria.",
-        autoComplete: "street-address"
+        autoComplete: "street-address",
+        icon: Home
     },
     {
         isGrid: true,
@@ -123,6 +127,7 @@ export function CompanyAddress({ showErrors, title, desc }: CompanyAddressProps)
                     const errorKey = fieldGroup.name as keyof typeof errors;
                     const errorMsg = (touched[fieldGroup.name] || showErrors) ? errors[errorKey] : "";
                     const autoCompleteVal = ("autoComplete" in fieldGroup ? (fieldGroup.autoComplete as string) : undefined) || "on";
+                    const Icon = 'icon' in fieldGroup ? fieldGroup.icon : undefined;
 
                     return (
                         <OnboardingInput
@@ -132,6 +137,7 @@ export function CompanyAddress({ showErrors, title, desc }: CompanyAddressProps)
                             label={fieldGroup.label}
                             placeholder={fieldGroup.placeholder}
                             type={fieldType}
+                            icon={Icon}
                             value={(formData[fieldName] as string) || ''}
                             error={errorMsg}
                             onChange={(e) => updateFormData({ [fieldGroup.name]: e.target.value })}

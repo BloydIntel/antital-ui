@@ -323,16 +323,22 @@ async function getDojahWidgetConfig(): Promise<{
   }
 }
 
-async function submitOnboarding(): Promise<void> {
+async function submitOnboarding(): Promise<OnboardingResponse> {
   try {
-    const res = await request.post<ApiResponse<void>>(
+    const res = await request.post<ApiResponse<OnboardingResponse | null>>(
       `${ONBOARDING_ENDPOINT}/submit`,
       undefined,
       {
         headers: getAuthHeaders(),
       }
     );
-    unwrap(res.data);
+    const submitPayload = unwrap(res.data);
+
+    if (submitPayload && typeof submitPayload === "object" && "applicationReference" in submitPayload) {
+      return submitPayload;
+    }
+
+    return await getOnboarding();
   } catch (error) {
     throw toApiError(error);
   }

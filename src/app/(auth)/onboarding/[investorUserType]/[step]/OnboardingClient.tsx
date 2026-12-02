@@ -34,6 +34,7 @@ export function OnboardingClient({ step, investorUserType }: Props) {
     const {
         setCurrentStep,
         setLastAllowedStep,
+        setSubmissionMeta,
         emailVerified,
         setEmailVerified,
         setInvestorUserType,
@@ -110,6 +111,10 @@ export function OnboardingClient({ step, investorUserType }: Props) {
                     const onboarding = await onboardingService.getOnboarding();
                     if (!cancelled) {
                         updateFormData(buildFormPatchFromOnboarding(onboarding));
+                        setSubmissionMeta({
+                            applicationReference: onboarding.applicationReference ?? null,
+                            submittedAt: onboarding.submittedAt ?? null,
+                        });
                         const serverStep = mapOnboardingStepToUiStep(onboarding.currentStep, type);
                         setCurrentStep(serverStep);
                     }
@@ -156,6 +161,7 @@ export function OnboardingClient({ step, investorUserType }: Props) {
         configData,
         stepKey,
         updateFormData,
+        setSubmissionMeta,
         setCurrentStep,
         setEmailVerified,
         formData.email,

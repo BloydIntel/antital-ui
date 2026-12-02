@@ -1,7 +1,7 @@
 "use client";
 
 import applicationFeeService from "@/services/applicationFeeService";
-import { useOnboardingStore } from "@/store/onboardingStore";
+import { useApplicationFeeStore } from "@/store/applicationFeeStore";
 import type { PaymentMethod } from "@/types/payment";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -10,10 +10,18 @@ import { useEffect, useMemo } from "react";
 const FUNDRAISER_PAYMENT_STATE_KEY = "fundraiser_application_fee_state";
 const FUNDRAISER_FEE_REFERENCE_KEY = "fundraiser_application_fee_reference";
 
-export function ApplicationFeeCallbackContent() {
+interface ApplicationFeeCallbackContentProps {
+  fallbackHref?: string;
+  successRedirectHref?: string;
+}
+
+export function ApplicationFeeCallbackContent({
+  fallbackHref = "/onboarding/fundraiser/application-fee",
+  successRedirectHref = "/onboarding/fundraiser/review",
+}: ApplicationFeeCallbackContentProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { updateFormData } = useOnboardingStore();
+  const setPaymentState = useApplicationFeeStore((state) => state.setPaymentState);
 
   const reference = useMemo(() => {
     const fromQuery = searchParams.get("reference") ?? searchParams.get("trxref");
@@ -49,7 +57,8 @@ export function ApplicationFeeCallbackContent() {
       paymentStatus: "success" as const,
       applicationFeePaid: true,
     };
-    updateFormData(nextPaymentState);
+
+    setPaymentState(nextPaymentState);
 
     if (typeof window !== "undefined") {
       window.sessionStorage.setItem(
@@ -59,8 +68,8 @@ export function ApplicationFeeCallbackContent() {
       window.sessionStorage.removeItem(FUNDRAISER_FEE_REFERENCE_KEY);
     }
 
-    router.replace("/onboarding/fundraiser/review");
-  }, [feeQuery.data, router, updateFormData]);
+    router.replace(successRedirectHref);
+  }, [feeQuery.data, router, setPaymentState, successRedirectHref]);
 
   if (!reference) {
     return (
@@ -70,7 +79,7 @@ export function ApplicationFeeCallbackContent() {
           <button
             type="button"
             className="text-[#7BA147] underline"
-            onClick={() => router.push("/onboarding/fundraiser/application-fee")}
+            onClick={() => router.push(fallbackHref)}
           >
             Back to application fee
           </button>
@@ -120,7 +129,7 @@ export function ApplicationFeeCallbackContent() {
           <button
             type="button"
             className="text-[#7BA147] underline"
-            onClick={() => router.push("/onboarding/fundraiser/application-fee")}
+            onClick={() => router.push(fallbackHref)}
           >
             Try again
           </button>
