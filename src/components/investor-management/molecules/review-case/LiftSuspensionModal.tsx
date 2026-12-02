@@ -13,6 +13,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 
 interface LiftSuspensionModalProps {
     isOpen: boolean;
@@ -48,11 +49,12 @@ export function LiftSuspensionModal({ isOpen, onClose, user }: LiftSuspensionMod
         releaseWithdrawal: true,
         rerunKyc: false,
     });
+    const { handleBackdropClick } = useDialogDismiss({ open: isOpen, onDismiss: onClose });
 
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 lg:p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 lg:p-4" onClick={handleBackdropClick}>
             <div
                 role="dialog"
                 aria-modal="true"

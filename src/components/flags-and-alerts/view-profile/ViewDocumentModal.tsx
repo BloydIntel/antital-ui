@@ -4,6 +4,7 @@ import Image from "next/image";
 import { FileText, CheckCircle2, X, Download, ArrowLeftRight } from "lucide-react";
 import { TYPOGRAPHY } from "@/constants/styles";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 
 export interface OcrData {
     documentType: string;
@@ -33,6 +34,8 @@ interface ViewDocumentModalProps {
 }
 
 export function ViewDocumentModal({ isOpen, onClose, data, onApprove, onReject, onRequestDocuments }: ViewDocumentModalProps) {
+    const { handleBackdropClick } = useDialogDismiss({ open: isOpen, onDismiss: onClose });
+
     if (!isOpen) return null;
 
     const ocrFields: { label: string; key: keyof OcrData }[] = [
@@ -52,7 +55,7 @@ export function ViewDocumentModal({ isOpen, onClose, data, onApprove, onReject, 
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={handleBackdropClick}>
             <div
                 role="dialog"
                 aria-modal="true"

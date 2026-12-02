@@ -1,10 +1,11 @@
-import type { FundraiserApplication, FundraiserDocument } from "@/components/fundraiser-management/types"
+import type { FundraiserApplication, FundraiserDocument, IntakeApplication } from "@/components/fundraiser-management/types"
 
 const documentMeta = {
   pitchDeck: {
     id: "pitch-deck",
     name: "Pitch Deck",
     fileName: "Techhub_Solutions_Pitch_Deck.pdf",
+    previewUrl: "/mock-documents/techhub-solutions-pitch-deck.pdf",
     fileType: "PDF",
     size: "4.2 MB",
     uploadedAt: "Nov 01, 2026",
@@ -176,7 +177,7 @@ const applicationRows: FundraiserApplication[] = [
     submissionDate: "April 5, 2026",
     reviewStage: "Stage 2",
     assignee: "Assigned to Mayowa Rita",
-    status: "Rejected",
+    status: "Approved",
   },
   {
     ...techhubApplication,
@@ -189,7 +190,7 @@ const applicationRows: FundraiserApplication[] = [
     submissionDate: "April 5, 2026",
     reviewStage: "Stage 2",
     assignee: "Assigned to Mayowa Rita",
-    status: "Approved",
+    status: "Rejected",
   },
   {
     ...techhubApplication,
@@ -221,6 +222,101 @@ const applicationRows: FundraiserApplication[] = [
 ]
 
 export const fundraiserApplications = applicationRows
+
+export const fundraiserListApplications = applicationRows.map((application) => application.id === "techhub-solutions"
+  ? { ...application, fundingTarget: "₦450,000,000", submissionDate: "Jun 12, 2026" }
+  : application)
+
+export const intakeApplications: IntakeApplication[] = [
+  {
+    id: "techhub-solutions",
+    companyName: "Techhub Solutions",
+    initials: "TS",
+    registrationNumber: "RC-37638",
+    businessSector: "Technology",
+    fundingTarget: "₦450,000,000",
+    instrumentType: "Equity",
+    submissionDate: "Jun 12, 2026",
+    status: "Pending Screening",
+  },
+  {
+    id: "solaris-grid",
+    companyName: "Solaris Grid",
+    initials: "SG",
+    registrationNumber: "RC-79493",
+    businessSector: "Energy",
+    fundingTarget: "₦120,000,000",
+    instrumentType: "Equity",
+    submissionDate: "Aug 1, 2026",
+    status: "Pending Screening",
+  },
+  {
+    id: "medplace-diagnostics",
+    companyName: "MedPlace Diagnostics",
+    initials: "MD",
+    registrationNumber: "RC-79493",
+    businessSector: "Healthcare",
+    fundingTarget: "₦300,000,000",
+    instrumentType: "Equity",
+    submissionDate: "Apr 7, 2026",
+    status: "Pending Screening",
+  },
+  {
+    id: "swiftlogixtic",
+    companyName: "SwiftLogixtic",
+    initials: "SL",
+    registrationNumber: "RC-79493",
+    businessSector: "Logistics",
+    fundingTarget: "₦200,000,000",
+    instrumentType: "Convertible Note",
+    submissionDate: "Apr 6, 2026",
+    status: "Information Requested",
+  },
+  {
+    id: "payflex9ja",
+    companyName: "Payflex9ja",
+    initials: "PF",
+    registrationNumber: "RC-79493",
+    businessSector: "Financial Services",
+    fundingTarget: "₦250,000,000",
+    instrumentType: "Equity",
+    submissionDate: "April 5, 2026",
+    status: "Rejected",
+  },
+  {
+    id: "brightpath-edtech",
+    companyName: "Brightpath EdTech",
+    initials: "BE",
+    registrationNumber: "RC-76543",
+    businessSector: "Education",
+    fundingTarget: "₦220,000,000",
+    instrumentType: "Equity",
+    submissionDate: "April 5, 2026",
+    status: "Pre-approved",
+  },
+  {
+    id: "lumina-diagnostics",
+    companyName: "Lumina Diagnostics",
+    initials: "LD",
+    registrationNumber: "RC-79494",
+    businessSector: "HealthCare",
+    fundingTarget: "₦115,000,000",
+    instrumentType: "Debt (Notes)",
+    submissionDate: "April 5, 2026",
+    status: "Pre-approved",
+  },
+  {
+    id: "urban-nesting-realty",
+    companyName: "Urban Nesting Realty",
+    initials: "UN",
+    registrationNumber: "RC-79493",
+    businessSector: "Real estate",
+    fundingTarget: "₦150,000,000",
+    instrumentType: "Equity",
+    submissionDate: "April 4, 2026",
+    status: "Pre-approved",
+  },
+]
 
 export function getFundraiserApplication(applicationId: string): FundraiserApplication {
   return fundraiserApplications.find((application) => application.id === applicationId) ?? techhubApplication

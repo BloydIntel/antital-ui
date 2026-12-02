@@ -4,6 +4,7 @@ import { getApiPrimaryMessage } from "@/lib/api-error";
 import type { PaymentMethodType } from "@/types/payment-method";
 import { CreditCardIcon, Landmark, XIcon } from "lucide-react";
 import { useState } from "react";
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 
 interface AddPaymentMethodModalProps {
     onClose: () => void;
@@ -21,6 +22,7 @@ export function AddPaymentMethodModal({ onClose }: AddPaymentMethodModalProps) {
     const [last4, setLast4] = useState("");
     const [setAsDefault, setSetAsDefault] = useState(false);
     const [formError, setFormError] = useState<string | null>(null);
+    const { handleBackdropClick } = useDialogDismiss({ open: true, onDismiss: onClose });
 
     const addMutation = useAddPaymentMethod();
 
@@ -67,7 +69,7 @@ export function AddPaymentMethodModal({ onClose }: AddPaymentMethodModalProps) {
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={handleBackdropClick}>
             <div
                 className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
                 onClick={onClose}

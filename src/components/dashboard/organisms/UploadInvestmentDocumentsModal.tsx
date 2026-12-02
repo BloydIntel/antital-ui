@@ -5,6 +5,7 @@ import { X } from 'lucide-react'
 import { TYPOGRAPHY } from "@/constants/styles"
 import { UploadBusinessDocument } from '@/components/onboarding/organisms/fundraiser/UploadBusinessDocument'
 import { AddNewInvestmentFormPayload } from '@/types/investment'
+import { useDialogDismiss } from '@/hooks/use-dialog-dismiss'
 
 interface UploadInvestmentDocumentsModalProps {
     isOpen: boolean;
@@ -29,6 +30,7 @@ export function UploadInvestmentDocumentsModal({
         fundingTarget: '',
         investmentRound: '',
     });
+    const { handleBackdropClick } = useDialogDismiss({ open: isOpen, onDismiss: onClose });
 
     if (!isOpen) return null;
 
@@ -37,7 +39,7 @@ export function UploadInvestmentDocumentsModal({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="fixed inset-0 z-50 flex justify-end" onClick={handleBackdropClick}>
             {/* Backdrop Area */}
             <div
                 className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity cursor-pointer"

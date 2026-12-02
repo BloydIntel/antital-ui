@@ -9,6 +9,7 @@ import { TransactionTimeline } from "@/components/flags-and-alerts/investor-tran
 import { TYPOGRAPHY } from "@/constants/styles";
 import { StatusBadge } from "@/components/flags-and-alerts/atom/StatusBadge";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 
 
 interface TransactionDetailsViewProps {
@@ -17,8 +18,10 @@ interface TransactionDetailsViewProps {
 }
 
 export function TransactionDetailsView({ data, onClose }: TransactionDetailsViewProps) {
+    const { handleBackdropClick } = useDialogDismiss({ open: true, onDismiss: onClose });
+
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4 overflow-y-auto" onClick={handleBackdropClick}>
             <div className="relative w-full max-w-[746px] bg-white rounded-2xl border border-[#EAEAEA] shadow-xl my-8 overflow-hidden">
                 {/* Header */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-[#EAEAEA]">

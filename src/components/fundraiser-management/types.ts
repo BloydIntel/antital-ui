@@ -6,6 +6,8 @@ export type ApplicationStatus =
   | "Rejected"
   | "Pre-approved"
 
+export type ScreeningStatus = "Pending Screening" | "Information Requested" | "Pre-approved" | "Rejected"
+
 export type DocumentKind = "identity" | "pdf" | "video"
 export type DocumentReviewStatus = "Pending Review" | "Reviewed" | "Replacement Requested"
 
@@ -13,6 +15,7 @@ export interface FundraiserDocument {
   id: string
   name: string
   fileName: string
+  previewUrl?: string
   fileType: string
   size: string
   uploadedAt: string
@@ -89,4 +92,16 @@ export interface FundraiserApplication {
   notes: ReviewNote[]
   auditTrail: AuditEvent[]
   informationRequests: string[]
+}
+
+export interface IntakeApplication {
+  id: string
+  companyName: string
+  initials: string
+  registrationNumber: string
+  businessSector: string
+  fundingTarget: string
+  instrumentType: string
+  submissionDate: string
+  status: ScreeningStatus
 }

@@ -10,6 +10,7 @@ import { OcrExtractedData } from "@/components/investor-management/molecules/kyc
 import { ApprovalDetailsCard } from "@/components/investor-management/molecules/kyc/ApprovalDetailsCard";
 import { ApprovalAuditTrail } from "@/components/investor-management/molecules/kyc/ApprovalAuditTrail";
 import { KycVerificationData } from "@/types/admin-investor-kyc";
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 
 interface KycReviewPageProps {
     investorId: string;
@@ -99,6 +100,7 @@ export function KycReviewPage({ investorId }: KycReviewPageProps) {
         `Dear ${data.user.name}, we reviewed your KYC submission and need the selected information before we can proceed.`
     );
     const [notificationChannels, setNotificationChannels] = useState<string[]>(["Email", "In App"]);
+    const { handleBackdropClick } = useDialogDismiss({ open: isRequestModalOpen, onDismiss: () => setIsRequestModalOpen(false) });
 
     const isApproved = data.user.status === "approved";
 
@@ -214,7 +216,7 @@ export function KycReviewPage({ investorId }: KycReviewPageProps) {
             </div>
 
             {isRequestModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={handleBackdropClick}>
                     <div
                         role="dialog"
                         aria-modal="true"
