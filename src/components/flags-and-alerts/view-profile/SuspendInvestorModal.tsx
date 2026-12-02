@@ -4,6 +4,7 @@ import { useState, FormEvent } from "react";
 import { X, ChevronDown, AlertTriangle, LockKeyhole } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 
 export interface SuspendInvestorModalProps {
     isOpen: boolean;
@@ -65,6 +66,7 @@ function InvestorManagementSuspendModal({
     const [notifyUser, setNotifyUser] = useState(true);
     const [requirePasswordReset, setRequirePasswordReset] = useState(true);
     const [escalateToCompliance, setEscalateToCompliance] = useState(true);
+    const { handleBackdropClick } = useDialogDismiss({ open: true, onDismiss: onClose });
 
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
@@ -94,7 +96,7 @@ function InvestorManagementSuspendModal({
         .join(" ");
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 lg:p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 lg:p-4" onClick={handleBackdropClick}>
             <div className="w-full max-w-[520px] lg:max-h-[700px] rounded-2xl bg-white overflow-auto scrollbar-hide">
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-[#EAEAEA] px-3 lg:px-6 py-4">
@@ -259,6 +261,7 @@ function DefaultSuspendModal({
     const [details, setDetails] = useState("");
     const [notifyUser, setNotifyUser] = useState(true);
     const [requirePasswordReset, setRequirePasswordReset] = useState(true);
+    const { handleBackdropClick } = useDialogDismiss({ open: true, onDismiss: onClose });
 
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
@@ -272,7 +275,7 @@ function DefaultSuspendModal({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={handleBackdropClick}>
             <div className="w-full max-w-[520px] rounded-2xl bg-white shadow-xl overflow-hidden">
                 {/* Header */}
                 <div className="flex items-center justify-between border-b border-[#EAEAEA] px-6 py-5">

@@ -21,6 +21,7 @@ import {
 } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 
 import { NavMain } from "@/components/nav-main"
 import {
@@ -100,8 +101,10 @@ const adminNavGroups = [
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   const userType = useUserStore((state) => state.userType);
+  const pathname = usePathname();
+  const isFundraiserManagementRoute = pathname === "/fundraiser-management" || pathname.startsWith("/fundraiser-management/");
 
-  const activeNavGroups = userType === "admin"
+  const activeNavGroups = userType === "admin" || isFundraiserManagementRoute
     ? adminNavGroups
     : userType === "fundraiser"
       ? fundraiserNavGroups

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { TYPOGRAPHY } from "@/constants/styles";
+import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
 
 interface DeleteAccountModalProps {
     isOpen: boolean;
@@ -21,6 +22,7 @@ export function DeleteAccountModal({ isOpen, onClose, onConfirm }: DeleteAccount
             setIsSubmitting(false);
         }
     }, [isOpen]);
+    const { handleBackdropClick } = useDialogDismiss({ open: isOpen, onDismiss: onClose });
 
     if (!isOpen) return null;
 
@@ -37,9 +39,7 @@ export function DeleteAccountModal({ isOpen, onClose, onConfirm }: DeleteAccount
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4 transition-fade">
-            {/* Backdrop Click Dismiss */}
-            <div className="absolute inset-0" onClick={onClose} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4 transition-fade" onClick={handleBackdropClick}>
 
             {/* Modal Content Box */}
             <div className="relative w-full max-w-[520px] bg-white rounded-xl shadow-xl overflow-hidden p-3 lg:p-6 z-10 animate-in fade-in zoom-in-95 duration-200">
