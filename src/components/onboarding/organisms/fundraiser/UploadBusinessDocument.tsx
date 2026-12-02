@@ -15,26 +15,28 @@ import { useOnboardingFileUpload } from '@/hooks/onboarding/useOnboardingFileUpl
 import { hasOnboardingDocument } from '@/lib/onboarding-file-upload';
 import { AddNewInvestmentFormPayload } from '@/types/investment';
 
-type BusinessDocFileField =
+type AllBusinessDocFileField =
     | 'founderAndTeamIntroduction'
     | 'fundraisingDeck'
     | 'investmentMemo'
     | 'termsOfOffering'
     | 'productDemo';
 
-const BUSINESS_PATH_FIELDS: Record<
-    BusinessDocFileField,
-    | 'founderAndTeamIntroductionPathOrKey'
-    | 'fundraisingDeckPathOrKey'
-    | 'investmentMemoPathOrKey'
-    | 'termsOfOfferingPathOrKey'
-    | 'productDemoPathOrKey'
+type ActiveBusinessDocFileField = Extract<
+    AllBusinessDocFileField,
+    'fundraisingDeck' | 'productDemo'
+>;
+
+type ActiveBusinessDocPathField =
+    | 'fundraisingDeckDocumentPathOrKey'
+    | 'productDemoDocumentPathOrKey';
+
+const ACTIVE_BUSINESS_PATH_FIELDS: Record<
+    ActiveBusinessDocFileField,
+    ActiveBusinessDocPathField
 > = {
-    founderAndTeamIntroduction: 'founderAndTeamIntroductionPathOrKey',
-    fundraisingDeck: 'fundraisingDeckPathOrKey',
-    investmentMemo: 'investmentMemoPathOrKey',
-    termsOfOffering: 'termsOfOfferingPathOrKey',
-    productDemo: 'productDemoPathOrKey',
+    fundraisingDeck: 'fundraisingDeckDocumentPathOrKey',
+    productDemo: 'productDemoDocumentPathOrKey',
 };
 
 interface OfferingField {
@@ -47,18 +49,58 @@ interface OfferingField {
     autoComplete?: string;
 }
 
-const businessDocuments: readonly {
-    id: BusinessDocFileField;
-    field: BusinessDocFileField;
+const ALL_BUSINESS_DOCUMENTS: readonly {
+    id: AllBusinessDocFileField;
+    field: AllBusinessDocFileField;
     title: string;
     required: boolean;
+    active: boolean;
 }[] = [
-        { id: 'founderAndTeamIntroduction', field: 'founderAndTeamIntroduction', title: 'Founder and Team Introduction', required: true },
-        { id: 'fundraisingDeck', field: 'fundraisingDeck', title: 'Fundraising deck (high-level pitch)', required: true },
-        { id: 'investmentMemo', field: 'investmentMemo', title: 'Investment memo/prospectus (thorough analysis)', required: true },
-        { id: 'termsOfOffering', field: 'termsOfOffering', title: 'Terms of offering', required: true },
-        { id: 'productDemo', field: 'productDemo', title: 'Product Demo (optional)', required: false },
+        {
+            id: 'founderAndTeamIntroduction',
+            field: 'founderAndTeamIntroduction',
+            title: 'Founder and Team Introduction',
+            required: true,
+            active: false,
+        },
+        {
+            id: 'fundraisingDeck',
+            field: 'fundraisingDeck',
+            title: 'Fundraising deck (high-level pitch)',
+            required: true,
+            active: true,
+        },
+        {
+            id: 'investmentMemo',
+            field: 'investmentMemo',
+            title: 'Investment memo/prospectus (thorough analysis)',
+            required: true,
+            active: false,
+        },
+        {
+            id: 'termsOfOffering',
+            field: 'termsOfOffering',
+            title: 'Terms of offering',
+            required: true,
+            active: false,
+        },
+        {
+            id: 'productDemo',
+            field: 'productDemo',
+            title: 'Product Demo (optional)',
+            required: false,
+            active: true,
+        },
     ];
+
+const isActiveBusinessDoc = (
+    doc: (typeof ALL_BUSINESS_DOCUMENTS)[number]
+): doc is (typeof ALL_BUSINESS_DOCUMENTS)[number] & {
+    id: ActiveBusinessDocFileField;
+    field: ActiveBusinessDocFileField;
+} => doc.active;
+
+const businessDocuments = ALL_BUSINESS_DOCUMENTS.filter(isActiveBusinessDoc);
 
 const OFFERING_FIELDS: readonly OfferingField[] = [
     {
@@ -143,7 +185,6 @@ const getFundingError = (amount: string | undefined, size: string | undefined): 
     }
 
     switch (size) {
-
         case 'Micro':
             return val > 50000000 ? "Please input a different amount less than or equal to ₦50 million" : null;
         case 'Small':
@@ -193,7 +234,7 @@ export function UploadBusinessDocument({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isFundingTargetBlurred, setIsFundingTargetBlurred] = useState(false);
 
-    const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    const [openSections, setOpenSections] = useState<Record<AllBusinessDocFileField, boolean>>({
         founderAndTeamIntroduction: true,
         fundraisingDeck: true,
         investmentMemo: true,
@@ -201,7 +242,7 @@ export function UploadBusinessDocument({
         productDemo: true,
     });
 
-    const toggleSection = (id: string) => {
+    const toggleSection = (id: AllBusinessDocFileField) => {
         setOpenSections(prev => ({ ...prev, [id]: !prev[id] }));
     };
 
@@ -219,7 +260,7 @@ export function UploadBusinessDocument({
             .filter(doc => doc.required)
             .every(doc => {
                 if (usesStoreUploads) {
-                    const pathKey = BUSINESS_PATH_FIELDS[doc.field];
+                    const pathKey = ACTIVE_BUSINESS_PATH_FIELDS[doc.field];
                     const pathOrKey = (activeFormData as Record<string, unknown>)[pathKey] as
                         | string
                         | null
@@ -295,7 +336,7 @@ export function UploadBusinessDocument({
             <div className="flex flex-col">
                 {businessDocuments.map((section, index) => {
                     const fieldValue = activeFormData[section.field] as File | null | undefined;
-                    const pathKey = BUSINESS_PATH_FIELDS[section.field];
+                    const pathKey = ACTIVE_BUSINESS_PATH_FIELDS[section.field];
                     const uploadedUrl = usesStoreUploads
                         ? ((activeFormData as Record<string, unknown>)[pathKey] as string | null | undefined)
                         : null;
