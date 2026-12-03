@@ -38,6 +38,7 @@ import {
   adminFundraiserApplicationsService,
   toFundraiserApplication,
 } from "@/services/adminFundraiserApplicationsService";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface FundraiserApplicationPageProps {
   applicationId: string;
@@ -125,6 +126,9 @@ function DocumentRow({
   onDownload: () => void;
 }) {
   const reviewed = document.reviewStatus === "Reviewed";
+  const metadata = [document.fileType, document.size, document.uploadedAt ? `Uploaded ${document.uploadedAt}` : undefined]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="grid gap-3 border-t border-[#EEEEEE] py-4 first:border-t-0 sm:grid-cols-[minmax(0,1fr)_160px_128px] sm:items-center sm:gap-4">
@@ -136,10 +140,7 @@ function DocumentRow({
           <p className="truncate text-sm font-medium text-[#252525]">
             {document.name}
           </p>
-          <p className="mt-1 text-xs text-[#858585]">
-            {document.fileType} · {document.size} · Uploaded{" "}
-            {document.uploadedAt}
-          </p>
+          {metadata && <p className="mt-1 text-xs text-[#858585]">{metadata}</p>}
         </div>
       </div>
       <StatusBadge status={reviewed ? "Reviewed" : document.reviewStatus} />
@@ -167,10 +168,12 @@ function DocumentRow({
     </div>
   );
 }
-function CompanyLogo({ initials }: { initials: string }) {
+function CompanyLogo({ src, className = "h-12 w-12" }: { src?: string; className?: string }) {
   return (
-    <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#063C34] text-sm font-semibold text-white shadow-sm">
-      {initials}
+    <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E7E7E7] bg-white ${className}`}>
+      {/* Runtime logo URLs are supplied by the API and intentionally are not optimized by next/image. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {src && <img src={src} alt="Company logo" className="h-full w-full object-contain" />}
     </span>
   );
 }
@@ -201,11 +204,7 @@ export function FundraiserApplicationPage({
       setApplication(cloneApplication(initialApplication));
   }, [initialApplication]);
   if (detailQuery.isLoading)
-    return (
-      <main className="mx-auto max-w-[1440px] py-16 text-center text-sm text-[#858585]">
-        Loading application…
-      </main>
-    );
+    return <ApplicationDetailSkeleton />;
   if (detailQuery.isError || !application)
     return (
       <main
@@ -215,19 +214,14 @@ export function FundraiserApplicationPage({
         Unable to load this application.
       </main>
     );
-  const requiredDocuments = application.documents.filter((document) =>
-    document.id === "pitchDeck" || document.id === "cacRegistrationCertificate",
-  );
   const reviewableDocuments = application.documents.filter(
     (document) => document.available !== false,
   );
-  const reviewedCount = requiredDocuments.filter(
+  const reviewedCount = reviewableDocuments.filter(
     (document) => document.reviewStatus === "Reviewed",
   ).length;
   const allDocumentsReviewed =
-    requiredDocuments.length === 2 &&
-    requiredDocuments.every((document) => document.available !== false) &&
-    reviewedCount === requiredDocuments.length;
+    reviewableDocuments.length > 0 && reviewedCount === reviewableDocuments.length;
   const eligibilityLabel = allDocumentsReviewed
     ? "Eligible for pre-approval"
     : "Not yet eligible";
@@ -239,7 +233,7 @@ export function FundraiserApplicationPage({
       value: application.company.instagram,
       icon: Instagram,
     },
-  ];
+  ].filter((social) => Boolean(social.value));
   const openDocument = async (
     document: FundraiserDocument,
     mode: "preview" | "review",
@@ -277,13 +271,14 @@ export function FundraiserApplicationPage({
         lines
           .find((line) => line.startsWith("Document:"))
           ?.replace("Document:", "")
-          .trim() ?? "Pitch Deck";
+          .trim() ?? "";
       const selected =
         application.documents.find(
           (document) => document.name === documentName,
-        ) ?? application.documents[0];
+        );
+      if (!selected) return;
       const result = await mutations.requestInformation.mutateAsync({
-        documentKey: selected?.id ?? "pitchDeck",
+        documentKey: selected.id,
         request:
           lines
             .find((line) => line.startsWith("Reason:"))
@@ -358,9 +353,7 @@ export function FundraiserApplicationPage({
       </button>
       <section className="flex flex-col gap-5 rounded-xl border border-[#E0E7ED] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-4">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full border border-[#A9A9A9] text-xl text-[#5F5F5F]">
-            {application.initials}
-          </span>
+          <CompanyLogo src={application.company.logoUrl} className="h-16 w-16 rounded-full" />
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold">
@@ -497,7 +490,7 @@ export function FundraiserApplicationPage({
           </Card>
           <Card title="Company’s Details">
             <div className="flex items-center gap-3 border-b border-[#EEEEEE] pb-5">
-              <CompanyLogo initials={application.company.logoInitials} />
+              <CompanyLogo src={application.company.logoUrl} />
               <div>
                 <p className="text-xs text-[#858585]">Company logo</p>
                 <p className="mt-1 text-sm font-medium">
@@ -557,7 +550,7 @@ export function FundraiserApplicationPage({
                 {companySocials.map(({ label, value, icon: Icon }) => (
                   <div key={label} className="flex items-center gap-2 text-sm">
                     <Icon className="h-4 w-4 text-[#444]" />
-                    {label}: {value}
+                {value && <>{label}: {value}</>}
                   </div>
                 ))}
               </div>
@@ -566,12 +559,11 @@ export function FundraiserApplicationPage({
           <Card
             title="Account Representative KYC"
             action={
-              <Badge
-                variant="outline"
-                className="border-[#F3DFB3] text-[11px] text-[#E9AA31]"
-              >
-                {application.representative.kycStatus}
-              </Badge>
+              application.representative.kycStatus ? (
+                <Badge variant="outline" className="border-[#F3DFB3] text-[11px] text-[#E9AA31]">
+                  {application.representative.kycStatus}
+                </Badge>
+              ) : undefined
             }
           >
             <dl className="grid grid-cols-1 gap-x-5 gap-y-5 sm:grid-cols-2">
@@ -618,7 +610,7 @@ export function FundraiserApplicationPage({
                         {document.name}
                       </p>
                       <p className="mt-1 text-xs text-[#858585]">
-                        {document.fileName} · {document.size}
+                        {[document.fileName, document.size].filter(Boolean).join(" · ")}
                       </p>
                     </div>
                   </div>
@@ -698,7 +690,7 @@ export function FundraiserApplicationPage({
               {application.notes.map((note) => (
                 <div key={note.id} className="flex gap-3">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#35645C] text-xs text-white">
-                    TA
+                    {note.author.slice(0, 2).toUpperCase()}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -766,6 +758,7 @@ export function FundraiserApplicationPage({
         mode={documentMode}
         companyName={application.companyName}
         registrationNumber={application.registrationNumber}
+        representativeName={application.representative.name}
         onClose={() => setSelectedDocument(null)}
         onReviewed={handleReviewed}
       />
@@ -777,6 +770,33 @@ export function FundraiserApplicationPage({
         onClose={() => setDecisionType(null)}
         onConfirm={handleDecision}
       />
+    </main>
+  );
+}
+
+function ApplicationDetailSkeleton() {
+  return (
+    <main className="mx-auto max-w-[1440px] space-y-6">
+      <div className="space-y-3">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-9 w-80" />
+        <Skeleton className="h-4 w-[32rem] max-w-full" />
+      </div>
+      <section className="rounded-xl border border-[#DCE5F0] bg-white p-6">
+        <div className="grid gap-6 md:grid-cols-3">
+          <Skeleton className="h-20 w-full rounded-lg" />
+          <Skeleton className="h-20 w-full rounded-lg" />
+          <Skeleton className="h-20 w-full rounded-lg" />
+        </div>
+        <div className="mt-8 space-y-4">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div key={index} className="flex items-center justify-between gap-6 border-b border-[#EBEEF2] pb-4">
+              <Skeleton className="h-5 w-56" />
+              <Skeleton className="h-10 w-32 rounded-lg" />
+            </div>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }

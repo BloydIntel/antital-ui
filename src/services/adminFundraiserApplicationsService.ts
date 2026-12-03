@@ -33,6 +33,12 @@ export interface AdminApplicationDocument {
   reviewedAtUtc?: string
   available: boolean
   previewUrl?: string
+  reviewedByUserId?: number
+  reviewerName?: string
+  reviewerRole?: string
+  fileName?: string
+  sizeBytes?: number
+  uploadedAtUtc?: string
 }
 
 export interface AdminApplicationDetail {
@@ -58,6 +64,8 @@ export interface AdminApplicationDetail {
   linkedInUrl?: string
   xUrl?: string
   instagramUrl?: string
+  facebookUrl?: string
+  companyLogoPathOrKey?: string
   registeredAddress?: string
   businessAddress?: string
   representativeName?: string
@@ -65,12 +73,14 @@ export interface AdminApplicationDetail {
   representativeEmail?: string
   representativePhone?: string
   representativeNationality?: string
+  identityType?: string
+  maskedIdentityNumber?: string
   documents: AdminApplicationDocument[]
   representativeKycDocuments: AdminApplicationDocument[]
-  reviewNotes: { id: number; authorUserId: number; content: string; createdAtUtc: string }[]
+  reviewNotes: { id: number; authorUserId: number; content: string; createdAtUtc: string; authorName?: string; authorRole?: string }[]
   informationRequests: { id: number; documentKey: string; request: string; instructions: string; internalNotes?: string; requestedAtUtc: string; isResponded: boolean }[]
-  statusHistory: { id: number; fromStatus?: string; toStatus: string; changedAtUtc: string; changedByUserId?: number; internalNotes?: string }[]
-  auditTrail: { id: number; action: string; actorUserId: number; details?: string; occurredAtUtc: string }[]
+  statusHistory: { id: number; fromStatus?: string; toStatus: string; changedAtUtc: string; changedByUserId?: number; applicantMessage?: string; internalNotes?: string; changedByName?: string; changedByRole?: string }[]
+  auditTrail: { id: number; action: string; actorUserId: number; details?: string; occurredAtUtc: string; actorName?: string; actorRole?: string }[]
 }
 
 const endpoint = "/api/admin/fundraiser-applications"
@@ -135,20 +145,31 @@ export function formatDate(value: string) {
   return new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
 }
 
-function mapDocument(document: AdminApplicationDocument, submittedAtUtc: string): FundraiserDocument {
+function mapDocument(document: AdminApplicationDocument): FundraiserDocument {
   const kind = document.key === "identityDocument" ? "identity" : document.contentType?.startsWith("video") ? "video" : document.contentType?.startsWith("image") ? "image" : "pdf"
-  return { id: document.key, name: document.name, fileName: document.name, previewUrl: document.previewUrl, fileType: document.contentType?.split("/").pop()?.toUpperCase() ?? "FILE", size: "Available", uploadedAt: formatDate(submittedAtUtc), kind, reviewStatus: formatReviewStatus(document.reviewStatus), available: document.available, required: document.key !== "productDemo" }
+  return { id: document.key, name: document.name, fileName: document.fileName, previewUrl: document.previewUrl, fileType: document.contentType?.split("/").pop()?.toUpperCase() ?? "", size: document.sizeBytes == null ? undefined : formatFileSize(document.sizeBytes), uploadedAt: document.uploadedAtUtc ? formatDate(document.uploadedAtUtc) : undefined, kind, reviewStatus: formatReviewStatus(document.reviewStatus), available: document.available, required: true }
+}
+
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`
+  const units = ["KB", "MB", "GB"]
+  let value = bytes / 1024
+  let unit = units[0]
+  for (let index = 0; value >= 1024 && index < units.length - 1; index += 1) {
+    value /= 1024
+    unit = units[index + 1]
+  }
+  return `${value.toFixed(value >= 10 ? 0 : 1)} ${unit}`
 }
 
 export function toFundraiserApplication(detail: AdminApplicationDetail): FundraiserApplication {
-  const documents = detail.documents.map((document) => mapDocument(document, detail.submittedAtUtc))
-  const representativeDocuments = detail.representativeKycDocuments.map((document) => mapDocument(document, detail.submittedAtUtc))
-  const initials = detail.companyName.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase()
+  const documents = detail.documents.map(mapDocument)
+  const representativeDocuments = detail.representativeKycDocuments.map(mapDocument)
   return {
-    id: String(detail.id), companyName: detail.companyName, initials, registrationNumber: detail.registrationNumber ?? detail.applicationReference,
-    businessSector: detail.businessSector ?? "", businessSize: detail.businessSize ?? "", fundingTarget: formatMoney(detail.fundingTarget), instrumentType: detail.instrumentType ?? "", investmentRound: detail.investmentRound ?? "", submissionDate: formatDate(detail.submittedAtUtc), status: formatStatus(detail.status) as FundraiserApplication["status"], reviewStage: "Stage 1", assignee: "Unassigned", businessDescription: detail.businessDescription ?? "",
-    company: { logoInitials: initials, legalName: detail.companyName, brandName: detail.brandName ?? "", registrationNumber: detail.registrationNumber ?? "", registrationType: "", instrumentType: detail.instrumentType ?? "", industry: detail.businessSector ?? "", dateOfRegistration: detail.dateOfRegistration ? new Date(detail.dateOfRegistration).getUTCFullYear().toString() : "", registeredBusinessAddress: detail.registeredAddress ?? "", businessAddress: detail.businessAddress ?? "", companyEmail: detail.companyEmail ?? "", companyPhone: detail.companyPhone ?? "", website: detail.website ?? "", linkedin: detail.linkedInUrl ?? "", xHandle: detail.xUrl ?? "", instagram: detail.instagramUrl ?? "" },
-    representative: { name: detail.representativeName ?? "", role: detail.representativeJobTitle ?? "", email: detail.representativeEmail ?? "", phone: detail.representativePhone ?? "", identificationType: "", identificationNumber: "", identityDocument: representativeDocuments.find((document) => document.id === "identityDocument") ?? mapDocument({ key: "identityDocument", name: "Identification Document", available: false, reviewStatus: "Pending Review" }, detail.submittedAtUtc), proofOfAddress: representativeDocuments.find((document) => document.id === "proofOfAddress") ?? mapDocument({ key: "proofOfAddress", name: "Proof of Address", available: false, reviewStatus: "Pending Review" }, detail.submittedAtUtc), kycStatus: "KYC Pending Verification" },
-    documents, notes: detail.reviewNotes.map((note) => ({ id: String(note.id), author: "Reviewer", role: "Reviewer", createdAt: new Date(note.createdAtUtc).toLocaleString(), content: note.content })), auditTrail: detail.auditTrail.map((event) => ({ id: String(event.id), title: event.action, actor: `Admin #${event.actorUserId}`, timestamp: new Date(event.occurredAtUtc).toLocaleString(), detail: event.details })), informationRequests: detail.informationRequests.map((request) => `${request.documentKey}: ${request.request}\n${request.instructions}`),
+    id: String(detail.id), companyName: detail.companyName, registrationNumber: detail.registrationNumber ?? detail.applicationReference,
+    businessSector: detail.businessSector ?? "", businessSize: detail.businessSize ?? "", fundingTarget: formatMoney(detail.fundingTarget), instrumentType: detail.instrumentType ?? "", investmentRound: detail.investmentRound ?? "", submissionDate: formatDate(detail.submittedAtUtc), status: formatStatus(detail.status) as FundraiserApplication["status"], businessDescription: detail.businessDescription ?? "",
+    company: { logoUrl: detail.companyLogoPathOrKey, legalName: detail.companyName, brandName: detail.brandName ?? "", registrationNumber: detail.registrationNumber ?? "", registrationType: "", instrumentType: detail.instrumentType ?? "", industry: detail.businessSector ?? "", dateOfRegistration: detail.dateOfRegistration ? new Date(detail.dateOfRegistration).getUTCFullYear().toString() : "", registeredBusinessAddress: detail.registeredAddress ?? "", businessAddress: detail.businessAddress ?? "", companyEmail: detail.companyEmail ?? "", companyPhone: detail.companyPhone ?? "", website: detail.website ?? "", linkedin: detail.linkedInUrl ?? "", xHandle: detail.xUrl ?? "", instagram: detail.instagramUrl ?? "" },
+    representative: { name: detail.representativeName ?? "", role: detail.representativeJobTitle ?? "", email: detail.representativeEmail ?? "", phone: detail.representativePhone ?? "", identificationType: detail.identityType ?? "", identificationNumber: detail.maskedIdentityNumber ?? "", identityDocument: representativeDocuments.find((document) => document.id === "identityDocument") ?? { id: "identityDocument", name: "Identification Document", fileType: "", kind: "identity", reviewStatus: "Pending Review", available: false }, proofOfAddress: representativeDocuments.find((document) => document.id === "proofOfAddress") ?? { id: "proofOfAddress", name: "Proof of Address", fileType: "", kind: "pdf", reviewStatus: "Pending Review", available: false } },
+    documents, notes: detail.reviewNotes.map((note) => ({ id: String(note.id), author: note.authorName ?? "", role: note.authorRole ?? "", createdAt: new Date(note.createdAtUtc).toLocaleString(), content: note.content })), auditTrail: detail.auditTrail.map((event) => ({ id: String(event.id), title: event.action, actor: event.actorName ?? "", timestamp: new Date(event.occurredAtUtc).toLocaleString(), detail: event.details })), informationRequests: detail.informationRequests.map((request) => `${request.documentKey}: ${request.request}\n${request.instructions}`),
   }
 }

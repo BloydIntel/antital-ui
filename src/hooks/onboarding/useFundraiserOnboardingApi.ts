@@ -108,6 +108,10 @@ export function useFundraiserOnboardingApi() {
     fundraisingDeckDocumentPathOrKey:
       pathOrKeyOrNull(formData.fundraisingDeckDocumentPathOrKey) ?? "",
     productDemoDocumentPathOrKey: pathOrKeyOrNull(formData.productDemoDocumentPathOrKey),
+    productDemoDocumentFileName: formData.productDemoDocumentFileName,
+    productDemoDocumentSizeBytes: formData.productDemoDocumentSizeBytes,
+    productDemoDocumentUploadedAtUtc: formData.productDemoDocumentUploadedAtUtc,
+    productDemoDocumentContentType: formData.productDemoDocumentContentType,
     productDemoLink: toNullable(formData.productDemoLink),
     linkedInUrl: toNullable(formData.linkedInUrl),
     xUrl: toNullable(formData.xUrl),

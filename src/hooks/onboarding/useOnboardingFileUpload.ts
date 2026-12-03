@@ -89,12 +89,12 @@ export function useOnboardingFileUpload() {
       });
       setUploading(fileField, true);
       try {
-        const url = await uploadOnboardingFile(file, {
+        const uploaded = await uploadOnboardingFile(file, {
           userType: resolveUserType(investorUserType),
           docKind: KYC_DOC_KIND[fileField],
         });
         updateFormData({
-          kycData: { [pathField]: url } as Partial<KYCData>,
+          kycData: { [pathField]: uploaded.url } as Partial<KYCData>,
         });
       } catch (error) {
         updateFormData({
@@ -118,6 +118,14 @@ export function useOnboardingFileUpload() {
         updateFormData({
           [fileField]: null,
           [pathField]: null,
+          ...(fileField === "productDemo"
+            ? {
+                productDemoDocumentFileName: null,
+                productDemoDocumentSizeBytes: null,
+                productDemoDocumentUploadedAtUtc: null,
+                productDemoDocumentContentType: null,
+              }
+            : {}),
         } as Partial<OnboardingFormData>);
         return;
       }
@@ -125,15 +133,33 @@ export function useOnboardingFileUpload() {
       updateFormData({ [fileField]: file } as Partial<OnboardingFormData>);
       setUploading(fileField, true);
       try {
-        const url = await uploadOnboardingFile(file, {
+        const uploaded = await uploadOnboardingFile(file, {
           userType: "fundraiser",
           docKind: BUSINESS_DOC_KIND[fileField],
         });
-        updateFormData({ [pathField]: url } as Partial<OnboardingFormData>);
+        updateFormData({
+          [pathField]: uploaded.url,
+          ...(fileField === "productDemo"
+            ? {
+                productDemoDocumentFileName: uploaded.originalFileName || file.name,
+                productDemoDocumentSizeBytes: uploaded.bytes || file.size,
+                productDemoDocumentUploadedAtUtc: new Date().toISOString(),
+                productDemoDocumentContentType: uploaded.contentType || file.type,
+              }
+            : {}),
+        } as Partial<OnboardingFormData>);
       } catch (error) {
         updateFormData({
           [fileField]: null,
           [pathField]: null,
+          ...(fileField === "productDemo"
+            ? {
+                productDemoDocumentFileName: null,
+                productDemoDocumentSizeBytes: null,
+                productDemoDocumentUploadedAtUtc: null,
+                productDemoDocumentContentType: null,
+              }
+            : {}),
         } as Partial<OnboardingFormData>);
         showApiErrorToast(error, "Unable to upload document.");
         throw error;

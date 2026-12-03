@@ -162,6 +162,10 @@ export interface OnboardingFundRaiserProfileDto {
     investmentMemoDocumentPathOrKey?: string | null;
     termsOfOfferingDocumentPathOrKey?: string | null;
     productDemoDocumentPathOrKey?: string | null;
+    productDemoDocumentFileName?: string | null;
+    productDemoDocumentSizeBytes?: number | null;
+    productDemoDocumentUploadedAtUtc?: string | null;
+    productDemoDocumentContentType?: string | null;
     companyLogoPathOrKey?: string | null;
     cacRegistrationCertificateDocumentPathOrKey?: string | null;
     productDemoLink?: string | null;
@@ -352,6 +356,10 @@ export interface SaveOnboardingRequest {
     investmentMemoDocumentPathOrKey?: string | null;
     termsOfOfferingDocumentPathOrKey?: string | null;
     productDemoDocumentPathOrKey: string | null;
+    productDemoDocumentFileName?: string | null;
+    productDemoDocumentSizeBytes?: number | null;
+    productDemoDocumentUploadedAtUtc?: string | null;
+    productDemoDocumentContentType?: string | null;
     companyLogoPathOrKey: string | null;
     cacRegistrationCertificateDocumentPathOrKey: string | null;
     productDemoLink: string | null;

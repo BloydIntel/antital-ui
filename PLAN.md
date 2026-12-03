@@ -1,154 +1,122 @@
-# Dialog dismissal consistency
+# Fundraiser Management Mock Interaction Plan
 
 ## Goal
 
-Make every Antital UI dialog consistent and accessible: Escape and backdrop clicks should dismiss dialogs where it is safe, while dialogs with unsaved reviewer input must protect that input before dismissing.
+Implement the Fundraiser Management screens from [UI issue #319](https://github.com/BloydIntel/antital-ui/issues/319) as interactive UI pages using deterministic mock data. Match the supplied screenshots for the Fundraisers toggle, status tabs, table states, search, filter, actions, and pagination while keeping the implementation ready to replace with API data later.
 
 ## Scope
 
-- Establish one shared dismissal policy for hand-rolled `role="dialog"` overlays.
-- Preserve the existing Radix/shadcn dialog behavior; those dialogs already support Escape and outside-click dismissal through `DialogContent` and `onOpenChange`.
-- Migrate custom overlays used by fundraiser management, flags and alerts, investor review, and KYC review flows.
-- Migrate the remaining hand-built overlays used by watchlist, account settings, transaction details, and investor profile actions.
-- Include the custom Add Payment and Open Market Warning overlays plus the Upload Investment Documents drawer.
-- Include the mobile chat sidebar, which uses the same backdrop-based dismissal pattern.
-- Keep explicit close buttons, Cancel buttons, and existing review-step navigation working.
-- Verify desktop and mobile behavior in Playwright, including Escape, backdrop clicks, unsaved review notes, and Radix dialog regressions.
+- Convert the disabled `Fundraisers` toggle into an interactive view selector.
+- Reproduce the screenshot states for All Applications, Pending Review, In-Review, Information Requested, Approved, and Rejected.
+- Use a typed local mock dataset with enough rows to demonstrate filtering, search, pagination, review-stage assignment, and status badges.
+- Make the mock controls interactive: view toggle, status tabs, search, filter menu, overflow menu, row Review action, and pagination.
+- Keep the existing visual language, layout, responsive overflow behavior, and navigation into the application detail route.
+- Use BRD requirements as the product context: Fundraiser Management is the admin initial-screening entry point; pre-approval is not final campaign approval; status and review history are screening concepts.
+- Preserve the current API service and backend contract as a later integration seam; this plan does not add or change backend endpoints.
 
 ## Out Of Scope
 
-- No API or backend changes; dismissal is local UI state only.
-- No visual redesign of dialog contents, sizes, copy, or button styling.
-- No change to dialogs intentionally configured with `onInteractOutside` or `onPointerDownOutside` to prevent dismissal unless the current product behavior is inconsistent.
-- No commit or push as part of this task.
+- No backend/API changes, database changes, or new authentication behavior.
+- No real fundraiser creation, campaign publishing, assignment mutation, or review decision persistence.
+- No application-detail redesign beyond ensuring the mock row action opens the existing detail route or a clearly identified mock detail state.
+- No additional onboarding or investor-facing screens.
+- No business-plan summary, prospectus, terms-of-offering, or other BRD features outside the Fundraiser Management list.
 
 ## API contracts and endpoints available
 
-No endpoint is required. Dialogs use existing local contracts:
+The implementation is mock-first for this ticket.
 
-- `onClose(): void` callbacks for hand-rolled overlays.
-- Radix `Dialog` `onOpenChange(open: boolean)` callbacks for shared dialogs.
-- No request payload, response envelope, auth requirement, or HTTP status changes.
+- Existing production seam: `GET /api/admin/fundraiser-applications?status=&search=&page=&pageSize=`; authenticated admin; returns paginated intake applications and common `401`, `403`, and `500` failures.
+- Existing detail seam: `GET /api/admin/fundraiser-applications/{id}`; authenticated admin; returns application detail or `404`.
+- No new request payloads or response contracts are planned.
+- Mock behavior must use the same normalized concepts as the existing service: company name, registration number/reference, business sector, funding target, investment type, submission date, screening status, review stage, assignee, and application id.
+- When API integration is resumed, the mock adapter should be replaceable without changing table controls or presentation components.
 
 ## Checkpoints
 
 | # | Checkpoint | Status |
 |---|---|---|
-| 1 | Add shared dismissal policy and migrate hand-rolled dialog entry points | completed |
-| 2 | Browser-verify every dialog family and regression-check unsaved review state | completed |
-| 3 | Address actionable PR review findings in the fundraiser mock flow and affected dirty forms | completed |
+| 1 | Establish typed mock model and interactive view/status state | completed |
+| 2 | Match screenshot table variants, search/filter, and pagination behavior | completed |
+| 3 | Verify browser interactions and visual states against all supplied screenshots | completed |
 
-### Checkpoint 1: Shared dismissal policy and migration
+### Checkpoint 1: Mock model and interactive navigation state
 
 - [x] Status: completed
-- UI trigger or entry point: Any hand-rolled modal opened from the fundraiser, flags and alerts, investor review, or KYC review screens.
-- API contract: local `onClose` callback; no network contract.
+- UI trigger or entry point: `/fundraiser-management`, beginning with the `Intake Review / Fundraisers` segmented toggle.
+- API contract: mock-only; no network request. The existing admin list/detail endpoints remain documented seams but are not changed.
 - Exact files to change:
-  - `src/hooks/use-dialog-dismiss.ts` (new shared Escape/backdrop behavior).
-  - `src/components/fundraiser-management/molecules/DocumentPreviewDialog.tsx`.
-  - `src/components/fundraiser-management/molecules/DecisionDialog.tsx`.
-  - `src/components/flags-and-alerts/investigation/ClearFlagModal.tsx`.
-  - `src/components/flags-and-alerts/investigation/FileStrModal.tsx`.
-  - `src/components/flags-and-alerts/investigation/FreezeAccountModal.tsx`.
-  - `src/components/flags-and-alerts/investigation/ReassignInvestigationModal.tsx`.
-  - `src/components/flags-and-alerts/investigation/RejectTransactionModal.tsx`.
-  - `src/components/flags-and-alerts/view-profile/ViewDocumentModal.tsx`.
-  - `src/components/flags-and-alerts/view-profile/AddNoteModal.tsx`.
-  - `src/components/flags-and-alerts/view-profile/SuspendInvestorModal.tsx` (both modal variants).
-  - `src/components/flags-and-alerts/investor-transactions/investor-transaction-details/TransactionDetailsView.tsx`.
-  - `src/components/settings/organisms/investors/DeleteAccountModal.tsx`.
-  - `src/components/watchlist/organisms/ReminderSuccessModal.tsx`.
-  - `src/components/watchlist/organisms/SetReminderModal.tsx`.
-  - `src/components/balance-funding/molecules/AddPaymentModal.tsx`.
-  - `src/components/dashboard/organisms/OpenMarketWarningDialog.tsx`.
-  - `src/components/dashboard/organisms/UploadInvestmentDocumentsModal.tsx`.
-  - `src/app/(dashboard)/chat/components/chat.tsx`.
-  - `src/components/investor-management/molecules/review-case/ContactInvestorModal.tsx`.
-  - `src/components/investor-management/molecules/review-case/EscalateStrModal.tsx`.
-  - `src/components/investor-management/molecules/review-case/LiftSuspensionModal.tsx`.
-  - `src/app/(dashboard)/investor-management/kyc-document-review/[investorId]/components/KycReviewPage.tsx`.
-  - `src/app/(dashboard)/investor-profile/[investorId]/components/KycReviewPage.tsx`.
+  - `src/components/fundraiser-management/organisms/FundraiserManagementPage.tsx`
+  - `src/components/fundraiser-management/types.ts`
+  - `src/data/fundraiserManagementMock.ts` (new or revised local mock source)
+  - `src/services/adminFundraiserApplicationsService.ts` only if a shared display type needs a non-breaking mock adapter boundary.
 - Function-level code plan:
-  - Add a shared hook that listens for Escape while open and dismisses only when the event originates on the backdrop, not inside the dialog panel.
-  - Accept a `canDismiss`/dirty-state guard so review notes and other unsaved form data are not silently discarded.
-  - Route existing X, Cancel, and close callbacks through the same guard where a dialog has editable state.
-  - Apply the hook to each hand-rolled overlay without changing its visual markup.
-  - Leave Radix-based dialogs on the shared primitive path and document their existing default behavior in the verification notes.
+  - Add a `FundraiserManagementView` type for `intakeReview` and `fundraisers` and keep the selected view in local state.
+  - Define the six screenshot status labels exactly: All Applications, Pending Review, In-Review, Information Requested, Approved, and Rejected.
+  - Define mock rows with stable ids, initials, company names, registration references, investment types, funding targets, dates, review stages, assignees, and statuses matching the supplied variants.
+  - Add a small adapter/helper that maps mock rows into the table’s display shape so presentation code does not depend on fixture details.
+  - Make the Fundraisers toggle selectable; its mock content should be explicit and deterministic rather than silently disabled.
 - Observable done criteria:
-  - Escape closes each safe hand-rolled dialog.
-  - Clicking the backdrop closes each safe hand-rolled dialog.
-  - Clicking inside a dialog does not close it.
-  - Review dialogs with unsaved notes do not silently discard those notes.
-  - Existing explicit close controls and Radix dialogs continue to work.
-- Current observed behavior before integration: `DocumentPreviewDialog` is a custom overlay with only X/Cancel handlers; Playwright confirmed Escape leaves it open. The shared Radix dialogs use `DialogContent` and controlled `onOpenChange` handlers.
+  - Both top-level toggle buttons have correct selected/available states.
+  - Selecting each status tab changes the visible mock state and selected underline without a network call.
+  - The table renders the screenshot’s column order and row metadata for the selected state.
+- Current observed behavior before integration: `Intake Review` was hard-selected, `Fundraisers` was disabled, and the page queried the live admin API; current intake status labels were `Pending Screening` and `Pre-approved`, while the Fundraisers screenshots use a separate status vocabulary.
+- Verification evidence: The corrected page keeps Intake Review selected by default and renders the live API-backed `Pending Screening`, `Information Requested`, `Pre-Approved`, and `Rejected` tabs with the original Business Sector table columns. The Fundraisers toggle separately renders the 12-row mock dataset with its own status tabs and does not issue a new admin list request.
 
-### Checkpoint 2: Browser verification and regression audit
+### Checkpoint 2: Interactive table controls and screenshot states
 
 - [x] Status: completed
-- UI trigger or entry point: Open each dialog family from its existing page and exercise keyboard, backdrop, interior, explicit close, and dirty-form paths.
-- API contract: none; verify local state transitions only.
-- Exact files to change:
-  - Only test artifacts or documentation if required by the verification result; no product files planned.
-- Function-level code plan:
-  - Use Playwright snapshots after each state transition.
-  - Verify the fundraiser PDF reader remains interactive and its modal dismissal does not interfere with zoom/fullscreen controls.
-  - Verify KYC and review forms preserve input when dismissal is guarded.
-  - Capture console errors and distinguish existing unavailable API calls from regressions.
-- Observable done criteria:
-  - All dialog families have a verified dismissal path.
-  - No dialog closes from an interior click.
-  - No unsaved reviewer note is lost without an explicit discard decision.
-  - `npm run type-check`, `npm run lint`, and `git diff --check` pass.
-- Current observed behavior before integration: the PDF review modal renders correctly, but Escape does not dismiss it; hand-rolled overlays have no shared backdrop/Escape implementation.
-- Verification evidence:
-  - Playwright opened the fundraiser Pitch Deck review dialog, confirmed Escape dismisses it, reopened it, and confirmed a backdrop click dismisses it.
-  - Playwright clicked the PDF reader Zoom In control and confirmed the dialog remained open while the reader changed from 100% to 125%.
-  - Playwright entered an internal review note, pressed Escape, rejected the discard confirmation, and confirmed the note remained in the dialog; a subsequent Escape closed the dialog after accepting discard.
-  - Playwright exercised the mobile chat sidebar at a narrow viewport and confirmed Escape closes the open sidebar.
-  - `npm run type-check`, `npm run lint`, and `git diff --check` all pass. The browser retains pre-existing notifications API connection errors and missing mock-avatar 404s on the chat route; no new dialog or PDF-reader errors were observed.
-
-## Permission rule
-
-The user approved implementation through completion. Checkpoints 1 and 2 are complete. Checkpoint 3 is approved for implementation; auth/API integration, design-label changes, reference-data reconciliation, and multi-page PDF support remain explicitly deferred.
-
-### Checkpoint 3: Actionable PR review findings
-
-- [x] Status: completed
-- UI trigger or entry point: Fundraiser Management status tabs, pagination controls, fundraiser detail links, identity preview, document replacement review, unknown detail URLs, and existing KYC request dialogs.
-- API contract: none; all changes remain mock/local state. Auth/API integration is deferred.
+- UI trigger or entry point: Search field, Filter button/menu, overflow menu, Review/View Application row action, and pagination footer on `/fundraiser-management`.
+- API contract: mock-only local state; no request payload or response change. Common real-API statuses remain documented above for the later adapter swap.
 - Exact files to change:
   - `src/components/fundraiser-management/organisms/FundraiserManagementPage.tsx`
   - `src/data/fundraiserManagementMock.ts`
-  - `src/components/fundraiser-management/molecules/DocumentPreviewDialog.tsx`
-  - `src/components/fundraiser-management/organisms/FundraiserApplicationPage.tsx`
-  - `src/app/(dashboard)/fundraiser-management/applications/[applicationId]/page.tsx`
-  - `src/app/(dashboard)/investor-management/kyc-document-review/[investorId]/components/KycReviewPage.tsx`
-  - `src/app/(dashboard)/investor-profile/[investorId]/components/KycReviewPage.tsx`
+  - `src/components/fundraiser-management/types.ts` if the mock needs explicit stage/assignee fields.
 - Function-level code plan:
-  - Filter fundraiser rows by their existing status rather than rewriting rows for a selected tab.
-  - Make mock pagination slice the displayed rows and show accurate mock counts without changing the reference layout.
-  - Prevent non-Techhub list rows from rendering Techhub’s nested detail data; return an explicit missing application for unknown IDs.
-  - Correct identity metadata and replacement-request success copy.
-  - Add dirty-state guards to the two existing KYC request dialogs for Escape, backdrop, and explicit close/cancel paths.
+  - Filter rows by the selected top-level view and status tab.
+  - Apply case-insensitive company-name/reference search and reset to page one when search, view, or status changes.
+  - Make Filter expose useful mock filters without inventing backend semantics; include a clear/reset path.
+  - Keep the overflow menu interactive with a deterministic mock export-unavailable state and reset filters action.
+  - Slice mock rows into pages, update the `Showing X-Y of Z records` footer, and enable/disable Previous/Next correctly.
+  - Route each row action to the existing detail URL using its stable mock id, or show an explicit mock-detail placeholder if the detail route cannot consume the fixture.
+  - Preserve the BRD distinction between screening status and final campaign approval in labels and copy.
 - Observable done criteria:
-  - Each fundraiser status tab displays only matching rows.
-  - Page controls change the displayed mock rows and footer range.
-  - Known non-Techhub detail links do not show Techhub’s nested company/KYC data; unknown IDs render the existing not-found experience.
-  - Identity preview uses Funke Adeyemi, and replacement requests have replacement-specific confirmation copy.
-  - KYC request dialogs preserve edits when dismissal is cancelled and close after explicit discard confirmation.
-  - Type-check, lint, build, and Playwright checks pass.
-- Current observed behavior before integration: status tabs rewrite every row, pagination only changes button styling, non-Techhub rows shallow-copy Techhub details, unknown IDs fall back to Techhub, identity metadata names Ngozi Obi, replacement requests use review-success copy, and the two KYC request forms dismiss without dirty-state protection.
-- Verification evidence:
-  - Playwright confirmed intake status filtering returns only matching rows, fundraiser Approved filtering shows only Approved rows with Stage 2 and the assigned reviewer, and page 2 shows the remaining row with an updated range.
-  - Playwright confirmed Solaris Grid renders Solaris-specific company, representative, and audit details rather than Techhub details.
-  - Playwright confirmed the Techhub identity preview uses Funke Adeyemi, replacement review ends with replacement-specific success copy, and an unknown application URL renders the existing 404 page.
-  - Fresh browser reloads produced no new UI/parser errors; the only current console error is the pre-existing unavailable notifications API at `https://localhost:7008`.
+  - All seven supplied screenshot states can be reached through controls without reload.
+  - Search, status filtering, view toggling, reset, and pagination produce visibly correct rows and counts.
+  - No hardcoded Techhub data leaks into other mock rows or detail links.
+  - Empty results, loading-free mock rendering, and unavailable actions have clear user-facing states.
+- Current observed behavior before integration: search/filter/menu controls existed on the live Intake Review page, while the screenshot’s Fundraisers view was disabled and had no independent mock interactions.
+- Verification evidence: The Fundraisers mock supports search, assignment filtering, status tabs, pagination, and a Review dialog; the Intake Review screen retains its API-backed search, status filtering, pagination, and `View Application` navigation.
+
+### Checkpoint 3: Browser verification and visual comparison
+
+- [x] Status: completed
+- UI trigger or entry point: Fundraiser Management navigation and every interactive control from checkpoints 1–2.
+- API contract: none; verify that the mock flow does not issue admin list requests while mock mode is active, and that detail navigation remains deliberate.
+- Exact files to change:
+  - Only UI files or verification notes required by findings; no additional product files planned.
+- Function-level code plan:
+  - Run the UI locally and inspect the page at the screenshot desktop viewport.
+  - Verify top toggle, each status tab, search, filter/reset, overflow/reset, row action, previous/next, and empty-result state.
+  - Compare layout hierarchy and content against all seven supplied issue screenshots: header/sidebar, segmented toggle, six tabs, columns, badge colors, stage/assignee lines, action buttons, and footer pagination.
+  - Capture console/network evidence and distinguish intentionally mock behavior from unrelated local auth/API errors.
+- Observable done criteria:
+  - The screenshots’ interactive states are reachable and visually consistent.
+  - Controls are keyboard-accessible and have stable labels/selected states.
+  - No new console errors or broken navigation are introduced.
   - `npm run type-check`, `npm run lint`, `npm run build`, and `git diff --check` pass.
+- Current observed behavior before integration: the live Intake Review page required a valid admin session, while the Fundraisers screenshot fixture states were not available as a deterministic UI mode.
+- Verification evidence: Playwright verified the default Intake Review state, its API-backed status tabs and table columns, then switched to Fundraisers and verified the mock status tabs and rows. `npm run type-check`, `npm run lint`, `npm run build`, and `git diff --check` passed. The browser’s 401 entry was a stale request from the earlier session; after switching to mock mode, no new `/api/admin/fundraiser-applications` request was made.
+
+## Permission rule
+
+Implement only the next pending checkpoint. After checkpoint 1 is written and verified, stop for explicit approval before starting checkpoint 2. Do not commit or push until the user requests it or the implementation scope explicitly includes handoff.
 
 ## Readiness checklist
 
-- [x] Dialog inventory completed.
-- [x] Current custom-modal baseline reproduced in Playwright.
-- [x] API changes ruled out.
-- [x] User approval to implement through completion.
-- [x] Decision confirmed: safe dialogs dismiss on Escape/backdrop; dirty review forms require an explicit discard decision.
+- [x] Issue #319 screenshots downloaded and inspected.
+- [x] BRD reviewed for Fundraiser Management and initial-screening context.
+- [x] Current UI implementation inspected; current API-driven behavior and visual/state gaps recorded.
+- [x] Decision recorded: this work is mock-first and UI-only; backend/API work is deferred.
+- [x] User approval to implement checkpoint 1.
+- [x] Decision: use one deterministic fixture set with an explicit view field; Fundraisers exposes the screenshot rows and Intake Review exposes two intake rows.
