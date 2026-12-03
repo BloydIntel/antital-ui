@@ -1,5 +1,6 @@
 import fileUploadService from "@/services/fileUploadService";
 import type { InvestorUserType } from "@/constants/steps";
+import type { FileUploadResponse } from "@/types/file-upload-api";
 
 export type OnboardingUploadUserType = InvestorUserType;
 
@@ -20,13 +21,13 @@ export function buildOnboardingUploadFolder(
 export async function uploadOnboardingFile(
   file: File,
   options: { userType: OnboardingUploadUserType; docKind: string }
-): Promise<string> {
+): Promise<FileUploadResponse> {
   const folder = buildOnboardingUploadFolder(options.userType, options.docKind);
   const uploaded = await fileUploadService.upload({ file, folder });
   if (!uploaded.url) {
     throw new Error("Upload succeeded but no file URL was returned.");
   }
-  return uploaded.url;
+  return uploaded;
 }
 
 /** Prefer an already-uploaded URL; otherwise null (caller should upload File first). */

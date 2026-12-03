@@ -92,6 +92,10 @@ export interface OnboardingFormData {
     fundraisingDeckDocumentPathOrKey: string | null;
     productDemo: File | null;
     productDemoDocumentPathOrKey: string | null;
+    productDemoDocumentFileName: string | null;
+    productDemoDocumentSizeBytes: number | null;
+    productDemoDocumentUploadedAtUtc: string | null;
+    productDemoDocumentContentType: string | null;
     productDemoLink: string;
     linkedInUrl: string;
     xUrl: string;
@@ -214,6 +218,10 @@ const initialFormData: OnboardingFormData = {
     fundraisingDeckDocumentPathOrKey: null,
     productDemo: null,
     productDemoDocumentPathOrKey: null,
+    productDemoDocumentFileName: null,
+    productDemoDocumentSizeBytes: null,
+    productDemoDocumentUploadedAtUtc: null,
+    productDemoDocumentContentType: null,
     productDemoLink: "",
     linkedInUrl: "",
     xUrl: "",
