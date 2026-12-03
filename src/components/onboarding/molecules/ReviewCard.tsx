@@ -14,11 +14,19 @@ interface ReviewCardProps {
     sectionId: string;
     items: ReviewItem[];
     isStatusType?: boolean;
+    showDeleteAction?: boolean;
     onEditClick?: () => void;
 }
 
-export function ReviewCard({ title, items, isStatusType, onEditClick }: ReviewCardProps) {
+export function ReviewCard({
+    title,
+    items,
+    isStatusType,
+    showDeleteAction,
+    onEditClick,
+}: ReviewCardProps) {
     const { investorUserType } = useOnboardingStore();
+    const shouldShowDelete = showDeleteAction ?? Boolean(isStatusType && investorUserType !== "fundraiser");
 
     const formatValue = (item: ReviewItem): string => {
         const val = item.value;
@@ -45,7 +53,7 @@ export function ReviewCard({ title, items, isStatusType, onEditClick }: ReviewCa
         }
 
         return String(val);
-    }
+    };
 
     return (
         <div className="p-4 border border-[#EAEAEA] rounded-xl bg-white">
@@ -53,18 +61,23 @@ export function ReviewCard({ title, items, isStatusType, onEditClick }: ReviewCa
                 <h3 className="text-[16px] font-medium text-[#2C2C2C]">{title}</h3>
 
                 <div className="flex items-center gap-3">
-                    {isStatusType ? (
-
+                    {shouldShowDelete ? (
                         <>
-                            <button onClick={onEditClick} className="hover:opacity-70 transition-all cursor-pointer" aria-label="Edit section">
+                            <button
+                                onClick={onEditClick}
+                                className="hover:opacity-70 transition-all cursor-pointer"
+                                aria-label="Edit section"
+                            >
                                 <SquarePen size={18} className="text-[#2C2C2C]" />
                             </button>
-                            <button className="hover:opacity-70 transition-all cursor-pointer">
+                            <button
+                                className="hover:opacity-70 transition-all cursor-pointer"
+                                aria-label="Delete section"
+                            >
                                 <Trash size={18} className="text-[#2C2C2C]" />
                             </button>
                         </>
                     ) : (
-
                         <button
                             onClick={onEditClick}
                             className="flex items-center gap-2 text-[#A7B832] hover:opacity-70 transition-all cursor-pointer"
@@ -80,20 +93,24 @@ export function ReviewCard({ title, items, isStatusType, onEditClick }: ReviewCa
             <div className="flex flex-col gap-3">
                 {items.map((item, idx) => {
                     const displayValue = formatValue(item);
-                    const isSuccess = ["Completed", "Uploaded", "Verified", "File Uploaded"].includes(displayValue);
+                    const isSuccess =
+                        ["Completed", "Uploaded", "Verified", "File Uploaded"].includes(displayValue) ||
+                        displayValue.endsWith("· Uploaded");
 
                     return (
                         <div key={idx} className="flex justify-between items-start gap-4">
                             <span className="text-[#858585] text-[14px] whitespace-nowrap">{item.label}</span>
                             <div className="flex items-center gap-2">
-                                <span className={cn(
-                                    "text-[14px] text-right break-words",
-                                    isStatusType ? "text-[#4A4A4A]" : "text-[#2C2C2C] font-medium"
-                                )}>
+                                <span
+                                    className={cn(
+                                        "text-[14px] text-right break-words",
+                                        isStatusType ? "text-[#4A4A4A]" : "text-[#2C2C2C] font-medium"
+                                    )}
+                                >
                                     {displayValue}
                                 </span>
                                 {isStatusType && isSuccess && (
-                                    <CheckCircle2 size={16} className="text-[#3EA34B]" />
+                                    <CheckCircle2 size={16} className="text-[#3EA34B] shrink-0" />
                                 )}
                             </div>
                         </div>

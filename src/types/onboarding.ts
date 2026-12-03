@@ -162,6 +162,13 @@ export interface OnboardingFundRaiserProfileDto {
     investmentMemoDocumentPathOrKey?: string | null;
     termsOfOfferingDocumentPathOrKey?: string | null;
     productDemoDocumentPathOrKey?: string | null;
+    companyLogoPathOrKey?: string | null;
+    cacRegistrationCertificateDocumentPathOrKey?: string | null;
+    productDemoLink?: string | null;
+    linkedInUrl?: string | null;
+    xUrl?: string | null;
+    instagramUrl?: string | null;
+    facebookUrl?: string | null;
     businessDescription?: string | null;
     businessSector?: string | null;
     instrumentType?: string | null;
@@ -177,10 +184,12 @@ export interface OnboardingFundRaiserProfileDto {
   } | null;
 }
 
+
 export interface OnboardingResponse {
   currentStep: ApiOnboardingStep;
   status?: ApiOnboardingStatus;
   submittedAt?: string | null;
+  applicationReference?: string | null;
   personalInfo?: OnboardingPersonalInfoDto | null;
   locationInfo?: OnboardingLocationInfoDto | null;
   investorProfile?: OnboardingInvestorProfileDto | null;
@@ -337,12 +346,19 @@ export interface SaveOnboardingRequest {
     recentStatusReportDocumentPathOrKey: string | null;
     boardResolutionDocumentPathOrKey: string | null;
   } | null;
-  fundraiserBusinessDocumentsPayload?: {
-    founderAndTeamIntroductionDocumentPathOrKey: string | null;
+  fundRaiserBusinessDocumentsPayload?: {
+    founderAndTeamIntroductionDocumentPathOrKey?: string | null;
     fundraisingDeckDocumentPathOrKey: string | null;
-    investmentMemoDocumentPathOrKey: string | null;
-    termsOfOfferingDocumentPathOrKey: string | null;
+    investmentMemoDocumentPathOrKey?: string | null;
+    termsOfOfferingDocumentPathOrKey?: string | null;
     productDemoDocumentPathOrKey: string | null;
+    companyLogoPathOrKey: string | null;
+    cacRegistrationCertificateDocumentPathOrKey: string | null;
+    productDemoLink: string | null;
+    linkedInUrl: string | null;
+    xUrl: string | null;
+    instagramUrl?: string | null;
+    facebookUrl?: string | null;
     businessDescription: string | null;
     businessSector: string | null;
     instrumentType: string | null;

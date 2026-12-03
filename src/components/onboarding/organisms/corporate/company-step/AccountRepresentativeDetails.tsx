@@ -1,11 +1,12 @@
 "use client"
 
-import React, { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { OnboardingInput } from '@/components/onboarding/molecules/OnboardingInput'
 import { TYPOGRAPHY } from '@/constants/styles'
 import { useOnboardingStore } from '@/store/onboardingStore'
 import { SelectInput } from '@/components/onboarding/molecules/SelectInput'
 import { validateEmail } from '@/lib/onboardingValidation'
+import { Home } from 'lucide-react'
 
 const REPRESENTATIVE_FIELDS = [
     {
@@ -75,7 +76,7 @@ const REPRESENTATIVE_FIELDS = [
         name: "repAddress",
         label: "Address",
         placeholder: "23A Unity Crescent Lekki Phase 1, Lagos State, Nigeria.",
-        icon: "home",
+        icon: Home,
         autoComplete: "street-address"
     }
 ] as const;
@@ -177,6 +178,7 @@ export function AccountRepresentativeDetails({
                     const errorKey = fieldGroup.name as keyof typeof errors;
                     const errorMsg = (touched[fieldGroup.name] || showErrors) ? errors[errorKey] : "";
                     const autoCompleteVal = ("autoComplete" in fieldGroup ? (fieldGroup.autoComplete as string) : undefined) || "on";
+                    const Icon = 'icon' in fieldGroup ? fieldGroup.icon : undefined;
 
                     if (fieldType === "select" && 'options' in fieldGroup) {
                         return (
@@ -204,6 +206,7 @@ export function AccountRepresentativeDetails({
                             label={fieldGroup.label}
                             placeholder={fieldGroup.placeholder}
                             type={fieldType}
+                            icon={Icon}
                             value={(formData[fieldName] as string) || ''}
                             error={errorMsg}
                             onChange={(e) => updateFormData({ [fieldGroup.name]: e.target.value })}

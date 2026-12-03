@@ -58,7 +58,7 @@ async function saveInvestorCategory(
     corporateOciProfilePayload: null,
     corporateQiiDocumentsPayload: null,
     corporateOciDocumentsPayload: null,
-    fundraiserBusinessDocumentsPayload: null,
+    fundRaiserBusinessDocumentsPayload: null,
   });
 }
 
@@ -74,7 +74,7 @@ async function saveInvestmentProfile(
     corporateOciProfilePayload: null,
     corporateQiiDocumentsPayload: null,
     corporateOciDocumentsPayload: null,
-    fundraiserBusinessDocumentsPayload: null,
+    fundRaiserBusinessDocumentsPayload: null,
   });
 }
 
@@ -90,7 +90,7 @@ async function saveCorporateQiiProfile(
     corporateOciProfilePayload: null,
     corporateQiiDocumentsPayload: null,
     corporateOciDocumentsPayload: null,
-    fundraiserBusinessDocumentsPayload: null,
+    fundRaiserBusinessDocumentsPayload: null,
   });
 }
 
@@ -106,7 +106,7 @@ async function saveCorporateOciProfile(
     corporateOciProfilePayload,
     corporateQiiDocumentsPayload: null,
     corporateOciDocumentsPayload: null,
-    fundraiserBusinessDocumentsPayload: null,
+    fundRaiserBusinessDocumentsPayload: null,
   });
 }
 
@@ -126,7 +126,7 @@ async function saveKyc(
     corporateOciProfilePayload: null,
     corporateQiiDocumentsPayload: payloads?.corporateQiiDocumentsPayload ?? null,
     corporateOciDocumentsPayload: payloads?.corporateOciDocumentsPayload ?? null,
-    fundraiserBusinessDocumentsPayload: null,
+    fundRaiserBusinessDocumentsPayload: null,
   });
 }
 
@@ -145,7 +145,7 @@ async function saveCorporateCompany(
     corporateOciProfilePayload: null,
     corporateQiiDocumentsPayload: null,
     corporateOciDocumentsPayload: null,
-    fundraiserBusinessDocumentsPayload: null,
+    fundRaiserBusinessDocumentsPayload: null,
   });
 }
 
@@ -164,7 +164,7 @@ async function saveCorporateAddress(
     corporateOciProfilePayload: null,
     corporateQiiDocumentsPayload: null,
     corporateOciDocumentsPayload: null,
-    fundraiserBusinessDocumentsPayload: null,
+    fundRaiserBusinessDocumentsPayload: null,
   });
 }
 
@@ -185,13 +185,13 @@ async function saveCorporateRepresentative(
     corporateOciProfilePayload: null,
     corporateQiiDocumentsPayload: null,
     corporateOciDocumentsPayload: null,
-    fundraiserBusinessDocumentsPayload: null,
+    fundRaiserBusinessDocumentsPayload: null,
   });
 }
 
 async function saveFundraiserBusinessDocuments(
-  fundraiserBusinessDocumentsPayload: NonNullable<
-    SaveOnboardingRequest["fundraiserBusinessDocumentsPayload"]
+  fundRaiserBusinessDocumentsPayload: NonNullable<
+    SaveOnboardingRequest["fundRaiserBusinessDocumentsPayload"]
   >
 ): Promise<void> {
   await saveOnboarding({
@@ -206,7 +206,7 @@ async function saveFundraiserBusinessDocuments(
     corporateOciProfilePayload: null,
     corporateQiiDocumentsPayload: null,
     corporateOciDocumentsPayload: null,
-    fundraiserBusinessDocumentsPayload,
+    fundRaiserBusinessDocumentsPayload,
   });
 }
 
@@ -227,7 +227,7 @@ async function saveFundraiserCompany(
     corporateOciProfilePayload: null,
     corporateQiiDocumentsPayload: null,
     corporateOciDocumentsPayload: null,
-    fundraiserBusinessDocumentsPayload: null,
+    fundRaiserBusinessDocumentsPayload: null,
   });
 }
 
@@ -236,7 +236,7 @@ async function saveFundraiserKycBundle(
   fundRaiserRepresentativePayload: NonNullable<
     SaveOnboardingRequest["fundRaiserRepresentativePayload"]
   >,
-  fundraiserBusinessDocumentsPayload: SaveOnboardingRequest["fundraiserBusinessDocumentsPayload"]
+  fundRaiserBusinessDocumentsPayload: SaveOnboardingRequest["fundRaiserBusinessDocumentsPayload"]
 ): Promise<void> {
   await saveOnboarding({
     step: "Kyc",
@@ -251,29 +251,7 @@ async function saveFundraiserKycBundle(
     corporateOciProfilePayload: null,
     corporateQiiDocumentsPayload: null,
     corporateOciDocumentsPayload: null,
-    fundraiserBusinessDocumentsPayload: fundraiserBusinessDocumentsPayload ?? null,
-  });
-}
-
-async function saveFundraiserPayment(
-  fundRaiserPaymentPayload: NonNullable<SaveOnboardingRequest["fundRaiserPaymentPayload"]>
-): Promise<void> {
-  await saveOnboarding({
-    step: "Review",
-    investorCategoryPayload: null,
-    investmentProfilePayload: null,
-    kycPayload: null,
-    corporateQiiProfilePayload: null,
-    corporateCompanyPayload: null,
-    corporateAddressPayload: null,
-    corporateRepresentativePayload: null,
-    fundRaiserCompanyPayload: null,
-    fundRaiserRepresentativePayload: null,
-    corporateOciProfilePayload: null,
-    corporateQiiDocumentsPayload: null,
-    corporateOciDocumentsPayload: null,
-    fundraiserBusinessDocumentsPayload: null,
-    fundRaiserPaymentPayload,
+    fundRaiserBusinessDocumentsPayload: fundRaiserBusinessDocumentsPayload ?? null,
   });
 }
 
@@ -323,16 +301,22 @@ async function getDojahWidgetConfig(): Promise<{
   }
 }
 
-async function submitOnboarding(): Promise<void> {
+async function submitOnboarding(): Promise<OnboardingResponse> {
   try {
-    const res = await request.post<ApiResponse<void>>(
+    const res = await request.post<ApiResponse<OnboardingResponse | null>>(
       `${ONBOARDING_ENDPOINT}/submit`,
       undefined,
       {
         headers: getAuthHeaders(),
       }
     );
-    unwrap(res.data);
+    const submitPayload = unwrap(res.data);
+
+    if (submitPayload && typeof submitPayload === "object" && "applicationReference" in submitPayload) {
+      return submitPayload;
+    }
+
+    return await getOnboarding();
   } catch (error) {
     throw toApiError(error);
   }
@@ -350,7 +334,6 @@ const onboardingService = {
   saveFundraiserCompany,
   saveFundraiserBusinessDocuments,
   saveFundraiserKycBundle,
-  saveFundraiserPayment,
   saveKyc,
   getDojahWidgetConfig,
   confirmSelfieVerification,

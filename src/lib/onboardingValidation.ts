@@ -2,6 +2,13 @@ import { StepKey } from "@/constants/steps";
 import { OnboardingFormData, OnboardingState } from "@/store/onboardingStore";
 import { hasOnboardingDocument } from "@/lib/onboarding-file-upload";
 
+export const STRONG_PASSWORD_REGEX =
+    /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+
+export const validateStrongPassword = (password: string | undefined | null): boolean => {
+    return STRONG_PASSWORD_REGEX.test(password || '');
+};
+
 export function validateStep(step: StepKey, state: OnboardingState): boolean {
     const { formData, investorUserType, emailVerified } = state;
     const { kycData } = formData;
@@ -16,7 +23,7 @@ export function validateStep(step: StepKey, state: OnboardingState): boolean {
                 formData.residence
             );
 
-        case "company":
+        case "company": {
             const baseCompany = !!(
                 formData.companyName &&
                 formData.registrationNumber &&
@@ -27,10 +34,11 @@ export function validateStep(step: StepKey, state: OnboardingState): boolean {
                 formData.companyPhone
             );
 
-            // Fundraisers don't have the "Representative" sub-step
+            // Fundraisers complete representative details during representative-kyc
             if (investorUserType === 'fundraiser') {
                 return baseCompany;
             }
+
             // Corporate needs Representative details
             return baseCompany && !!(
                 formData.repFullName &&
@@ -42,28 +50,20 @@ export function validateStep(step: StepKey, state: OnboardingState): boolean {
                 formData.repResidence &&
                 formData.repAddress
             );
+        }
 
         case "email":
             return emailVerified;
 
-        case "company-documentation":
-            // Check if essential fundraiser documents are uploaded (Cloudinary PathOrKey or File)
+        case "business-profile":
             return !!(
                 hasOnboardingDocument(
                     formData.fundraisingDeck,
-                    formData.fundraisingDeckPathOrKey
+                    formData.fundraisingDeckDocumentPathOrKey
                 ) &&
                 hasOnboardingDocument(
-                    formData.founderAndTeamIntroduction,
-                    formData.founderAndTeamIntroductionPathOrKey
-                ) &&
-                hasOnboardingDocument(
-                    formData.investmentMemo,
-                    formData.investmentMemoPathOrKey
-                ) &&
-                hasOnboardingDocument(
-                    formData.termsOfOffering,
-                    formData.termsOfOfferingPathOrKey
+                    formData.cacCertificate,
+                    formData.cacRegistrationCertificateDocumentPathOrKey
                 ) &&
                 formData.businessDescription &&
                 formData.businessSector &&
@@ -81,7 +81,7 @@ export function validateStep(step: StepKey, state: OnboardingState): boolean {
             return Object.keys(formData.questionnaireAnswers).length > 4;
 
         case "kyc":
-        case "representative-kyc":
+        case "representative-kyc": {
             const baseKyc = !!(
                 kycData.idNumber &&
                 kycData.idType &&
@@ -95,41 +95,42 @@ export function validateStep(step: StepKey, state: OnboardingState): boolean {
                 const isQII = formData.selectedCategoryId === "qii";
                 return isQII
                     ? baseKyc &&
-                      !!(
-                          hasOnboardingDocument(kycData.qiiLicense, kycData.qiiLicensePathOrKey) &&
-                          hasOnboardingDocument(kycData.statusReport, kycData.statusReportPathOrKey) &&
-                          hasOnboardingDocument(
-                              kycData.boardResolution,
-                              kycData.boardResolutionPathOrKey
-                          ) &&
-                          (kycData.selfieCompleted || !!kycData.selfiePathOrKey)
-                      )
+                    !!(
+                        hasOnboardingDocument(kycData.qiiLicense, kycData.qiiLicensePathOrKey) &&
+                        hasOnboardingDocument(kycData.statusReport, kycData.statusReportPathOrKey) &&
+                        hasOnboardingDocument(
+                            kycData.boardResolution,
+                            kycData.boardResolutionPathOrKey
+                        ) &&
+                        (kycData.selfieCompleted || !!kycData.selfiePathOrKey)
+                    )
                     : baseKyc &&
-                      !!(
-                          hasOnboardingDocument(
-                              kycData.incorporationCertificate,
-                              kycData.incorporationCertificatePathOrKey
-                          ) &&
-                          hasOnboardingDocument(kycData.statusReport, kycData.statusReportPathOrKey) &&
-                          hasOnboardingDocument(
-                              kycData.boardResolution,
-                              kycData.boardResolutionPathOrKey
-                          ) &&
-                          (kycData.selfieCompleted || !!kycData.selfiePathOrKey)
-                      );
+                    !!(
+                        hasOnboardingDocument(
+                            kycData.incorporationCertificate,
+                            kycData.incorporationCertificatePathOrKey
+                        ) &&
+                        hasOnboardingDocument(kycData.statusReport, kycData.statusReportPathOrKey) &&
+                        hasOnboardingDocument(
+                            kycData.boardResolution,
+                            kycData.boardResolutionPathOrKey
+                        ) &&
+                        (kycData.selfieCompleted || !!kycData.selfiePathOrKey)
+                    );
             }
 
-            // Fundraiser KYC (usually similar to Corporate or base)
-            if (investorUserType === 'fundraiser') return baseKyc && !!(
-                formData.repFullName &&
-                formData.repEmail &&
-                formData.repJobTitle &&
-                formData.repPhoneNumber &&
-                formData.repDob &&
-                formData.repNationality &&
-                formData.repResidence &&
-                formData.repAddress
-            );;
+            if (investorUserType === 'fundraiser') {
+                return baseKyc && !!(
+                    formData.repFullName &&
+                    formData.repEmail &&
+                    formData.repJobTitle &&
+                    formData.repPhoneNumber &&
+                    formData.repDob &&
+                    formData.repNationality &&
+                    formData.repResidence &&
+                    formData.repAddress
+                );
+            }
 
             // Individual KYC
             return (
@@ -138,19 +139,9 @@ export function validateStep(step: StepKey, state: OnboardingState): boolean {
                 kycData.incomeDocuments.length > 0 &&
                 hasOnboardingDocument(kycData.incomeFile, kycData.incomeFilePathOrKey)
             );
-
-        case "application-fee":
-            const { paymentMethod, applicationFeePaid } = formData;
-
-            if (applicationFeePaid) return true;
-
-            return !!paymentMethod;
+        }
 
         case "review":
-            if (investorUserType === "fundraiser") {
-                return formData.applicationFeePaid;
-            }
-            return true;
         case "activation":
         case "application-submitted":
             return true;
@@ -176,8 +167,7 @@ export function validateSubStep(
                 formData.companyName &&
                 formData.registrationNumber &&
                 formData.registrationType &&
-                validateEmail(formData.loginEmail) &&
-                (formData.password?.length >= 8) &&
+                validateStrongPassword(formData.password) &&
                 formData.password === formData.confirmPassword
             );
 

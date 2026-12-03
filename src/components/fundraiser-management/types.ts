@@ -8,7 +8,7 @@ export type ApplicationStatus =
 
 export type ScreeningStatus = "Pending Screening" | "Information Requested" | "Pre-approved" | "Rejected"
 
-export type DocumentKind = "identity" | "pdf" | "video"
+export type DocumentKind = "identity" | "image" | "pdf" | "video"
 export type DocumentReviewStatus = "Pending Review" | "Reviewed" | "Replacement Requested"
 
 export interface FundraiserDocument {
@@ -21,6 +21,7 @@ export interface FundraiserDocument {
   uploadedAt: string
   kind: DocumentKind
   reviewStatus: DocumentReviewStatus
+  available?: boolean
   required?: boolean
 }
 

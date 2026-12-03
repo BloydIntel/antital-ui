@@ -189,16 +189,19 @@ export interface InvestmentDetailBundle {
 
 
 export interface AddNewInvestmentFormPayload {
-  founderAndTeamIntroduction?: File | null;
-  founderAndTeamIntroductionPathOrKey?: string | null;
   fundraisingDeck?: File | null;
   fundraisingDeckPathOrKey?: string | null;
-  investmentMemo?: File | null;
-  investmentMemoPathOrKey?: string | null;
-  termsOfOffering?: File | null;
-  termsOfOfferingPathOrKey?: string | null;
+  cacRegistrationCertificate?: File | null;
+  cacRegistrationCertificatePathOrKey?: string | null;
   productDemo?: File | null;
   productDemoPathOrKey?: string | null;
+  productDemoLink?: string;
+  companyLogo?: File | null;
+  companyLogoPathOrKey?: string | null;
+  linkedInUrl?: string;
+  xUrl?: string;
+  instagramUrl?: string;
+  facebookUrl?: string;
   businessDescription?: string;
   businessSector?: string;
   instrumentType?: string;

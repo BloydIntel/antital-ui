@@ -1,10 +1,10 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { AlertCircle, CheckCircle2, ChevronDown, FileText, X } from "lucide-react"
 
 import type { FundraiserDocument } from "@/components/fundraiser-management/types"
-import { Button } from "@/components/ui/button"
+import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton"
 import { Textarea } from "@/components/ui/textarea"
 import { SuccessDialogContent } from "@/components/fundraiser-management/molecules/SuccessDialogContent"
 import { useDialogDismiss } from "@/hooks/use-dialog-dismiss"
@@ -17,7 +17,7 @@ interface DecisionDialogProps {
   registrationNumber: string
   documents?: FundraiserDocument[]
   onClose: () => void
-  onConfirm: (note: string) => void
+  onConfirm: (note: string) => void | Promise<void>
 }
 
 const copy: Record<DecisionType, { title: string; heading: string; description: string; action: string; placeholder: string }> = {
@@ -32,16 +32,21 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
   const [reason, setReason] = useState("")
   const [instruction, setInstruction] = useState("")
   const [success, setSuccess] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [submittedDocumentName, setSubmittedDocumentName] = useState("Pitch Deck")
   const isInformation = type === "information"
   const selectedDocument = documents.find((document) => document.id === requestedDocumentId) ?? documents[0]
+  const previousType = useRef<DecisionType | null>(null)
 
   useEffect(() => {
+    if (previousType.current === type) return
+    previousType.current = type
     setNote("")
     setReason("")
     setInstruction("")
     setRequestedDocumentId(documents[0]?.id ?? "pitch-deck")
     setSuccess(false)
+    setError(null)
     setSubmittedDocumentName("Pitch Deck")
   }, [documents, type])
 
@@ -68,23 +73,26 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
     ? Boolean(reason.trim() && instruction.trim() && note.trim())
     : Boolean(note.trim())
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (!canSubmit) return
 
-    if (isInformation) {
-      const documentName = selectedDocument?.name ?? "Pitch Deck"
-      onConfirm([
-        `Document: ${documentName}`,
-        `Reason: ${reason.trim()}`,
-        `Instruction: ${instruction.trim()}`,
-        `Internal notes: ${note.trim()}`,
-      ].join("\n"))
-      setSubmittedDocumentName(documentName)
+    try {
+      if (isInformation) {
+        const documentName = selectedDocument?.name ?? "Pitch Deck"
+        await onConfirm([
+          `Document: ${documentName}`,
+          `Reason: ${reason.trim()}`,
+          `Instruction: ${instruction.trim()}`,
+          `Internal notes: ${note.trim()}`,
+        ].join("\n"))
+        setSubmittedDocumentName(documentName)
+      } else {
+        await onConfirm(note.trim())
+      }
       setSuccess(true)
-      return
+    } catch {
+      setError("We couldn't submit this action. Please review the application state and try again.")
     }
-
-    onConfirm(note.trim())
   }
 
   const headerIcon = isInformation
@@ -113,7 +121,7 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
             titleId="request-success-title"
             description={<>A request has been submitted for the creation of a new “{submittedDocumentName}” document.</>}
             closeLabel="Close request confirmation"
-            actionLabel="Back to Techhub Solutions"
+            actionLabel={`Back to ${companyName}`}
             onClose={onClose}
           />
         </div>
@@ -252,18 +260,18 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
           </div>
         )}
 
-        <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-[#ECECEC] px-6 py-5 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={dismiss} className="border-[#BDBDBD]">
-            Cancel
-          </Button>
-          <Button
-            type="button"
+        <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-[#ECECEC] px-6 py-5 sm:flex-row sm:items-center sm:justify-end">
+          {error && <p role="alert" className="mr-auto text-xs text-[#D11313]">{error}</p>}
+          <OnboardingButton variant="plain" label="Cancel" onClick={dismiss} className="my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal" />
+          <OnboardingButton
+            variant={type === "reject" ? "plain" : "solid"}
+            label={content.action}
             disabled={!canSubmit}
             onClick={handleConfirm}
-            className={type === "reject" ? "bg-[#D11313] hover:bg-[#B30D0D]" : "bg-[#064338] hover:bg-[#05352D]"}
-          >
-            {content.action}
-          </Button>
+            className={type === "reject"
+              ? "my-0 !h-10 !w-fit !border-[#D11313] !bg-[#D11313] !px-4 !py-2 !text-sm !font-normal !text-white hover:!bg-[#B30D0D]"
+              : "my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal"}
+          />
         </div>
       </div>
     </div>

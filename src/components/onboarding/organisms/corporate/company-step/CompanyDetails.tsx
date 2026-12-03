@@ -1,11 +1,11 @@
 "use client"
 
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { OnboardingInput } from '@/components/onboarding/molecules/OnboardingInput'
 import { TYPOGRAPHY } from '@/constants/styles'
 import { useOnboardingStore } from '@/store/onboardingStore'
 import { SelectInput } from '@/components/onboarding/molecules/SelectInput'
-import { validateEmail } from '@/lib/onboardingValidation'
+import { validateStrongPassword } from '@/lib/onboardingValidation'
 
 interface CompanyInformationProps {
     showErrors: boolean
@@ -49,13 +49,6 @@ const COMPANY_FIELDS = [
         ]
     },
     {
-        name: "loginEmail",
-        label: "Email",
-        placeholder: "Enter email",
-        type: "email",
-        autoComplete: "email"
-    },
-    {
         isGrid: true,
         fields: [
             {
@@ -86,12 +79,12 @@ export function CompanyDetails({ showErrors, title, desc }: CompanyInformationPr
             brandName: !formData.brandName ? "Trading name is required" : "",
             registrationType: !formData.registrationType ? "Required" : "",
             registrationNumber: !formData.registrationNumber ? "Required" : "",
-            loginEmail: !validateEmail(formData.loginEmail as string || '') ? "Invalid email" : "",
-            password: (formData.password as string || '').length < 8 ? "Min 8 characters" : "",
+            password: !validateStrongPassword(formData.password as string || '')
+                ? "8+ chars with uppercase, lowercase, number & special char"
+                : "",
             confirmPassword: formData.confirmPassword !== formData.password ? "Passwords do not match" : ""
         };
     }, [formData]);
-
 
     const handleBlur = (name: string) => setTouched(prev => ({ ...prev, [name]: true }));
 
@@ -117,7 +110,10 @@ export function CompanyDetails({ showErrors, title, desc }: CompanyInformationPr
                                 <div key={`grid-${idx}`} className="grid lg:grid-cols-2 gap-4">
                                     {fieldGroup.fields.map((field) => {
                                         const fieldName = field.name as keyof typeof formData;
-                                        const fieldType = "type" in field ? field.type : "text";
+                                        const fieldType: string =
+                                            "type" in field && typeof field.type === "string"
+                                                ? field.type
+                                                : "text";
 
                                         const errorKey = field.name as keyof typeof errors;
                                         const errorMsg = (touched[field.name] || showErrors) ? errors[errorKey] : "";
@@ -158,7 +154,10 @@ export function CompanyDetails({ showErrors, title, desc }: CompanyInformationPr
                         }
 
                         const fieldName = fieldGroup.name as keyof typeof formData;
-                        const fieldType = "type" in fieldGroup ? fieldGroup.type : "text";
+                        const fieldType: string =
+                            "type" in fieldGroup && typeof fieldGroup.type === "string"
+                                ? fieldGroup.type
+                                : "text";
                         const errorKey = fieldGroup.name as keyof typeof errors;
                         const errorMsg = (touched[fieldGroup.name] || showErrors) ? errors[errorKey] : "";
 
@@ -180,6 +179,5 @@ export function CompanyDetails({ showErrors, title, desc }: CompanyInformationPr
                 </div>
             </div>
         </div>
-
     )
 }
