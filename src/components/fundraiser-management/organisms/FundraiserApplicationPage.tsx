@@ -38,6 +38,7 @@ import {
   adminFundraiserApplicationsService,
   toFundraiserApplication,
 } from "@/services/adminFundraiserApplicationsService";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface FundraiserApplicationPageProps {
   applicationId: string;
@@ -203,11 +204,7 @@ export function FundraiserApplicationPage({
       setApplication(cloneApplication(initialApplication));
   }, [initialApplication]);
   if (detailQuery.isLoading)
-    return (
-      <main className="mx-auto max-w-[1440px] py-16 text-center text-sm text-[#858585]">
-        Loading application…
-      </main>
-    );
+    return <ApplicationDetailSkeleton />;
   if (detailQuery.isError || !application)
     return (
       <main
@@ -773,6 +770,33 @@ export function FundraiserApplicationPage({
         onClose={() => setDecisionType(null)}
         onConfirm={handleDecision}
       />
+    </main>
+  );
+}
+
+function ApplicationDetailSkeleton() {
+  return (
+    <main className="mx-auto max-w-[1440px] space-y-6">
+      <div className="space-y-3">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-9 w-80" />
+        <Skeleton className="h-4 w-[32rem] max-w-full" />
+      </div>
+      <section className="rounded-xl border border-[#DCE5F0] bg-white p-6">
+        <div className="grid gap-6 md:grid-cols-3">
+          <Skeleton className="h-20 w-full rounded-lg" />
+          <Skeleton className="h-20 w-full rounded-lg" />
+          <Skeleton className="h-20 w-full rounded-lg" />
+        </div>
+        <div className="mt-8 space-y-4">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div key={index} className="flex items-center justify-between gap-6 border-b border-[#EBEEF2] pb-4">
+              <Skeleton className="h-5 w-56" />
+              <Skeleton className="h-10 w-32 rounded-lg" />
+            </div>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }
