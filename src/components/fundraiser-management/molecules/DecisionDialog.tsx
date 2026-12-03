@@ -33,7 +33,7 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
   const [instruction, setInstruction] = useState("")
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [submittedDocumentName, setSubmittedDocumentName] = useState("Pitch Deck")
+  const [submittedDocumentName, setSubmittedDocumentName] = useState("")
   const isInformation = type === "information"
   const selectedDocument = documents.find((document) => document.id === requestedDocumentId) ?? documents[0]
   const previousType = useRef<DecisionType | null>(null)
@@ -44,10 +44,10 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
     setNote("")
     setReason("")
     setInstruction("")
-    setRequestedDocumentId(documents[0]?.id ?? "pitch-deck")
+    setRequestedDocumentId(documents[0]?.id ?? "")
     setSuccess(false)
     setError(null)
-    setSubmittedDocumentName("Pitch Deck")
+    setSubmittedDocumentName("")
   }, [documents, type])
 
   const hasUnsavedChanges = !success && Boolean(note.trim() || reason.trim() || instruction.trim())
@@ -66,9 +66,9 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
     .join("")
     .slice(0, 2)
     .toUpperCase()
-  const documentMetadata = selectedDocument
-    ? `${registrationNumber} • ${selectedDocument.fileType} • ${selectedDocument.size} • Uploaded ${selectedDocument.uploadedAt}`
-    : `${registrationNumber} • PDF • 4.2 MB • Uploaded Nov 01, 2026`
+  const documentMetadata = [registrationNumber, selectedDocument?.fileType, selectedDocument?.size, selectedDocument?.uploadedAt ? `Uploaded ${selectedDocument.uploadedAt}` : undefined]
+    .filter(Boolean)
+    .join(" • ")
   const canSubmit = isInformation
     ? Boolean(reason.trim() && instruction.trim() && note.trim())
     : Boolean(note.trim())
@@ -78,7 +78,8 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
 
     try {
       if (isInformation) {
-        const documentName = selectedDocument?.name ?? "Pitch Deck"
+        if (!selectedDocument) return
+        const documentName = selectedDocument.name
         await onConfirm([
           `Document: ${documentName}`,
           `Reason: ${reason.trim()}`,
@@ -184,7 +185,7 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
                     <option key={document.id} value={document.id}>
                       {document.name}
                     </option>
-                  )) : <option value="pitch-deck">Pitch Deck</option>}
+                  )) : <option value="">No submitted documents available</option>}
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4E4E4E]" />
               </div>

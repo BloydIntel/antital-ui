@@ -20,6 +20,7 @@ interface DocumentPreviewDialogProps {
   mode: "preview" | "review";
   companyName: string;
   registrationNumber: string;
+  representativeName?: string;
   onClose: () => void;
   onReviewed: (
     document: FundraiserDocument,
@@ -96,7 +97,7 @@ function DocumentCanvas({ document }: { document: FundraiserDocument }) {
   }
   if (document.kind === "video")
     return (
-      <VideoCanvas fileName={document.fileName} source={document.previewUrl} />
+      <VideoCanvas fileName={document.fileName ?? document.name} source={document.previewUrl} />
     );
   if (document.kind === "pdf" && document.previewUrl)
     return (
@@ -147,6 +148,7 @@ export function DocumentPreviewDialog({
   mode,
   companyName,
   registrationNumber,
+  representativeName,
   onClose,
   onReviewed,
 }: DocumentPreviewDialogProps) {
@@ -186,8 +188,8 @@ export function DocumentPreviewDialog({
   const isIdentityPreview = !isReview && document.kind === "identity";
   const title = replacementRequested ? "Request Replacement" : document.name;
   const metadata = isIdentityPreview
-    ? "Funke Adeyemi · restricted KYC document · access logged"
-    : `${companyName} · ${registrationNumber} · ${document.fileType} · ${document.size} · Uploaded ${document.uploadedAt}`;
+    ? [representativeName, "restricted KYC document", "access logged"].filter(Boolean).join(" · ")
+    : [companyName, registrationNumber, document.fileType, document.size, document.uploadedAt ? `Uploaded ${document.uploadedAt}` : undefined].filter(Boolean).join(" · ");
   const completeReview = async () => {
     if (!note.trim()) return;
     setError(null);
@@ -337,9 +339,7 @@ export function DocumentPreviewDialog({
                       </span>
                       <div>
                         <p className="text-sm font-medium">{document.name}</p>
-                        <p className="text-xs text-[#8A8A8A]">
-                          {companyName} · {registrationNumber} · Reviewed just now
-                        </p>
+                        <p className="text-xs text-[#8A8A8A]">{[companyName, registrationNumber].filter(Boolean).join(" · ")}</p>
                       </div>
                     </div>
                     <button
@@ -364,15 +364,6 @@ export function DocumentPreviewDialog({
                     <p className="mt-2 rounded-xl border border-[#E7E7E7] bg-[#FCFCFC] p-4 text-sm leading-6 text-[#5D5D5D]">
                       {note}
                     </p>
-                    <div className="mt-3 flex items-center gap-2 text-xs text-[#858585]">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E7E7E7] text-[10px] font-medium text-[#5F5F5F]">
-                        TA
-                      </span>
-                      <span>
-                        Added by Temi Adisa <span className="mx-1">•</span> Just
-                        Now
-                      </span>
-                    </div>
                   </div>
                 </div>
               )}
