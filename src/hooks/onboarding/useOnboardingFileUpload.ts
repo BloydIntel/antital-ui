@@ -26,17 +26,17 @@ type KycPathField =
   | "statusReportPathOrKey"
   | "boardResolutionPathOrKey";
 
-type BusinessFileField =
+export type BusinessFileField =
+  | "companyLogo"
+  | "cacCertificate"
   | "fundraisingDeck"
-  | "cacRegistrationCertificate"
-  | "productDemo"
-  | "companyLogo";
+  | "productDemo";
 
-type BusinessPathField =
-  | "fundraisingDeckPathOrKey"
-  | "cacRegistrationCertificatePathOrKey"
-  | "productDemoPathOrKey"
-  | "companyLogoPathOrKey";
+export type BusinessPathField =
+  | "companyLogoPathOrKey"
+  | "cacRegistrationCertificateDocumentPathOrKey"
+  | "fundraisingDeckDocumentPathOrKey"
+  | "productDemoDocumentPathOrKey";
 
 const KYC_DOC_KIND: Record<KycFileField, string> = {
   idFile: "government-id",
@@ -51,9 +51,9 @@ const KYC_DOC_KIND: Record<KycFileField, string> = {
 
 const BUSINESS_DOC_KIND: Record<BusinessFileField, string> = {
   fundraisingDeck: "fundraising-deck",
-  cacRegistrationCertificate: "cac-registration-certificate",
   productDemo: "product-demo",
   companyLogo: "company-logo",
+  cacCertificate: "cac-certificate",
 };
 
 function resolveUserType(userType: InvestorUserType | null): InvestorUserType {
@@ -146,7 +146,7 @@ export function useOnboardingFileUpload() {
 
   return {
     uploadingKeys,
-    isUploading: (key: string) => Boolean(uploadingKeys[key]),
+    isUploading: (key: BusinessFileField | KycFileField | string) => Boolean(uploadingKeys[key]),
     uploadKycDocument,
     uploadBusinessDocument,
   };

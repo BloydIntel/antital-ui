@@ -4,6 +4,8 @@ import type { SaveOnboardingRequest } from "@/types/onboarding";
 import { toApiBvnOrNull, toApiIdNumberOrNull } from "@/lib/kyc-id-validation";
 import { pathOrKeyOrNull } from "@/lib/onboarding-file-upload";
 
+type ApiInstrumentType = "Equity" | "Debt" | "Convertible";
+
 function toNullable(value: string): string | null {
   const trimmed = value?.trim();
   return trimmed ? trimmed : null;
@@ -44,6 +46,24 @@ function toNullableNumber(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function toApiInstrumentType(value: string): ApiInstrumentType | null {
+  const normalized = value?.trim().toLowerCase();
+  if (!normalized) return null;
+
+  if (normalized === "equity" || normalized.startsWith("equity")) return "Equity";
+  if (normalized === "debt" || normalized.startsWith("debt")) return "Debt";
+  if (
+    normalized === "convertible" ||
+    normalized === "sic" ||
+    normalized.includes("convertible") ||
+    normalized.includes("simple investment")
+  ) {
+    return "Convertible";
+  }
+
+  return null;
+}
+
 export function useFundraiserOnboardingApi() {
   const formData = useOnboardingStore((state) => state.formData);
 
@@ -82,31 +102,32 @@ export function useFundraiserOnboardingApi() {
   const mapBusinessDocumentsPayload = (): NonNullable<
     SaveOnboardingRequest["fundRaiserBusinessDocumentsPayload"]
   > => ({
-    fundraisingDeckDocumentPathOrKey:
-      pathOrKeyOrNull(formData.fundraisingDeckPathOrKey) ?? "",
-    cacRegistrationCertificateDocumentPathOrKey:
-      pathOrKeyOrNull(formData.cacRegistrationCertificatePathOrKey) ?? "",
-    productDemoDocumentPathOrKey: pathOrKeyOrNull(formData.productDemoPathOrKey),
-    productDemoLink: toNullable(formData.productDemoLink),
-    businessDescription: toNullable(formData.businessDescription),
-    businessSector: toNullable(formData.businessSector),
-    instrumentType: toNullable(formData.instrumentType),
-    businessSize: toNullable(formData.businessSize),
-    fundingTarget: toNullableNumber(formData.fundingTarget),
-    investmentRound: toNullable(formData.investmentRound),
     companyLogoPathOrKey: pathOrKeyOrNull(formData.companyLogoPathOrKey) ?? "",
+    cacRegistrationCertificateDocumentPathOrKey:
+      pathOrKeyOrNull(formData.cacRegistrationCertificateDocumentPathOrKey) ?? "",
+    fundraisingDeckDocumentPathOrKey:
+      pathOrKeyOrNull(formData.fundraisingDeckDocumentPathOrKey) ?? "",
+    productDemoDocumentPathOrKey: pathOrKeyOrNull(formData.productDemoDocumentPathOrKey),
+    productDemoLink: toNullable(formData.productDemoLink),
     linkedInUrl: toNullable(formData.linkedInUrl),
     xUrl: toNullable(formData.xUrl),
     instagramUrl: toNullable(formData.instagramUrl),
     facebookUrl: toNullable(formData.facebookUrl),
+
+    businessDescription: toNullable(formData.businessDescription),
+    businessSector: toNullable(formData.businessSector),
+    instrumentType: toApiInstrumentType(formData.instrumentType),
+    businessSize: toNullable(formData.businessSize),
+    fundingTarget: toNullableNumber(formData.fundingTarget),
+    investmentRound: toNullable(formData.investmentRound),
   });
 
   const hasCompleteBusinessDocumentsPayload = (): boolean => {
     const payload = mapBusinessDocumentsPayload();
     return Boolean(
-      payload.fundraisingDeckDocumentPathOrKey &&
-      payload.cacRegistrationCertificateDocumentPathOrKey &&
       payload.companyLogoPathOrKey &&
+      payload.cacRegistrationCertificateDocumentPathOrKey &&
+      payload.fundraisingDeckDocumentPathOrKey &&
       payload.businessDescription &&
       payload.businessSector &&
       payload.instrumentType &&

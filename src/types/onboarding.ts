@@ -157,23 +157,33 @@ export interface OnboardingFundRaiserProfileDto {
     representativeAddress?: string | null;
   } | null;
   businessDocuments?: {
+    founderAndTeamIntroductionDocumentPathOrKey?: string | null;
     fundraisingDeckDocumentPathOrKey?: string | null;
-    cacRegistrationCertificateDocumentPathOrKey?: string | null;
+    investmentMemoDocumentPathOrKey?: string | null;
+    termsOfOfferingDocumentPathOrKey?: string | null;
     productDemoDocumentPathOrKey?: string | null;
+    companyLogoPathOrKey?: string | null;
+    cacRegistrationCertificateDocumentPathOrKey?: string | null;
     productDemoLink?: string | null;
+    linkedInUrl?: string | null;
+    xUrl?: string | null;
+    instagramUrl?: string | null;
+    facebookUrl?: string | null;
     businessDescription?: string | null;
     businessSector?: string | null;
     instrumentType?: string | null;
     businessSize?: string | null;
     fundingTarget?: number | null;
     investmentRound?: string | null;
-    companyLogoPathOrKey?: string | null;
-    linkedInUrl?: string | null;
-    xUrl?: string | null;
-    instagramUrl?: string | null;
-    facebookUrl?: string | null;
+  } | null;
+  payment?: {
+    paymentMethod?: string | null;
+    paymentReference?: string | null;
+    paymentStatus?: string | null;
+    applicationFeePaid?: boolean | null;
   } | null;
 }
+
 
 export interface OnboardingResponse {
   currentStep: ApiOnboardingStep;
@@ -337,20 +347,29 @@ export interface SaveOnboardingRequest {
     boardResolutionDocumentPathOrKey: string | null;
   } | null;
   fundRaiserBusinessDocumentsPayload?: {
+    founderAndTeamIntroductionDocumentPathOrKey?: string | null;
     fundraisingDeckDocumentPathOrKey: string | null;
-    cacRegistrationCertificateDocumentPathOrKey: string | null;
+    investmentMemoDocumentPathOrKey?: string | null;
+    termsOfOfferingDocumentPathOrKey?: string | null;
     productDemoDocumentPathOrKey: string | null;
+    companyLogoPathOrKey: string | null;
+    cacRegistrationCertificateDocumentPathOrKey: string | null;
     productDemoLink: string | null;
+    linkedInUrl: string | null;
+    xUrl: string | null;
+    instagramUrl?: string | null;
+    facebookUrl?: string | null;
     businessDescription: string | null;
     businessSector: string | null;
     instrumentType: string | null;
     businessSize: string | null;
     fundingTarget: number | null;
     investmentRound: string | null;
-    companyLogoPathOrKey: string | null;
-    linkedInUrl: string | null;
-    xUrl: string | null;
-    instagramUrl: string | null;
-    facebookUrl: string | null;
+  } | null;
+  fundRaiserPaymentPayload?: {
+    paymentMethod: string;
+    paymentReference: string;
+    paymentStatus: string;
+    applicationFeePaid: boolean;
   } | null;
 }

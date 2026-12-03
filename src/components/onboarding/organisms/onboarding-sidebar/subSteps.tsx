@@ -1,18 +1,34 @@
+import { useState } from "react";
 import { useOnboardingStore } from "@/store/onboardingStore";
-import { CORPORATE_BASE_KYC, CORPORATE_CATEGORY_STEPS, INDIVIDUAL_KYC_SUB_STEPS, FUNDRAISER_ACCOUNT_REP_KYC_SUB_STEPS } from "@/constants/subSteps";
-import { CORPORATE_CATEGORIES } from "@/constants/investorCategories"
-import { COMPANY_SUB_STEPS, PERSONAL_SUB_STEPS, FUNDRAISER_COMPANY_SUB_STEPS } from "@/constants/subSteps"
+import {
+    CORPORATE_BASE_KYC,
+    CORPORATE_CATEGORY_STEPS,
+    INDIVIDUAL_KYC_SUB_STEPS,
+    FUNDRAISER_ACCOUNT_REP_KYC_SUB_STEPS,
+    FUNDRAISER_BUSINESS_PROFILE_SUB_STEPS,
+    COMPANY_SUB_STEPS,
+    PERSONAL_SUB_STEPS,
+    FUNDRAISER_COMPANY_SUB_STEPS,
+} from "@/constants/subSteps";
+import { CORPORATE_CATEGORIES } from "@/constants/investorCategories";
 import { useMemo } from "react";
 
-
-export const SubSteps = ({ stepKey, isActive }: { stepKey: string, isActive: boolean }) => {
+export function SubSteps({ stepKey, isActive }: { stepKey: string; isActive: boolean }) {
     const {
         personalSubStep, setPersonalSubStep,
         companySubStep, setCompanySubStep,
         fundraiserCompanySubStep, setFundraiserCompanySubStep,
         kycSubStep, setKycSubStep,
-        formData, investorUserType
+        formData, investorUserType,
     } = useOnboardingStore();
+
+    const storeRecord = useOnboardingStore() as unknown as {
+        businessProfileSubStep?: number;
+        setBusinessProfileSubStep?: (step: number) => void;
+    };
+    const [localBusinessProfileSubStep, setLocalBusinessProfileSubStep] = useState<number>(0);
+    const businessProfileSubStep = storeRecord.businessProfileSubStep ?? localBusinessProfileSubStep;
+    const setBusinessProfileSubStep = storeRecord.setBusinessProfileSubStep ?? setLocalBusinessProfileSubStep;
 
     const activeKycSteps = useMemo(() => {
         if (investorUserType === "fundraiser") {
@@ -59,11 +75,30 @@ export const SubSteps = ({ stepKey, isActive }: { stepKey: string, isActive: boo
                 {labels.map((label, idx) => (
                     <button
                         key={label}
+                        type="button"
                         onClick={() => setter(idx)}
                         className={`text-[15px] transition-colors ${currentActiveIdx >= idx ? "font-medium text-[#4A4A4A]" : "text-[#A8A8A8]"
                             }`}
                     >
                         {label}
+                    </button>
+                ))}
+            </div>
+        );
+    }
+
+    if (stepKey === "business-profile" && investorUserType === "fundraiser") {
+        return (
+            <div className="ml-[64px] mt-1 flex flex-col space-y-1 items-start">
+                {FUNDRAISER_BUSINESS_PROFILE_SUB_STEPS.map((sub, idx) => (
+                    <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => setBusinessProfileSubStep(idx)}
+                        className={`text-[15px] text-left transition-colors ${businessProfileSubStep >= idx ? "font-medium text-[#4A4A4A]" : "text-[#A8A8A8]"
+                            }`}
+                    >
+                        {sub.title}
                     </button>
                 ))}
             </div>
@@ -77,7 +112,10 @@ export const SubSteps = ({ stepKey, isActive }: { stepKey: string, isActive: boo
 
         return (
             <div className="ml-[64px] mt-1 flex flex-col space-y-1 items-start">
-                <button className="text-[15px] font-medium text-[#4A4A4A] transition-colors text-left">
+                <button
+                    type="button"
+                    className="text-[15px] font-medium text-[#4A4A4A] transition-colors text-left"
+                >
                     {label}
                 </button>
             </div>
@@ -90,6 +128,7 @@ export const SubSteps = ({ stepKey, isActive }: { stepKey: string, isActive: boo
                 {activeKycSteps.map((step, idx) => (
                     <button
                         key={step.id}
+                        type="button"
                         onClick={() => setKycSubStep(idx)}
                         className={`text-[15px] text-left transition-colors ${kycSubStep >= idx ? "font-medium text-[#4A4A4A]" : "text-[#A8A8A8]"
                             }`}

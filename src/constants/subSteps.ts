@@ -42,3 +42,11 @@ export const FUNDRAISER_ACCOUNT_REP_KYC_SUB_STEPS: readonly KYCSubStep[] = [
     { id: 'representative', sideBarTitle: 'Personal Details', },
     { id: 'docs', title: 'Account Representative KYC', sideBarTitle: 'Upload your document', description: 'Upload your document' },
 ] as const;
+
+export const FUNDRAISER_BUSINESS_PROFILE_SUB_STEPS = [
+    { id: 'profile', title: 'Business Profile' },
+    { id: 'pitch-deck', title: 'Pitch Deck' },
+] as const;
+
+export type FundraiserBusinessProfileSubStepId =
+    (typeof FUNDRAISER_BUSINESS_PROFILE_SUB_STEPS)[number]['id'];

@@ -34,7 +34,7 @@ export const ONBOARDING_CONFIG = {
     fundraiser: [
         { key: "company", label: "Company Information", icon: User, hasSubsteps: true },
         { key: "email", label: "Email Verification", icon: Mail },
-        { key: "company-documentation", label: "Upload Business Documents", icon: FileUser },
+        { key: "business-profile", label: "Business Profile & Pitch Deck", icon: FileUser, hasSubsteps: true },
         { key: "representative-kyc", label: "Account Representative KYC", icon: FileUser, hasSubsteps: true },
         { key: "review", label: "Application Review", icon: TableOfContents },
         { key: "application-submitted", label: "Application Submitted", icon: FileUser },

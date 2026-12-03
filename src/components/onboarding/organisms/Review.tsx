@@ -11,8 +11,9 @@ import onboardingService from '@/services/onboardingService'
 import { showApiErrorToast } from '@/lib/error-feedback'
 
 export function Review({ onBack, onNext }: { onBack: () => void, onNext: () => void }) {
-    const { investorUserType } = useOnboardingStore();
+    const { investorUserType, setSubmissionMeta } = useOnboardingStore();
     const [isSubmitting, setIsSubmitting] = useState(false);
+
     const ReviewComponents = {
         individual: <IndividualInvestorReview />,
         corporate: <CorporateInvestorReview />,
@@ -22,7 +23,13 @@ export function Review({ onBack, onNext }: { onBack: () => void, onNext: () => v
     const handleSubmit = async () => {
         setIsSubmitting(true);
         try {
-            await onboardingService.submitOnboarding();
+            const response = await onboardingService.submitOnboarding();
+
+            setSubmissionMeta({
+                applicationReference: response.applicationReference ?? null,
+                submittedAt: response.submittedAt ?? new Date().toISOString(),
+            });
+
             onNext();
         } catch (error) {
             showApiErrorToast(error, "Unable to submit onboarding.");

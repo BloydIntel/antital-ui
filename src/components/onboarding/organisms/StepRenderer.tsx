@@ -19,7 +19,7 @@ import { CorporateCategorization } from "@/components/onboarding/organisms/corpo
 import { InvestmentProfile } from "@/components/onboarding/organisms/corporate/InvestmentProfile"
 
 // Fundraiser Components
-import { UploadBusinessDocument } from "./fundraiser/UploadBusinessDocument"
+import { BusinessProfileStep } from "@/components/onboarding/organisms/fundraiser/business-profile-step/BusinessProfileStep"
 
 
 interface StepRendererProps {
@@ -64,8 +64,8 @@ export default function StepRenderer({ step, investorUserTypeFromUrl }: StepRend
         case "email":
             return <EmailStep onBack={navigateToBack} onNext={navigateToNext} />;
 
-        case "company-documentation":
-            return <UploadBusinessDocument onBack={navigateToBack} />;
+        case "business-profile":
+            return <BusinessProfileStep onBack={navigateToBack} onNext={navigateToNext} />;
 
         case "investor":
             return <InvestorStep onBack={navigateToBack} onNext={navigateToNext} />;
@@ -78,6 +78,7 @@ export default function StepRenderer({ step, investorUserTypeFromUrl }: StepRend
         case "kyc":
         case "representative-kyc":
             return <IdentityVerification onBack={navigateToBack} onNext={navigateToNext} />;
+
 
         case "review":
             return <Review onBack={navigateToBack} onNext={navigateToNext} />;

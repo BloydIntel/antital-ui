@@ -121,16 +121,18 @@ export default function OnboardingSidebar() {
     const stepsToShow = emailVerified ? steps : steps.slice(0, 2)
 
     const getStepAssets = () => {
-
         if (activeType === "fundraiser") {
             if (currentStep === "application-submitted" || currentStep === "review") {
                 return "/onboarding/onboading-payment-stage.png";
             }
         }
 
-        if (currentStep === "kyc") return "/onboarding/kyc-illustration.png";
-        if (currentStep === "activation") return "/onboarding/account-activation-illustration.png";
-
+        if (currentStep === "kyc" || currentStep === "representative-kyc") {
+            return "/onboarding/kyc-illustration.png";
+        }
+        if (currentStep === "activation") {
+            return "/onboarding/account-activation-illustration.png";
+        }
 
         return "/onboarding/Onboarding-page-illustration.png";
     };

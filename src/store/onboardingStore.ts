@@ -83,16 +83,16 @@ export interface OnboardingFormData {
     // Kyc Data
     kycData: KYCData;
 
-    // Fundraiser Business Documents
-    fundraisingDeck: File | null;
-    fundraisingDeckPathOrKey: string | null;
-    cacRegistrationCertificate: File | null;
-    cacRegistrationCertificatePathOrKey: string | null;
-    productDemo: File | null;
-    productDemoPathOrKey: string | null;
-    productDemoLink: string;
+    // Fundraiser Business Profile & Screening Documents (aligned with backend response)
     companyLogo: File | null;
     companyLogoPathOrKey: string | null;
+    cacCertificate: File | null;
+    cacRegistrationCertificateDocumentPathOrKey: string | null;
+    fundraisingDeck: File | null;
+    fundraisingDeckDocumentPathOrKey: string | null;
+    productDemo: File | null;
+    productDemoDocumentPathOrKey: string | null;
+    productDemoLink: string;
     linkedInUrl: string;
     xUrl: string;
     instagramUrl: string;
@@ -103,7 +103,11 @@ export interface OnboardingFormData {
     businessSize: string;
     fundingTarget: string;
     investmentRound: string;
+}
 
+export interface SubmissionMeta {
+    applicationReference?: string | null;
+    submittedAt?: string | null;
 }
 
 export interface OnboardingState {
@@ -113,18 +117,23 @@ export interface OnboardingState {
     personalSubStep: number
     companySubStep: number
     fundraiserCompanySubStep: number
+    businessProfileSubStep: number
     kycSubStep: number
     emailVerified: boolean
     lastAllowedStep: AllowedStepBeforeVerify
+    applicationReference: string | null
+    submittedAt: string | null
     formData: OnboardingFormData
 
     setCurrentStep: (step: StepKey) => void
     setPersonalSubStep: (subStep: number) => void
     setCompanySubStep: (subStep: number) => void
     setFundraiserCompanySubStep: (subStep: number) => void
+    setBusinessProfileSubStep: (subStep: number) => void
     setKycSubStep: (subStep: number) => void
     setEmailVerified: (verified: boolean) => void
     setLastAllowedStep: (step: AllowedStepBeforeVerify) => void
+    setSubmissionMeta: (meta: SubmissionMeta) => void
     updateFormData: (data: Partial<Omit<OnboardingFormData, 'kycData'>> & { kycData?: Partial<KYCData> }) => void
     resetOnboarding: () => void
 }
@@ -196,16 +205,16 @@ const initialFormData: OnboardingFormData = {
         qiiLicensePathOrKey: null,
     },
 
-    // Fundraiser Business Documents
-    fundraisingDeck: null,
-    fundraisingDeckPathOrKey: null,
-    cacRegistrationCertificate: null,
-    cacRegistrationCertificatePathOrKey: null,
-    productDemo: null,
-    productDemoPathOrKey: null,
-    productDemoLink: "",
+    // Fundraiser Business Profile & Screening Documents
     companyLogo: null,
     companyLogoPathOrKey: null,
+    cacCertificate: null,
+    cacRegistrationCertificateDocumentPathOrKey: null,
+    fundraisingDeck: null,
+    fundraisingDeckDocumentPathOrKey: null,
+    productDemo: null,
+    productDemoDocumentPathOrKey: null,
+    productDemoLink: "",
     linkedInUrl: "",
     xUrl: "",
     instagramUrl: "",
@@ -216,7 +225,6 @@ const initialFormData: OnboardingFormData = {
     businessSize: "",
     fundingTarget: "",
     investmentRound: "",
-
 };
 
 export const useOnboardingStore = create<OnboardingState>((set) => ({
@@ -226,22 +234,32 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
     personalSubStep: 0,
     companySubStep: 0,
     fundraiserCompanySubStep: 0,
+    businessProfileSubStep: 0,
     kycSubStep: 0,
     emailVerified: false,
     lastAllowedStep: "personal",
+    applicationReference: null,
+    submittedAt: null,
     formData: initialFormData,
 
     setCurrentStep: (step) => set({ currentStep: step }),
     setPersonalSubStep: (subStep) => set({ personalSubStep: subStep }),
     setCompanySubStep: (subStep) => set({ companySubStep: subStep }),
     setFundraiserCompanySubStep: (subStep) => set({ fundraiserCompanySubStep: subStep }),
+    setBusinessProfileSubStep: (subStep) => set({ businessProfileSubStep: subStep }),
     setKycSubStep: (subStep) => set({ kycSubStep: subStep }),
     setEmailVerified: (verified) => set({ emailVerified: verified }),
     setLastAllowedStep: (step) => set({ lastAllowedStep: step }),
+    setSubmissionMeta: ({ applicationReference, submittedAt }) =>
+        set((state) => ({
+            applicationReference:
+                applicationReference !== undefined ? applicationReference : state.applicationReference,
+            submittedAt:
+                submittedAt !== undefined ? submittedAt : state.submittedAt,
+        })),
 
     updateFormData: (data) =>
         set((state) => {
-            // Prepare the new KYC data by merging existing with the incoming partial data
             const updatedKycData = data.kycData
                 ? { ...state.formData.kycData, ...data.kycData }
                 : state.formData.kycData;
@@ -262,9 +280,12 @@ export const useOnboardingStore = create<OnboardingState>((set) => ({
             personalSubStep: 0,
             companySubStep: 0,
             fundraiserCompanySubStep: 0,
+            businessProfileSubStep: 0,
             kycSubStep: 0,
             emailVerified: false,
             lastAllowedStep: "personal",
+            applicationReference: null,
+            submittedAt: null,
             formData: initialFormData,
         }),
 }))
