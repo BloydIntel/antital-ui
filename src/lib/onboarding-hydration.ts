@@ -299,6 +299,10 @@ export function buildFormPatchFromOnboarding(
     if (docs.productDemoDocumentPathOrKey) {
       patch.productDemoDocumentPathOrKey = docs.productDemoDocumentPathOrKey;
     }
+    patch.productDemoDocumentFileName = docs.productDemoDocumentFileName ?? null;
+    patch.productDemoDocumentSizeBytes = docs.productDemoDocumentSizeBytes ?? null;
+    patch.productDemoDocumentUploadedAtUtc = docs.productDemoDocumentUploadedAtUtc ?? null;
+    patch.productDemoDocumentContentType = docs.productDemoDocumentContentType ?? null;
   }
 
   const questionnairePatch: Record<string, string | string[] | { selections: string[]; amount: string }> = {};
