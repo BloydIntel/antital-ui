@@ -76,7 +76,12 @@ export interface AdminApplicationDetail {
 const endpoint = "/api/admin/fundraiser-applications"
 
 function statusParam(status: IntakeStatus) {
-  return status === "All" ? undefined : status.replace(/ /g, "")
+  return ({
+    "Pending Screening": "PendingScreening",
+    "Information Requested": "InformationRequested",
+    "Pre-approved": "PreApproved",
+    Rejected: "Rejected",
+  } as Record<Exclude<IntakeStatus, "All">, string>)[status as Exclude<IntakeStatus, "All">]
 }
 
 export const adminFundraiserApplicationsService = {
@@ -131,7 +136,7 @@ export function formatDate(value: string) {
 }
 
 function mapDocument(document: AdminApplicationDocument, submittedAtUtc: string): FundraiserDocument {
-  const kind = document.contentType?.startsWith("video") ? "video" : document.contentType?.startsWith("image") ? document.key === "identityDocument" ? "identity" : "image" : "pdf"
+  const kind = document.key === "identityDocument" ? "identity" : document.contentType?.startsWith("video") ? "video" : document.contentType?.startsWith("image") ? "image" : "pdf"
   return { id: document.key, name: document.name, fileName: document.name, previewUrl: document.previewUrl, fileType: document.contentType?.split("/").pop()?.toUpperCase() ?? "FILE", size: "Available", uploadedAt: formatDate(submittedAtUtc), kind, reviewStatus: formatReviewStatus(document.reviewStatus), available: document.available, required: document.key !== "productDemo" }
 }
 

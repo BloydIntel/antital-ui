@@ -23,6 +23,18 @@ function isAllowedDocument(file: File): boolean {
   return DOCUMENT_EXTENSIONS.some((ext) => lower.endsWith(ext))
 }
 
+function isAllowedByAccept(file: File, accept: string): boolean {
+    const fileType = file.type.toLowerCase();
+    const fileName = file.name.toLowerCase();
+    return accept.split(',').some((entry) => {
+        const token = entry.trim().toLowerCase();
+        if (!token) return false;
+        if (token.startsWith('.')) return fileName.endsWith(token);
+        if (token.endsWith('/*')) return fileType.startsWith(token.slice(0, -1));
+        return token === fileType;
+    });
+}
+
 interface UploadSectionProps {
     label?: string;
     desc?: string;
@@ -68,8 +80,8 @@ export function UploadSection({
 
     const applyFile = (selectedFile: File | undefined) => {
         if (!selectedFile) return;
-        if (documentsOnly && !isAllowedDocument(selectedFile)) {
-            setTypeError("Please upload a PDF or PowerPoint file (.pdf, .ppt, .pptx)");
+        if ((documentsOnly && !isAllowedDocument(selectedFile)) || (!documentsOnly && accept && !isAllowedByAccept(selectedFile, accept))) {
+            setTypeError(documentsOnly ? "Please upload a PDF or PowerPoint file (.pdf, .ppt, .pptx)" : "Please select a file matching the accepted format.");
             onUpload?.(null);
             return;
         }

@@ -25,7 +25,7 @@ interface DocumentPreviewDialogProps {
     document: FundraiserDocument,
     note: string,
     replacementRequested?: boolean,
-  ) => void;
+  ) => Promise<void>;
 }
 function VideoCanvas({
   fileName,
@@ -154,6 +154,7 @@ export function DocumentPreviewDialog({
   const [note, setNote] = useState("");
   const [replacementRequested, setReplacementRequested] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (document) {
@@ -161,6 +162,7 @@ export function DocumentPreviewDialog({
       setNote("");
       setReplacementRequested(false);
       setSuccess(false);
+      setError(null);
     }
   }, [document]);
   const hasUnsavedReviewNote =
@@ -186,10 +188,15 @@ export function DocumentPreviewDialog({
   const metadata = isIdentityPreview
     ? "Funke Adeyemi · restricted KYC document · access logged"
     : `${companyName} · ${registrationNumber} · ${document.fileType} · ${document.size} · Uploaded ${document.uploadedAt}`;
-  const completeReview = () => {
+  const completeReview = async () => {
     if (!note.trim()) return;
-    onReviewed(document, note.trim(), replacementRequested);
-    setSuccess(true);
+    setError(null);
+    try {
+      await onReviewed(document, note.trim(), replacementRequested);
+      setSuccess(true);
+    } catch {
+      setError("Unable to save this review. Check the application and try again.");
+    }
   };
   const closeOrGoPrevious = () => {
     if (step === 1) dismiss();
@@ -311,6 +318,7 @@ export function DocumentPreviewDialog({
                     }
                     className="mt-3 min-h-[150px] resize-none bg-[#FBFBFB]"
                   />
+                  {error && <p className="mt-2 text-xs text-[#D11313]">{error}</p>}
                   {!note.trim() && (
                     <p className="mt-2 text-xs text-[#A36F14]">
                       Add a short note before continuing.

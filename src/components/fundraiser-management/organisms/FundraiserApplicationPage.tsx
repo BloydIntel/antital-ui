@@ -215,15 +215,19 @@ export function FundraiserApplicationPage({
         Unable to load this application.
       </main>
     );
+  const requiredDocuments = application.documents.filter((document) =>
+    document.id === "pitchDeck" || document.id === "cacRegistrationCertificate",
+  );
   const reviewableDocuments = application.documents.filter(
     (document) => document.available !== false,
   );
-  const reviewedCount = reviewableDocuments.filter(
+  const reviewedCount = requiredDocuments.filter(
     (document) => document.reviewStatus === "Reviewed",
   ).length;
   const allDocumentsReviewed =
-    reviewableDocuments.length > 0 &&
-    reviewedCount === reviewableDocuments.length;
+    requiredDocuments.length === 2 &&
+    requiredDocuments.every((document) => document.available !== false) &&
+    reviewedCount === requiredDocuments.length;
   const eligibilityLabel = allDocumentsReviewed
     ? "Eligible for pre-approval"
     : "Not yet eligible";
@@ -279,7 +283,7 @@ export function FundraiserApplicationPage({
           (document) => document.name === documentName,
         ) ?? application.documents[0];
       const result = await mutations.requestInformation.mutateAsync({
-        documentKey: selected.id,
+        documentKey: selected?.id ?? "pitchDeck",
         request:
           lines
             .find((line) => line.startsWith("Reason:"))
