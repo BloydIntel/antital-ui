@@ -1,3 +1,5 @@
+import type { FundraiserScreeningStatus } from "@/types/fundraiser-application";
+
 export type ApiOnboardingStep =
   | "InvestorCategory"
   | "InvestmentProfile"
@@ -192,6 +194,7 @@ export interface OnboardingFundRaiserProfileDto {
 export interface OnboardingResponse {
   currentStep: ApiOnboardingStep;
   status?: ApiOnboardingStatus;
+  fundraiserScreeningStatus?: FundraiserScreeningStatus | string | null;
   submittedAt?: string | null;
   applicationReference?: string | null;
   personalInfo?: OnboardingPersonalInfoDto | null;
