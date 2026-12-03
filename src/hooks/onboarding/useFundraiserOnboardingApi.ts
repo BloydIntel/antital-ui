@@ -100,7 +100,7 @@ export function useFundraiserOnboardingApi() {
   });
 
   const mapBusinessDocumentsPayload = (): NonNullable<
-    SaveOnboardingRequest["fundraiserBusinessDocumentsPayload"]
+    SaveOnboardingRequest["fundRaiserBusinessDocumentsPayload"]
   > => ({
     companyLogoPathOrKey: pathOrKeyOrNull(formData.companyLogoPathOrKey) ?? "",
     cacRegistrationCertificateDocumentPathOrKey:
@@ -108,9 +108,9 @@ export function useFundraiserOnboardingApi() {
     fundraisingDeckDocumentPathOrKey:
       pathOrKeyOrNull(formData.fundraisingDeckDocumentPathOrKey) ?? "",
     productDemoDocumentPathOrKey: pathOrKeyOrNull(formData.productDemoDocumentPathOrKey),
-    demoLink: toNullable(formData.productDemoLink),
-    linkedinUrl: toNullable(formData.linkedInUrl),
-    twitterUrl: toNullable(formData.xUrl),
+    productDemoLink: toNullable(formData.productDemoLink),
+    linkedInUrl: toNullable(formData.linkedInUrl),
+    xUrl: toNullable(formData.xUrl),
     instagramUrl: toNullable(formData.instagramUrl),
     facebookUrl: toNullable(formData.facebookUrl),
 

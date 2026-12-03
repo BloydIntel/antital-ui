@@ -164,9 +164,9 @@ export interface OnboardingFundRaiserProfileDto {
     productDemoDocumentPathOrKey?: string | null;
     companyLogoPathOrKey?: string | null;
     cacRegistrationCertificateDocumentPathOrKey?: string | null;
-    demoLink?: string | null;
-    linkedinUrl?: string | null;
-    twitterUrl?: string | null;
+    productDemoLink?: string | null;
+    linkedInUrl?: string | null;
+    xUrl?: string | null;
     instagramUrl?: string | null;
     facebookUrl?: string | null;
     businessDescription?: string | null;
@@ -346,7 +346,7 @@ export interface SaveOnboardingRequest {
     recentStatusReportDocumentPathOrKey: string | null;
     boardResolutionDocumentPathOrKey: string | null;
   } | null;
-  fundraiserBusinessDocumentsPayload?: {
+  fundRaiserBusinessDocumentsPayload?: {
     founderAndTeamIntroductionDocumentPathOrKey?: string | null;
     fundraisingDeckDocumentPathOrKey: string | null;
     investmentMemoDocumentPathOrKey?: string | null;
@@ -354,9 +354,9 @@ export interface SaveOnboardingRequest {
     productDemoDocumentPathOrKey: string | null;
     companyLogoPathOrKey: string | null;
     cacRegistrationCertificateDocumentPathOrKey: string | null;
-    demoLink?: string | null;
-    linkedinUrl?: string | null;
-    twitterUrl?: string | null;
+    productDemoLink: string | null;
+    linkedInUrl: string | null;
+    xUrl: string | null;
     instagramUrl?: string | null;
     facebookUrl?: string | null;
     businessDescription: string | null;

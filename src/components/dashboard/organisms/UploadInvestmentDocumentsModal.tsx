@@ -18,11 +18,15 @@ export function UploadInvestmentDocumentsModal({
 }: UploadInvestmentDocumentsModalProps) {
 
     const [localFormData, setLocalFormData] = useState<AddNewInvestmentFormPayload>({
-        founderAndTeamIntroduction: null,
         fundraisingDeck: null,
-        investmentMemo: null,
-        termsOfOffering: null,
+        cacRegistrationCertificate: null,
         productDemo: null,
+        productDemoLink: '',
+        companyLogo: null,
+        linkedInUrl: '',
+        xUrl: '',
+        instagramUrl: '',
+        facebookUrl: '',
         businessDescription: '',
         businessSector: '',
         instrumentType: '',

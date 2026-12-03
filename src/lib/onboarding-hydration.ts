@@ -280,9 +280,9 @@ export function buildFormPatchFromOnboarding(
     patch.fundingTarget =
       docs.fundingTarget != null ? String(docs.fundingTarget) : "";
     patch.investmentRound = docs.investmentRound ?? "";
-    patch.productDemoLink = docs.demoLink ?? "";
-    patch.linkedInUrl = docs.linkedinUrl ?? "";
-    patch.xUrl = docs.twitterUrl ?? "";
+    patch.productDemoLink = docs.productDemoLink ?? "";
+    patch.linkedInUrl = docs.linkedInUrl ?? "";
+    patch.xUrl = docs.xUrl ?? "";
     patch.instagramUrl = docs.instagramUrl ?? "";
     patch.facebookUrl = docs.facebookUrl ?? "";
 
