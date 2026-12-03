@@ -14,11 +14,11 @@ export type DocumentReviewStatus = "Pending Review" | "Reviewed" | "Replacement 
 export interface FundraiserDocument {
   id: string
   name: string
-  fileName: string
+  fileName?: string
   previewUrl?: string
   fileType: string
-  size: string
-  uploadedAt: string
+  size?: string
+  uploadedAt?: string
   kind: DocumentKind
   reviewStatus: DocumentReviewStatus
   available?: boolean
@@ -26,7 +26,7 @@ export interface FundraiserDocument {
 }
 
 export interface CompanyDetails {
-  logoInitials: string
+  logoUrl?: string
   legalName: string
   brandName: string
   registrationNumber: string
@@ -53,7 +53,7 @@ export interface RepresentativeDetails {
   identificationNumber: string
   identityDocument: FundraiserDocument
   proofOfAddress: FundraiserDocument
-  kycStatus: string
+  kycStatus?: string
 }
 
 export interface ReviewNote {
@@ -75,7 +75,6 @@ export interface AuditEvent {
 export interface FundraiserApplication {
   id: string
   companyName: string
-  initials: string
   registrationNumber: string
   businessSector: string
   businessSize: string
@@ -84,8 +83,6 @@ export interface FundraiserApplication {
   investmentRound: string
   submissionDate: string
   status: ApplicationStatus
-  reviewStage: string
-  assignee: string
   businessDescription: string
   company: CompanyDetails
   representative: RepresentativeDetails
