@@ -16,31 +16,29 @@ import { hasOnboardingDocument } from '@/lib/onboarding-file-upload';
 import { AddNewInvestmentFormPayload } from '@/types/investment';
 
 type BusinessDocFileField =
-    | 'founderAndTeamIntroduction'
     | 'fundraisingDeck'
-    | 'investmentMemo'
-    | 'termsOfOffering'
-    | 'productDemo';
+    | 'cacRegistrationCertificate'
+    | 'productDemo'
+    | 'companyLogo';
 
 const BUSINESS_PATH_FIELDS: Record<
     BusinessDocFileField,
-    | 'founderAndTeamIntroductionPathOrKey'
     | 'fundraisingDeckPathOrKey'
-    | 'investmentMemoPathOrKey'
-    | 'termsOfOfferingPathOrKey'
+    | 'cacRegistrationCertificatePathOrKey'
     | 'productDemoPathOrKey'
+    | 'companyLogoPathOrKey'
 > = {
-    founderAndTeamIntroduction: 'founderAndTeamIntroductionPathOrKey',
     fundraisingDeck: 'fundraisingDeckPathOrKey',
-    investmentMemo: 'investmentMemoPathOrKey',
-    termsOfOffering: 'termsOfOfferingPathOrKey',
+    cacRegistrationCertificate: 'cacRegistrationCertificatePathOrKey',
     productDemo: 'productDemoPathOrKey',
+    companyLogo: 'companyLogoPathOrKey',
 };
 
 interface OfferingField {
     id: keyof AddNewInvestmentFormPayload;
     label: string;
-    type: 'textarea' | 'select' | 'number' | 'text';
+    type: 'textarea' | 'select' | 'number' | 'text' | 'url';
+    required?: boolean;
     placeholder?: string;
     options?: readonly SelectOption[];
     info?: string;
@@ -53,11 +51,10 @@ const businessDocuments: readonly {
     title: string;
     required: boolean;
 }[] = [
-        { id: 'founderAndTeamIntroduction', field: 'founderAndTeamIntroduction', title: 'Founder and Team Introduction', required: true },
-        { id: 'fundraisingDeck', field: 'fundraisingDeck', title: 'Fundraising deck (high-level pitch)', required: true },
-        { id: 'investmentMemo', field: 'investmentMemo', title: 'Investment memo/prospectus (thorough analysis)', required: true },
-        { id: 'termsOfOffering', field: 'termsOfOffering', title: 'Terms of offering', required: true },
+        { id: 'fundraisingDeck', field: 'fundraisingDeck', title: 'Pitch Deck', required: true },
+        { id: 'cacRegistrationCertificate', field: 'cacRegistrationCertificate', title: 'CAC Registration Certificate', required: true },
         { id: 'productDemo', field: 'productDemo', title: 'Product Demo (optional)', required: false },
+        { id: 'companyLogo', field: 'companyLogo', title: 'Company Logo', required: true },
     ];
 
 const OFFERING_FIELDS: readonly OfferingField[] = [
@@ -85,9 +82,9 @@ const OFFERING_FIELDS: readonly OfferingField[] = [
         label: 'Type of instrument',
         type: 'select',
         options: [
-            { label: 'Equity Investment Contracts', value: 'equity' },
-            { label: 'Debt Investment Contracts', value: 'debt' },
-            { label: 'simple Investment Contracts (SIC)', value: 'sic' }
+            { label: 'Equity', value: 'Equity' },
+            { label: 'Debt', value: 'Debt' },
+            { label: 'Convertible', value: 'Convertible' }
         ]
     },
     {
@@ -119,6 +116,46 @@ const OFFERING_FIELDS: readonly OfferingField[] = [
             { label: 'Series C', value: 'Series C' },
             { label: 'Initial Public Offering (IPO)', value: 'Initial Public Offering (IPO)' },
         ]
+    },
+    {
+        id: 'productDemoLink',
+        label: 'Product Demo Link (optional)',
+        type: 'url',
+        required: false,
+        placeholder: 'https://example.com/demo',
+        autoComplete: 'url',
+    },
+    {
+        id: 'linkedInUrl',
+        label: 'LinkedIn URL (optional)',
+        type: 'url',
+        required: false,
+        placeholder: 'https://linkedin.com/company/your-company',
+        autoComplete: 'url',
+    },
+    {
+        id: 'xUrl',
+        label: 'X URL (optional)',
+        type: 'url',
+        required: false,
+        placeholder: 'https://x.com/your-company',
+        autoComplete: 'url',
+    },
+    {
+        id: 'instagramUrl',
+        label: 'Instagram URL (optional)',
+        type: 'url',
+        required: false,
+        placeholder: 'https://instagram.com/your-company',
+        autoComplete: 'url',
+    },
+    {
+        id: 'facebookUrl',
+        label: 'Facebook URL (optional)',
+        type: 'url',
+        required: false,
+        placeholder: 'https://facebook.com/your-company',
+        autoComplete: 'url',
     },
 ];
 
@@ -194,11 +231,10 @@ export function UploadBusinessDocument({
     const [isFundingTargetBlurred, setIsFundingTargetBlurred] = useState(false);
 
     const [openSections, setOpenSections] = useState<Record<string, boolean>>({
-        founderAndTeamIntroduction: true,
         fundraisingDeck: true,
-        investmentMemo: true,
-        termsOfOffering: true,
+        cacRegistrationCertificate: true,
         productDemo: true,
+        companyLogo: true,
     });
 
     const toggleSection = (id: string) => {
@@ -230,10 +266,12 @@ export function UploadBusinessDocument({
                 return !!activeFormData[doc.field];
             });
 
-        const areFieldsFilled = OFFERING_FIELDS.every(field => {
+        const areFieldsFilled = OFFERING_FIELDS
+            .filter(field => field.required !== false)
+            .every(field => {
             const val = activeFormData[field.id];
             return val !== undefined && val !== null && val !== "";
-        });
+            });
 
         const fundingError = getFundingError(activeFormData.fundingTarget, activeFormData.businessSize);
 
@@ -299,6 +337,17 @@ export function UploadBusinessDocument({
                     const uploadedUrl = usesStoreUploads
                         ? ((activeFormData as Record<string, unknown>)[pathKey] as string | null | undefined)
                         : null;
+                    const isDocument = section.id === 'fundraisingDeck' || section.id === 'cacRegistrationCertificate';
+                    const accept = section.id === 'productDemo'
+                        ? 'video/mp4,video/quicktime,.mp4,.mov'
+                        : section.id === 'companyLogo'
+                            ? 'image/jpeg,image/png,.jpg,.jpeg,.png'
+                            : undefined;
+                    const helperText = section.id === 'productDemo'
+                        ? 'Upload an MP4 or MOV video (optional), or provide a demo link below'
+                        : section.id === 'companyLogo'
+                            ? 'Upload a clear JPG or PNG company logo'
+                            : undefined;
 
                     return (
                         <CollapsibleUpload
@@ -323,7 +372,9 @@ export function UploadBusinessDocument({
                                     ? hasOnboardingDocument(fieldValue, uploadedUrl)
                                     : fieldValue)
                             }
-                            documentsOnly
+                            documentsOnly={isDocument}
+                            accept={accept}
+                            helperText={helperText}
                         />
                     );
                 })}
@@ -332,10 +383,10 @@ export function UploadBusinessDocument({
             <div>
                 <div className="pb-6 pt-[56px]">
                     <h2 className="text-[20px] text-[#1B1B1B]" style={TYPOGRAPHY.body}>
-                        Offering Documents and Disclosure
+                        Business Profile and Social Links
                     </h2>
                     <p className="text-[16px] text-[#2C2C2C] mt-2" style={TYPOGRAPHY.body}>
-                        Official disclosures to ensure transparency and investor clarity.
+                        Tell us about your business and where applicants can learn more.
                     </p>
                 </div>
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { PaymentApplicationFee } from '@/components/onboarding/organisms/fundraiser/payment-application-fee/PaymentApplicationFee'
+import { InvestmentPayment } from '@/components/marketplace/organisms/investment-payment/InvestmentPayment'
 import { useInvestmentCheckoutOffering } from '@/hooks/use-investment-checkout-offering'
 import { parseCheckoutSearchParams } from '@/lib/investment-checkout'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -79,12 +79,11 @@ export function MarketPlacePayment() {
             </div>
 
             <div className='lg:pt-14'>
-                <PaymentApplicationFee
+                <InvestmentPayment
                     companyName={companyName}
                     unitPrice={unitPrice}
                     minInvestment={minInvestment}
                     offeringId={checkoutContext.offeringId}
-                    offeringSlug={checkoutContext.slug}
                 />
             </div>
         </div>

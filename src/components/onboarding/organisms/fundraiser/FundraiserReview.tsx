@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation"
 import { useOnboardingStore } from "@/store/onboardingStore"
 import { ReviewCard } from "@/components/onboarding/molecules/ReviewCard"
 import { InvestorUserType } from "@/constants/steps"
+import { hasOnboardingDocument } from "@/lib/onboarding-file-upload"
 
 export function FundraiserReview() {
     const router = useRouter();
@@ -19,6 +20,8 @@ export function FundraiserReview() {
     } = useOnboardingStore();
 
     const activeType = (params?.investorUserType as InvestorUserType) || investorUserType || "fundraiser";
+    const documentStatus = (file: File | null, pathOrKey: string | null) =>
+        hasOnboardingDocument(file, pathOrKey) ? "Completed" : "Not uploaded";
 
 
     const handleEdit = (section: "representative-kyc" | "company-documentation" | "details" | "address") => {
@@ -83,7 +86,7 @@ export function FundraiserReview() {
             />
 
             <ReviewCard
-                title="Offering Documents and Disclosure"
+                title="Business Profile and Documents"
                 sectionId="company-documentation"
                 isStatusType
                 onEditClick={() => handleEdit("company-documentation")}
@@ -91,7 +94,13 @@ export function FundraiserReview() {
                     { label: "Business Description", value: formData.businessDescription },
                     { label: "Business Sector", value: formData.businessSector },
                     { label: "Business Size", value: formData.businessSize },
-                    { label: "Investment Rounds", value: formData.investmentRound },
+                    { label: "Instrument Type", value: formData.instrumentType },
+                    { label: "Investment Round", value: formData.investmentRound },
+                    { label: "Funding Target", value: formData.fundingTarget },
+                    { label: "Pitch Deck", value: documentStatus(formData.fundraisingDeck, formData.fundraisingDeckPathOrKey) },
+                    { label: "CAC Registration Certificate", value: documentStatus(formData.cacRegistrationCertificate, formData.cacRegistrationCertificatePathOrKey) },
+                    { label: "Product Demo", value: formData.productDemoLink || documentStatus(formData.productDemo, formData.productDemoPathOrKey) },
+                    { label: "Company Logo", value: documentStatus(formData.companyLogo, formData.companyLogoPathOrKey) },
                 ]}
             />
 
@@ -102,7 +111,6 @@ export function FundraiserReview() {
                 onEditClick={() => handleEdit("representative-kyc")}
                 items={[
                     { label: "Uploaded document", value: "Completed" },
-                    { label: "Payment of Application Fee", value: formData.applicationFeePaid ? "Completed" : "Payment Pending" },
                 ]}
             />
 

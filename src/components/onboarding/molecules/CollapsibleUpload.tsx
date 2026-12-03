@@ -12,6 +12,8 @@ interface CollapsibleProps {
     uploadedUrl?: string | null;
     uploading?: boolean;
     documentsOnly?: boolean;
+    accept?: string;
+    helperText?: string;
 }
 
 export const CollapsibleUpload = ({
@@ -24,6 +26,8 @@ export const CollapsibleUpload = ({
     uploadedUrl,
     uploading = false,
     documentsOnly = false,
+    accept,
+    helperText,
 }: CollapsibleProps) => (
     <div className="space-y-1 pt-4 border-b border-gray-50">
         <div
@@ -49,6 +53,8 @@ export const CollapsibleUpload = ({
                 onUpload={onUpload}
                 isError={isError}
                 documentsOnly={documentsOnly}
+                accept={accept}
+                helperText={helperText}
             />
         </div>
     </div>

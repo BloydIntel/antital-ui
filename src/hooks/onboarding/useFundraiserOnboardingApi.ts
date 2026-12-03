@@ -80,32 +80,33 @@ export function useFundraiserOnboardingApi() {
   });
 
   const mapBusinessDocumentsPayload = (): NonNullable<
-    SaveOnboardingRequest["fundraiserBusinessDocumentsPayload"]
+    SaveOnboardingRequest["fundRaiserBusinessDocumentsPayload"]
   > => ({
-    founderAndTeamIntroductionDocumentPathOrKey:
-      pathOrKeyOrNull(formData.founderAndTeamIntroductionPathOrKey) ?? "",
     fundraisingDeckDocumentPathOrKey:
       pathOrKeyOrNull(formData.fundraisingDeckPathOrKey) ?? "",
-    investmentMemoDocumentPathOrKey:
-      pathOrKeyOrNull(formData.investmentMemoPathOrKey) ?? "",
-    termsOfOfferingDocumentPathOrKey:
-      pathOrKeyOrNull(formData.termsOfOfferingPathOrKey) ?? "",
+    cacRegistrationCertificateDocumentPathOrKey:
+      pathOrKeyOrNull(formData.cacRegistrationCertificatePathOrKey) ?? "",
     productDemoDocumentPathOrKey: pathOrKeyOrNull(formData.productDemoPathOrKey),
+    productDemoLink: toNullable(formData.productDemoLink),
     businessDescription: toNullable(formData.businessDescription),
     businessSector: toNullable(formData.businessSector),
     instrumentType: toNullable(formData.instrumentType),
     businessSize: toNullable(formData.businessSize),
     fundingTarget: toNullableNumber(formData.fundingTarget),
     investmentRound: toNullable(formData.investmentRound),
+    companyLogoPathOrKey: pathOrKeyOrNull(formData.companyLogoPathOrKey) ?? "",
+    linkedInUrl: toNullable(formData.linkedInUrl),
+    xUrl: toNullable(formData.xUrl),
+    instagramUrl: toNullable(formData.instagramUrl),
+    facebookUrl: toNullable(formData.facebookUrl),
   });
 
   const hasCompleteBusinessDocumentsPayload = (): boolean => {
     const payload = mapBusinessDocumentsPayload();
     return Boolean(
-      payload.founderAndTeamIntroductionDocumentPathOrKey &&
       payload.fundraisingDeckDocumentPathOrKey &&
-      payload.investmentMemoDocumentPathOrKey &&
-      payload.termsOfOfferingDocumentPathOrKey &&
+      payload.cacRegistrationCertificateDocumentPathOrKey &&
+      payload.companyLogoPathOrKey &&
       payload.businessDescription &&
       payload.businessSector &&
       payload.instrumentType &&

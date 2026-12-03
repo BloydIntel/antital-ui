@@ -1,7 +1,7 @@
 import { CheckCircle2, X } from "lucide-react"
 import type { ReactNode } from "react"
 
-import { Button } from "@/components/ui/button"
+import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton"
 
 interface SuccessDialogContentProps {
   title: string
@@ -28,9 +28,7 @@ export function SuccessDialogContent({ title, titleId, description, closeLabel, 
       </div>
       <h2 id={titleId} className="text-xl font-semibold text-[#11110F]">{title}</h2>
       <p className="mt-2 max-w-md text-sm text-[#858585]">{description}</p>
-      <Button type="button" className="mt-8 w-full max-w-[360px] bg-[#064338] hover:bg-[#05352D]" onClick={onClose}>
-        {actionLabel}
-      </Button>
+      <OnboardingButton label={actionLabel} onClick={onClose} className="mt-8 !mb-0 !w-full max-w-[360px]" />
     </div>
   )
 }

@@ -1,6 +1,5 @@
 import { create } from 'zustand'
 import { StepKey, InvestorUserType } from '@/constants/steps'
-import { PaymentMethod } from '@/types/payment';
 
 export type AllowedStepBeforeVerify = "personal" | "email" | "company";
 
@@ -85,16 +84,19 @@ export interface OnboardingFormData {
     kycData: KYCData;
 
     // Fundraiser Business Documents
-    founderAndTeamIntroduction: File | null;
-    founderAndTeamIntroductionPathOrKey: string | null;
     fundraisingDeck: File | null;
     fundraisingDeckPathOrKey: string | null;
-    investmentMemo: File | null;
-    investmentMemoPathOrKey: string | null;
-    termsOfOffering: File | null;
-    termsOfOfferingPathOrKey: string | null;
+    cacRegistrationCertificate: File | null;
+    cacRegistrationCertificatePathOrKey: string | null;
     productDemo: File | null;
     productDemoPathOrKey: string | null;
+    productDemoLink: string;
+    companyLogo: File | null;
+    companyLogoPathOrKey: string | null;
+    linkedInUrl: string;
+    xUrl: string;
+    instagramUrl: string;
+    facebookUrl: string;
     businessDescription: string;
     businessSector: string;
     instrumentType: string;
@@ -102,10 +104,6 @@ export interface OnboardingFormData {
     fundingTarget: string;
     investmentRound: string;
 
-    paymentMethod: PaymentMethod | null;
-    paymentReference: string | null;
-    paymentStatus: 'pending' | 'success' | 'failed';
-    applicationFeePaid: boolean;
 }
 
 export interface OnboardingState {
@@ -199,16 +197,19 @@ const initialFormData: OnboardingFormData = {
     },
 
     // Fundraiser Business Documents
-    founderAndTeamIntroduction: null,
-    founderAndTeamIntroductionPathOrKey: null,
     fundraisingDeck: null,
     fundraisingDeckPathOrKey: null,
-    investmentMemo: null,
-    investmentMemoPathOrKey: null,
-    termsOfOffering: null,
-    termsOfOfferingPathOrKey: null,
+    cacRegistrationCertificate: null,
+    cacRegistrationCertificatePathOrKey: null,
     productDemo: null,
     productDemoPathOrKey: null,
+    productDemoLink: "",
+    companyLogo: null,
+    companyLogoPathOrKey: null,
+    linkedInUrl: "",
+    xUrl: "",
+    instagramUrl: "",
+    facebookUrl: "",
     businessDescription: "",
     businessSector: "",
     instrumentType: "",
@@ -216,10 +217,6 @@ const initialFormData: OnboardingFormData = {
     fundingTarget: "",
     investmentRound: "",
 
-    paymentMethod: null,
-    paymentReference: null,
-    paymentStatus: 'pending',
-    applicationFeePaid: false,
 };
 
 export const useOnboardingStore = create<OnboardingState>((set) => ({

@@ -27,18 +27,16 @@ type KycPathField =
   | "boardResolutionPathOrKey";
 
 type BusinessFileField =
-  | "founderAndTeamIntroduction"
   | "fundraisingDeck"
-  | "investmentMemo"
-  | "termsOfOffering"
-  | "productDemo";
+  | "cacRegistrationCertificate"
+  | "productDemo"
+  | "companyLogo";
 
 type BusinessPathField =
-  | "founderAndTeamIntroductionPathOrKey"
   | "fundraisingDeckPathOrKey"
-  | "investmentMemoPathOrKey"
-  | "termsOfOfferingPathOrKey"
-  | "productDemoPathOrKey";
+  | "cacRegistrationCertificatePathOrKey"
+  | "productDemoPathOrKey"
+  | "companyLogoPathOrKey";
 
 const KYC_DOC_KIND: Record<KycFileField, string> = {
   idFile: "government-id",
@@ -52,11 +50,10 @@ const KYC_DOC_KIND: Record<KycFileField, string> = {
 };
 
 const BUSINESS_DOC_KIND: Record<BusinessFileField, string> = {
-  founderAndTeamIntroduction: "founder-team-intro",
   fundraisingDeck: "fundraising-deck",
-  investmentMemo: "investment-memo",
-  termsOfOffering: "terms-of-offering",
+  cacRegistrationCertificate: "cac-registration-certificate",
   productDemo: "product-demo",
+  companyLogo: "company-logo",
 };
 
 function resolveUserType(userType: InvestorUserType | null): InvestorUserType {

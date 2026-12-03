@@ -1,0 +1,26 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { adminFundraiserApplicationsService as service, type IntakeStatus } from "@/services/adminFundraiserApplicationsService"
+
+export function useAdminFundraiserApplications(params: { status: IntakeStatus; search: string; page: number; pageSize: number }) {
+  return useQuery({ queryKey: ["admin-fundraiser-applications", params], queryFn: () => service.list(params) })
+}
+
+export function useAdminFundraiserApplication(id: string) {
+  return useQuery({ queryKey: ["admin-fundraiser-application", id], queryFn: () => service.get(id), enabled: Boolean(id) })
+}
+
+export function useAdminFundraiserApplicationMutation(id: string) {
+  const queryClient = useQueryClient()
+  const refresh = (data: Awaited<ReturnType<typeof service.get>>) => {
+    queryClient.setQueryData(["admin-fundraiser-application", id], data)
+    void queryClient.invalidateQueries({ queryKey: ["admin-fundraiser-applications"] })
+    return data
+  }
+  return {
+    reviewDocument: useMutation({ mutationFn: ({ documentKey, internalNotes }: { documentKey: string; internalNotes: string }) => service.reviewDocument(id, documentKey, internalNotes), onSuccess: refresh }),
+    requestReplacement: useMutation({ mutationFn: ({ documentKey, internalNotes }: { documentKey: string; internalNotes: string }) => service.requestReplacement(id, documentKey, internalNotes), onSuccess: refresh }),
+    addNote: useMutation({ mutationFn: (content: string) => service.addNote(id, content), onSuccess: refresh }),
+    requestInformation: useMutation({ mutationFn: (payload: { documentKey: string; request: string; instructions: string; internalNotes: string }) => service.requestInformation(id, payload), onSuccess: refresh }),
+    decide: useMutation({ mutationFn: ({ decision, internalNotes }: { decision: "PreApproved" | "Rejected"; internalNotes: string }) => service.decide(id, decision, internalNotes), onSuccess: refresh }),
+  }
+}

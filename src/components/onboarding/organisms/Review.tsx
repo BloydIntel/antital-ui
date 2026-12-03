@@ -9,13 +9,10 @@ import { CorporateInvestorReview } from '@/components/onboarding/organisms/corpo
 import { FundraiserReview } from '@/components/onboarding/organisms/fundraiser/FundraiserReview'
 import onboardingService from '@/services/onboardingService'
 import { showApiErrorToast } from '@/lib/error-feedback'
-import { toast } from 'sonner'
 
 export function Review({ onBack, onNext }: { onBack: () => void, onNext: () => void }) {
-    const { investorUserType, formData } = useOnboardingStore();
+    const { investorUserType } = useOnboardingStore();
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const isFundraiserPaymentIncomplete = investorUserType === "fundraiser" && !formData.applicationFeePaid;
-
     const ReviewComponents = {
         individual: <IndividualInvestorReview />,
         corporate: <CorporateInvestorReview />,
@@ -23,26 +20,8 @@ export function Review({ onBack, onNext }: { onBack: () => void, onNext: () => v
     };
 
     const handleSubmit = async () => {
-        if (investorUserType === "fundraiser" && !formData.applicationFeePaid) {
-            toast.error("Complete application fee payment before submitting.");
-            return;
-        }
-
         setIsSubmitting(true);
         try {
-            if (
-                investorUserType === "fundraiser" &&
-                formData.applicationFeePaid &&
-                formData.paymentReference
-            ) {
-                await onboardingService.saveFundraiserPayment({
-                    paymentMethod: formData.paymentMethod ?? "card",
-                    paymentReference: formData.paymentReference,
-                    paymentStatus:
-                        formData.paymentStatus === "failed" ? "Failed" : "Paid",
-                    applicationFeePaid: true,
-                });
-            }
             await onboardingService.submitOnboarding();
             onNext();
         } catch (error) {
@@ -98,7 +77,7 @@ export function Review({ onBack, onNext }: { onBack: () => void, onNext: () => v
                     onClick={handleSubmit}
                     className="w-[230px]"
                     loading={isSubmitting}
-                    disabled={isSubmitting || isFundraiserPaymentIncomplete}
+                    disabled={isSubmitting}
                 />
             </div>
         </div>

@@ -20,7 +20,6 @@ import { InvestmentProfile } from "@/components/onboarding/organisms/corporate/I
 
 // Fundraiser Components
 import { UploadBusinessDocument } from "./fundraiser/UploadBusinessDocument"
-import { PaymentApplicationFee } from "./fundraiser/payment-application-fee/PaymentApplicationFee"
 
 
 interface StepRendererProps {
@@ -79,9 +78,6 @@ export default function StepRenderer({ step, investorUserTypeFromUrl }: StepRend
         case "kyc":
         case "representative-kyc":
             return <IdentityVerification onBack={navigateToBack} onNext={navigateToNext} />;
-
-        case "application-fee":
-            return <PaymentApplicationFee onBack={navigateToBack} />
 
         case "review":
             return <Review onBack={navigateToBack} onNext={navigateToNext} />;

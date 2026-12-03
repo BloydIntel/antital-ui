@@ -1,5 +1,4 @@
 import type { StepKey, InvestorUserType } from "@/constants/steps";
-import type { PaymentMethod } from "@/types/payment";
 import type {
   KYCData,
   OnboardingFormData,
@@ -64,25 +63,14 @@ const API_STEP_TO_UI_STEP_FUNDRAISER: Record<string, StepKey> = {
   InvestorCategory: "company-documentation",
   InvestmentProfile: "representative-kyc",
   Kyc: "representative-kyc",
-  Review: "application-fee",
+  Review: "review",
   Submitted: "application-submitted",
   "0": "company-documentation",
   "1": "representative-kyc",
   "2": "representative-kyc",
-  "3": "application-fee",
+  "3": "review",
   "4": "application-submitted",
 };
-
-const FUNDRAISER_PAYMENT_STATE_KEY = "fundraiser_application_fee_state";
-
-function normalizePaymentMethod(value: string | null | undefined): PaymentMethod | null {
-  if (!value) return null;
-  const normalized = value.toLowerCase();
-  if (normalized === "card" || normalized === "transfer" || normalized === "opay") {
-    return normalized;
-  }
-  return null;
-}
 
 /** @deprecated use the overload that accepts investorType for correctness */
 const API_STEP_TO_UI_STEP = API_STEP_TO_UI_STEP_INDIVIDUAL;
@@ -236,42 +224,6 @@ export function buildFormPatchFromOnboarding(
     patch.investmentRound = response.fundRaiserProfile.businessDocuments.investmentRound ?? "";
   }
 
-  if (response.fundRaiserProfile?.payment) {
-    patch.paymentMethod = normalizePaymentMethod(response.fundRaiserProfile.payment.paymentMethod);
-    patch.paymentReference = response.fundRaiserProfile.payment.paymentReference ?? null;
-    patch.paymentStatus =
-      response.fundRaiserProfile.payment.paymentStatus === "success"
-        || response.fundRaiserProfile.payment.paymentStatus === "failed"
-        ? response.fundRaiserProfile.payment.paymentStatus
-        : "pending";
-    patch.applicationFeePaid = response.fundRaiserProfile.payment.applicationFeePaid === true;
-  }
-
-  // Temporary fallback while backend payment persistence is being finalized:
-  // keep fundraiser payment completion from session state so review/submit can continue.
-  if (typeof window !== "undefined") {
-    try {
-      const raw = window.sessionStorage.getItem(FUNDRAISER_PAYMENT_STATE_KEY);
-      if (raw) {
-        const persisted = JSON.parse(raw) as {
-          paymentMethod?: string | null;
-          applicationFeePaid?: boolean;
-        };
-
-        if (!patch.paymentMethod && persisted.paymentMethod) {
-          patch.paymentMethod = normalizePaymentMethod(persisted.paymentMethod);
-        }
-
-        if (persisted.applicationFeePaid === true) {
-          patch.applicationFeePaid = true;
-          patch.paymentStatus = "success";
-        }
-      }
-    } catch {
-      // Ignore malformed session cache.
-    }
-  }
-
   const questionnairePatch: Record<string, string | string[] | { selections: string[]; amount: string }> = {};
   if (response.corporateProfile?.qiiProfile) {
     const enumToLabel: Record<string, string> = {
@@ -374,22 +326,22 @@ export function buildFormPatchFromOnboarding(
 
   if (response.fundRaiserProfile?.businessDocuments) {
     const docs = response.fundRaiserProfile.businessDocuments;
-    if (docs.founderAndTeamIntroductionDocumentPathOrKey) {
-      patch.founderAndTeamIntroductionPathOrKey =
-        docs.founderAndTeamIntroductionDocumentPathOrKey;
-    }
-    if (docs.fundraisingDeckDocumentPathOrKey) {
-      patch.fundraisingDeckPathOrKey = docs.fundraisingDeckDocumentPathOrKey;
-    }
-    if (docs.investmentMemoDocumentPathOrKey) {
-      patch.investmentMemoPathOrKey = docs.investmentMemoDocumentPathOrKey;
-    }
-    if (docs.termsOfOfferingDocumentPathOrKey) {
-      patch.termsOfOfferingPathOrKey = docs.termsOfOfferingDocumentPathOrKey;
-    }
-    if (docs.productDemoDocumentPathOrKey) {
-      patch.productDemoPathOrKey = docs.productDemoDocumentPathOrKey;
-    }
+    patch.fundraisingDeckPathOrKey = docs.fundraisingDeckDocumentPathOrKey ?? null;
+    patch.cacRegistrationCertificatePathOrKey =
+      docs.cacRegistrationCertificateDocumentPathOrKey ?? null;
+    patch.productDemoPathOrKey = docs.productDemoDocumentPathOrKey ?? null;
+    patch.productDemoLink = docs.productDemoLink ?? "";
+    patch.companyLogoPathOrKey = docs.companyLogoPathOrKey ?? null;
+    patch.linkedInUrl = docs.linkedInUrl ?? "";
+    patch.xUrl = docs.xUrl ?? "";
+    patch.instagramUrl = docs.instagramUrl ?? "";
+    patch.facebookUrl = docs.facebookUrl ?? "";
+    patch.businessDescription = docs.businessDescription ?? "";
+    patch.businessSector = docs.businessSector ?? "";
+    patch.instrumentType = docs.instrumentType ?? "";
+    patch.businessSize = docs.businessSize ?? "";
+    patch.fundingTarget = docs.fundingTarget != null ? String(docs.fundingTarget) : "";
+    patch.investmentRound = docs.investmentRound ?? "";
   }
 
   return patch;

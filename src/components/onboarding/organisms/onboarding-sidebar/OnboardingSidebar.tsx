@@ -122,11 +122,8 @@ export default function OnboardingSidebar() {
 
     const getStepAssets = () => {
 
-        const fundraiserPaymentSteps = ["application-fee", "application-submitted"];
-
-
         if (activeType === "fundraiser") {
-            if (fundraiserPaymentSteps.includes(currentStep) || currentStep === "review") {
+            if (currentStep === "application-submitted" || currentStep === "review") {
                 return "/onboarding/onboading-payment-stage.png";
             }
         }

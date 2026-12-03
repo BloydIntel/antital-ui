@@ -54,17 +54,10 @@ export function validateStep(step: StepKey, state: OnboardingState): boolean {
                     formData.fundraisingDeckPathOrKey
                 ) &&
                 hasOnboardingDocument(
-                    formData.founderAndTeamIntroduction,
-                    formData.founderAndTeamIntroductionPathOrKey
+                    formData.cacRegistrationCertificate,
+                    formData.cacRegistrationCertificatePathOrKey
                 ) &&
-                hasOnboardingDocument(
-                    formData.investmentMemo,
-                    formData.investmentMemoPathOrKey
-                ) &&
-                hasOnboardingDocument(
-                    formData.termsOfOffering,
-                    formData.termsOfOfferingPathOrKey
-                ) &&
+                hasOnboardingDocument(formData.companyLogo, formData.companyLogoPathOrKey) &&
                 formData.businessDescription &&
                 formData.businessSector &&
                 formData.instrumentType &&
@@ -139,17 +132,7 @@ export function validateStep(step: StepKey, state: OnboardingState): boolean {
                 hasOnboardingDocument(kycData.incomeFile, kycData.incomeFilePathOrKey)
             );
 
-        case "application-fee":
-            const { paymentMethod, applicationFeePaid } = formData;
-
-            if (applicationFeePaid) return true;
-
-            return !!paymentMethod;
-
         case "review":
-            if (investorUserType === "fundraiser") {
-                return formData.applicationFeePaid;
-            }
             return true;
         case "activation":
         case "application-submitted":
