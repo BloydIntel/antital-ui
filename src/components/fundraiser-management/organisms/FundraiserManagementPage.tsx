@@ -1,15 +1,15 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, MoreVertical, Search, SlidersHorizontal } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
-import { useAdminFundraiserApplications } from "@/hooks/use-admin-fundraiser-applications";
-import { fundraiserManagementMock, type FundraiserListStatus, type FundraiserManagementMockRow, type FundraiserManagementView } from "@/data/fundraiserManagementMock";
-import { formatDate, formatMoney, formatStatus, type IntakeStatus } from "@/services/adminFundraiserApplicationsService";
+import { useAdminFundraiserApplications, useAdminFundraisers } from "@/hooks/use-admin-fundraiser-applications";
+import { formatDate, formatMoney, formatStatus, type FundraiserStatus, type IntakeStatus } from "@/services/adminFundraiserApplicationsService";
+import type { FundraiserManagementView } from "@/data/fundraiserManagementMock";
 
 const PAGE_SIZE = 7;
 const intakeStatusTabs: Array<{ label: string; value: IntakeStatus }> = [
@@ -19,8 +19,8 @@ const intakeStatusTabs: Array<{ label: string; value: IntakeStatus }> = [
   { label: "Pre-Approved", value: "Pre-approved" },
   { label: "Rejected", value: "Rejected" },
 ];
-const fundraiserStatusTabs = ["All Applications", "Pending Review", "In-Review", "Information Requested", "Approved", "Rejected"] as const;
-type FundraiserStatusTab = (typeof fundraiserStatusTabs)[number];
+const fundraiserStatusTabs: FundraiserStatus[] = ["All Applications", "Pending Review", "In-Review", "Information Requested", "Approved", "Rejected"];
+type FundraiserStatusTab = FundraiserStatus;
 
 function intakeStatusClass(status: IntakeStatus) {
   if (status === "Pre-approved") return "border-[#BCE8B7] bg-[#F6FFF4] text-[#36A72E]";
@@ -29,7 +29,7 @@ function intakeStatusClass(status: IntakeStatus) {
   return "border-[#F3DFB3] bg-[#FFFDF5] text-[#E9AA31]";
 }
 
-function fundraiserStatusClass(status: FundraiserListStatus) {
+function fundraiserStatusClass(status: Exclude<FundraiserStatus, "All Applications">) {
   if (status === "Approved") return "border-[#BCE8B7] bg-[#F6FFF4] text-[#36A72E]";
   if (status === "Rejected") return "border-[#F1C6C6] bg-[#FFF9F9] text-[#D11313]";
   if (status === "Information Requested") return "border-[#DDCFF4] bg-[#FBF9FF] text-[#A790CE]";
@@ -49,21 +49,7 @@ export function FundraiserManagementPage() {
   const [moreOpen, setMoreOpen] = useState(false);
   const isFundraisers = view === "fundraisers";
   const intakeQuery = useAdminFundraiserApplications({ status: intakeStatus, search: search.trim(), page, pageSize: PAGE_SIZE }, !isFundraisers);
-
-  const fundraiserRows = useMemo(() => {
-    const normalizedSearch = search.trim().toLowerCase();
-    return fundraiserManagementMock.filter((row) => {
-      const matchesStatus = fundraiserStatus === "All Applications" || row.status === fundraiserStatus;
-      const matchesSearch = !normalizedSearch || `${row.companyName} ${row.registrationNumber}`.toLowerCase().includes(normalizedSearch);
-      const matchesAssignment = assignment === "all" || (assignment === "assigned" ? row.assignee !== "Unassigned" : row.assignee === "Unassigned");
-      return row.view === view && matchesStatus && matchesSearch && matchesAssignment;
-    });
-  }, [assignment, fundraiserStatus, search, view]);
-
-  const fundraiserTotalPages = Math.max(1, Math.ceil(fundraiserRows.length / PAGE_SIZE));
-  const visibleFundraiserRows = fundraiserRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const mockPageStart = fundraiserRows.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const mockPageEnd = Math.min(page * PAGE_SIZE, fundraiserRows.length);
+  const fundraiserQuery = useAdminFundraisers({ status: fundraiserStatus, search: search.trim(), assignment, page, pageSize: PAGE_SIZE }, isFundraisers);
   const resetPage = () => setPage(1);
   const selectView = (nextView: FundraiserManagementView) => { setView(nextView); setPage(1); setFilterOpen(false); setMoreOpen(false); };
   const resetFilters = () => { setSearch(""); setAssignment("all"); setIntakeStatus("All"); setFundraiserStatus("All Applications"); resetPage(); setFilterOpen(false); setMoreOpen(false); };
@@ -86,7 +72,7 @@ export function FundraiserManagementPage() {
             <div className="relative"><button type="button" aria-label="More fundraiser management actions" aria-expanded={moreOpen} onClick={() => setMoreOpen((value) => !value)} className="rounded p-2 text-[#303030] hover:bg-[#F4F4F4]"><MoreVertical className="h-5 w-5" /></button>{moreOpen && <div className="absolute right-0 top-12 z-20 w-52 rounded-lg border border-[#E3E3E3] bg-white p-2 shadow-lg" role="menu"><button type="button" role="menuitem" onClick={() => setMoreOpen(false)} className="block w-full rounded px-2 py-2 text-left text-sm text-[#A0A0A0]">Export unavailable</button><button type="button" role="menuitem" onClick={resetFilters} className="block w-full rounded px-2 py-2 text-left text-sm hover:bg-[#F5F7F1]">Reset filters</button></div>}</div>
           </div>
         </div>
-        {isFundraisers ? <FundraisersMockTable rows={visibleFundraiserRows} totalRows={fundraiserRows.length} page={page} totalPages={fundraiserTotalPages} pageStart={mockPageStart} pageEnd={mockPageEnd} status={fundraiserStatus} setStatus={(value) => { setFundraiserStatus(value); resetPage(); }} onPageChange={setPage} /> : <IntakeReviewTable query={intakeQuery} status={intakeStatus} setStatus={(value) => { setIntakeStatus(value); resetPage(); }} page={page} setPage={setPage} router={router} />}
+        {isFundraisers ? <FundraisersTable query={fundraiserQuery} page={page} setPage={setPage} status={fundraiserStatus} setStatus={(value) => { setFundraiserStatus(value); resetPage(); }} /> : <IntakeReviewTable query={intakeQuery} status={intakeStatus} setStatus={(value) => { setIntakeStatus(value); resetPage(); }} page={page} setPage={setPage} router={router} />}
       </section>
     </main>
   );
@@ -102,6 +88,11 @@ function IntakePagination({ data, page, setPage }: { data?: { totalCount: number
   return <div className="flex flex-col gap-3 border-t border-[#EBEEF2] px-4 py-4 text-sm text-[#858585] sm:flex-row sm:items-center sm:justify-between"><span>{data ? data.totalCount === 0 ? "Showing 0 of 0 records" : `Showing ${(data.page - 1) * data.pageSize + 1}-${Math.min(data.page * data.pageSize, data.totalCount)} of ${data.totalCount} records` : "Loading records…"}</span><div className="flex items-center gap-2"><button type="button" aria-label="Previous page" disabled={!data || page === 1} onClick={() => setPage(Math.max(1, page - 1))} className="rounded-lg border border-[#E6E6E6] px-4 py-2 text-[#064338] disabled:opacity-40">Previous</button>{Array.from({ length: data?.totalPages ?? 0 }, (_, index) => index + 1).map((pageNumber) => <button key={pageNumber} type="button" aria-current={page === pageNumber ? "page" : undefined} onClick={() => setPage(pageNumber)} className={`rounded-lg border px-4 py-2 ${page === pageNumber ? "border-[#064338] bg-[#064338] text-white" : "border-[#E6E6E6] text-[#064338]"}`}>{pageNumber}</button>)}<button type="button" aria-label="Next page" disabled={!data || page >= data.totalPages} onClick={() => setPage(Math.min(data?.totalPages ?? page, page + 1))} className="rounded-lg border border-[#E6E6E6] px-4 py-2 text-[#064338] disabled:opacity-40">Next</button></div></div>;
 }
 
-function FundraisersMockTable({ rows, totalRows, page, totalPages, pageStart, pageEnd, status, setStatus, onPageChange }: { rows: FundraiserManagementMockRow[]; totalRows: number; page: number; totalPages: number; pageStart: number; pageEnd: number; status: FundraiserStatusTab; setStatus: (value: FundraiserStatusTab) => void; onPageChange: (value: number) => void }) {
-  return <><div className="overflow-x-auto"><div className="min-w-[1060px]"><div className="flex gap-8 border-b border-[#EBEEF2] px-4 pt-1">{fundraiserStatusTabs.map((tab) => <button key={tab} type="button" aria-current={status === tab ? "page" : undefined} onClick={() => setStatus(tab)} className={`relative whitespace-nowrap px-2 py-4 text-sm ${status === tab ? "font-medium text-[#064338]" : "text-[#858585] hover:text-[#064338]"}`}>{tab}{status === tab && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#A7B832]" />}</button>)}</div><table className="w-full border-collapse text-sm"><thead><tr className="border-b border-[#E9E9E9] text-left text-xs text-[#272727]"><th className="px-4 py-4 font-medium">Company Name</th><th className="px-4 py-4 font-medium">Investment Type</th><th className="px-4 py-4 font-medium">Funding Target</th><th className="px-4 py-4 font-medium">Submission Date</th><th className="px-4 py-4 font-medium">Review Stage</th><th className="px-4 py-4 text-center font-medium">Application Status</th><th className="px-4 py-4 text-right font-medium">Action</th></tr></thead><tbody>{rows.map((application) => <tr key={application.id} className="border-b border-[#EAEAEA] last:border-b-0"><td className="px-4 py-4"><div className="flex min-w-[190px] items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EEEEEE] text-sm font-medium text-[#252525]">{application.initials}</span><div><p className="font-medium text-[#1B1B1B]">{application.companyName}</p><p className="mt-1 text-xs text-[#858585]">{application.registrationNumber}</p></div></div></td><td className="px-4 py-4">{application.investmentType}</td><td className="px-4 py-4">{application.fundingTarget}</td><td className="px-4 py-4">{application.submissionDate}</td><td className="px-4 py-4"><p>{application.reviewStage}</p><p className="mt-1 text-xs text-[#858585]">{application.assignee}</p></td><td className="px-4 py-4 text-center"><Badge variant="outline" className={`rounded-md px-2 py-1 text-[11px] font-normal ${fundraiserStatusClass(application.status)}`}>{application.status}</Badge></td><td className="px-4 py-4 text-right"><button type="button" disabled aria-disabled="true" title="Review is not available yet" className="cursor-not-allowed rounded-lg border border-[#E6E6E6] px-5 py-3 text-sm text-[#A0A0A0]">Review</button></td></tr>)}{rows.length === 0 && <tr><td colSpan={7} className="px-4 py-12 text-center text-sm text-[#858585]">No applications match this filter.</td></tr>}</tbody></table></div></div><div className="flex flex-col gap-3 border-t border-[#EBEEF2] px-4 py-4 text-sm text-[#858585] sm:flex-row sm:items-center sm:justify-between"><span>Showing {pageStart}-{pageEnd} of {totalRows} records</span><div className="flex items-center gap-2"><button type="button" aria-label="Previous page" disabled={page === 1} onClick={() => onPageChange(Math.max(1, page - 1))} className="rounded-lg border border-[#E6E6E6] px-4 py-2 text-[#064338] disabled:opacity-40">Previous</button>{Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => <button key={pageNumber} type="button" aria-current={page === pageNumber ? "page" : undefined} onClick={() => onPageChange(pageNumber)} className={`rounded-lg border px-4 py-2 ${page === pageNumber ? "border-[#064338] bg-[#064338] text-white" : "border-[#E6E6E6] text-[#064338]"}`}>{pageNumber}</button>)}<button type="button" aria-label="Next page" disabled={page >= totalPages} onClick={() => onPageChange(Math.min(totalPages, page + 1))} className="rounded-lg border border-[#E6E6E6] px-4 py-2 text-[#064338] disabled:opacity-40">Next</button></div></div></>;
+function FundraisersTable({ query, page, setPage, status, setStatus }: { query: ReturnType<typeof useAdminFundraisers>; page: number; setPage: (value: number) => void; status: FundraiserStatusTab; setStatus: (value: FundraiserStatusTab) => void }) {
+  const data = query.data;
+  return <><div className="overflow-x-auto"><div className="min-w-[1060px]"><div className="flex gap-8 border-b border-[#EBEEF2] px-4 pt-1">{fundraiserStatusTabs.map((tab) => <button key={tab} type="button" aria-current={status === tab ? "page" : undefined} onClick={() => setStatus(tab)} className={`relative whitespace-nowrap px-2 py-4 text-sm ${status === tab ? "font-medium text-[#064338]" : "text-[#858585] hover:text-[#064338]"}`}>{tab}{status === tab && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#A7B832]" />}</button>)}</div>{query.isLoading ? <div className="px-4 py-16 text-center text-sm text-[#858585]" role="status">Loading fundraisers…</div> : query.isError ? <div className="px-4 py-16 text-center text-sm text-[#D11313]" role="alert">Unable to load Fundraisers.</div> : <table className="w-full border-collapse text-sm"><thead><tr className="border-b border-[#E9E9E9] text-left text-xs text-[#272727]"><th className="px-4 py-4 font-medium">Company Name</th><th className="px-4 py-4 font-medium">Investment Type</th><th className="px-4 py-4 font-medium">Funding Target</th><th className="px-4 py-4 font-medium">Submission Date</th><th className="px-4 py-4 font-medium">Review Stage</th><th className="px-4 py-4 text-center font-medium">Application Status</th><th className="px-4 py-4 text-right font-medium">Action</th></tr></thead><tbody>{data?.items.map((application) => <tr key={application.id} className="border-b border-[#EAEAEA] last:border-b-0"><td className="px-4 py-4"><div className="flex min-w-[190px] items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EEEEEE] text-sm font-medium text-[#252525]">{application.companyName.split(/\s+/).map((word) => word[0]).join("").slice(0, 2).toUpperCase()}</span><div><p className="font-medium text-[#1B1B1B]">{application.companyName}</p><p className="mt-1 text-xs text-[#858585]">{application.registrationNumber || application.applicationReference}</p></div></div></td><td className="px-4 py-4">{application.instrumentType || "—"}</td><td className="px-4 py-4">{formatMoney(application.fundingTarget)}</td><td className="px-4 py-4">{formatDate(application.submittedAtUtc)}</td><td className="px-4 py-4"><p>{application.reviewStage}</p><p className="mt-1 text-xs text-[#858585]">{application.assignee}</p></td><td className="px-4 py-4 text-center"><Badge variant="outline" className={`rounded-md px-2 py-1 text-[11px] font-normal ${fundraiserStatusClass(application.status)}`}>{application.status}</Badge></td><td className="px-4 py-4 text-right"><button type="button" disabled aria-disabled="true" title="Review is not available yet" className="cursor-not-allowed rounded-lg border border-[#E6E6E6] px-5 py-3 text-sm text-[#A0A0A0]">Review</button></td></tr>)}{data?.items.length === 0 && <tr><td colSpan={7} className="px-4 py-12 text-center text-sm text-[#858585]">No applications match this filter.</td></tr>}</tbody></table>}</div></div><AdminPagination data={data} page={page} setPage={setPage} /></>;
+}
+
+function AdminPagination({ data, page, setPage }: { data?: { totalCount: number; page: number; pageSize: number; totalPages: number }; page: number; setPage: (value: number) => void }) {
+  return <div className="flex flex-col gap-3 border-t border-[#EBEEF2] px-4 py-4 text-sm text-[#858585] sm:flex-row sm:items-center sm:justify-between"><span>{data ? data.totalCount === 0 ? "Showing 0 of 0 records" : `Showing ${(data.page - 1) * data.pageSize + 1}-${Math.min(data.page * data.pageSize, data.totalCount)} of ${data.totalCount} records` : "Loading records…"}</span><div className="flex items-center gap-2"><button type="button" aria-label="Previous page" disabled={!data || page === 1} onClick={() => setPage(Math.max(1, page - 1))} className="rounded-lg border border-[#E6E6E6] px-4 py-2 text-[#064338] disabled:opacity-40">Previous</button>{Array.from({ length: data?.totalPages ?? 0 }, (_, index) => index + 1).map((pageNumber) => <button key={pageNumber} type="button" aria-current={page === pageNumber ? "page" : undefined} onClick={() => setPage(pageNumber)} className={`rounded-lg border px-4 py-2 ${page === pageNumber ? "border-[#064338] bg-[#064338] text-white" : "border-[#E6E6E6] text-[#064338]"}`}>{pageNumber}</button>)}<button type="button" aria-label="Next page" disabled={!data || page >= data.totalPages} onClick={() => setPage(Math.min(data?.totalPages ?? page, page + 1))} className="rounded-lg border border-[#E6E6E6] px-4 py-2 text-[#064338] disabled:opacity-40">Next</button></div></div>;
 }

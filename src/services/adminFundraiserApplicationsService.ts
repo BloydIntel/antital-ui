@@ -2,6 +2,8 @@ import { request, unwrap } from "@/services/api-client"
 import type { FundraiserApplication, FundraiserDocument } from "@/components/fundraiser-management/types"
 
 export type IntakeStatus = "All" | "Pending Screening" | "Information Requested" | "Pre-approved" | "Rejected"
+export type FundraiserStatus = "All Applications" | "Pending Review" | "In-Review" | "Information Requested" | "Approved" | "Rejected"
+export type FundraiserAssignment = "all" | "assigned" | "unassigned"
 export type ReviewStatus = "Pending Review" | "Reviewed" | "Replacement Requested"
 
 export interface AdminApplicationListItem {
@@ -19,6 +21,27 @@ export interface AdminApplicationListItem {
 
 export interface AdminApplicationListResponse {
   items: AdminApplicationListItem[]
+  page: number
+  pageSize: number
+  totalCount: number
+  totalPages: number
+}
+
+export interface AdminFundraiserListItem {
+  id: number
+  applicationReference: string
+  companyName: string
+  registrationNumber: string
+  instrumentType?: string
+  fundingTarget?: number
+  submittedAtUtc: string
+  reviewStage: string
+  assignee: string
+  status: Exclude<FundraiserStatus, "All Applications">
+}
+
+export interface AdminFundraiserListResponse {
+  items: AdminFundraiserListItem[]
   page: number
   pageSize: number
   totalCount: number
@@ -84,6 +107,7 @@ export interface AdminApplicationDetail {
 }
 
 const endpoint = "/api/admin/fundraiser-applications"
+const fundraisersEndpoint = "/api/admin/fundraisers"
 
 function statusParam(status: IntakeStatus) {
   return ({
@@ -94,10 +118,18 @@ function statusParam(status: IntakeStatus) {
   } as Record<Exclude<IntakeStatus, "All">, string>)[status as Exclude<IntakeStatus, "All">]
 }
 
+function fundraiserStatusParam(status: FundraiserStatus) {
+  return status === "All Applications" ? undefined : status
+}
+
 export const adminFundraiserApplicationsService = {
   async list(params: { status: IntakeStatus; search: string; page: number; pageSize: number }) {
     const response = await request.get(`${endpoint}`, { params: { status: statusParam(params.status), search: params.search || undefined, page: params.page, pageSize: params.pageSize } })
     return unwrap<AdminApplicationListResponse>(response.data)
+  },
+  async listFundraisers(params: { status: FundraiserStatus; search: string; assignment: FundraiserAssignment; page: number; pageSize: number }) {
+    const response = await request.get(`${fundraisersEndpoint}`, { params: { status: fundraiserStatusParam(params.status), search: params.search || undefined, assignment: params.assignment, page: params.page, pageSize: params.pageSize } })
+    return unwrap<AdminFundraiserListResponse>(response.data)
   },
   async get(id: string) {
     const response = await request.get(`${endpoint}/${id}`)

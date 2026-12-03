@@ -1,8 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { adminFundraiserApplicationsService as service, type IntakeStatus } from "@/services/adminFundraiserApplicationsService"
+import { adminFundraiserApplicationsService as service, type FundraiserAssignment, type FundraiserStatus, type IntakeStatus } from "@/services/adminFundraiserApplicationsService"
 
 export function useAdminFundraiserApplications(params: { status: IntakeStatus; search: string; page: number; pageSize: number }, enabled = true) {
   return useQuery({ queryKey: ["admin-fundraiser-applications", params], queryFn: () => service.list(params), enabled })
+}
+
+export function useAdminFundraisers(params: { status: FundraiserStatus; search: string; assignment: FundraiserAssignment; page: number; pageSize: number }, enabled = true) {
+  return useQuery({ queryKey: ["admin-fundraisers", params], queryFn: () => service.listFundraisers(params), enabled })
 }
 
 export function useAdminFundraiserApplication(id: string) {
@@ -14,6 +18,7 @@ export function useAdminFundraiserApplicationMutation(id: string) {
   const refresh = (data: Awaited<ReturnType<typeof service.get>>) => {
     queryClient.setQueryData(["admin-fundraiser-application", id], data)
     void queryClient.invalidateQueries({ queryKey: ["admin-fundraiser-applications"] })
+    void queryClient.invalidateQueries({ queryKey: ["admin-fundraisers"] })
     return data
   }
   return {
