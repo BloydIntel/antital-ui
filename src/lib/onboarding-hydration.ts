@@ -118,6 +118,28 @@ export function mapOnboardingStepToUiStep(
   );
 }
 
+/**
+ * Resolves a resume route using both the persisted step and legacy fundraiser
+ * profile data. Older fundraiser onboarding rows can still contain the shared
+ * InvestorCategory step even though company details were already saved.
+ */
+export function resolveOnboardingUiStep(
+  response: OnboardingResponse,
+  investorType: InvestorUserType
+): StepKey {
+  const mappedStep = mapOnboardingStepToUiStep(response.currentStep, investorType);
+
+  if (
+    investorType === "fundraiser" &&
+    mappedStep === "company" &&
+    response.fundRaiserProfile?.company?.companyLegalName
+  ) {
+    return "business-profile";
+  }
+
+  return mappedStep;
+}
+
 /** Optional standalone helper to hydrate `useApplicationFeeStore` from an onboarding payload if needed later. */
 export function buildApplicationFeePatchFromOnboarding(
   response: OnboardingResponse

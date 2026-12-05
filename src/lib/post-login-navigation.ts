@@ -1,7 +1,7 @@
 import type { LoginResponse } from "@/services/authService";
 import { ONBOARDING_CONFIG, type InvestorUserType } from "@/constants/steps";
 import onboardingService from "@/services/onboardingService";
-import { mapOnboardingStepToUiStep } from "@/lib/onboarding-hydration";
+import { resolveOnboardingUiStep } from "@/lib/onboarding-hydration";
 import { mapApiIdentityToStoreUserType, mapApiUserTypeToStoreUserType } from "@/lib/user-type";
 import type { OnboardingResponse } from "@/types/onboarding";
 import {
@@ -75,7 +75,7 @@ export async function resolveSessionResumePath(input: {
       }
       return { path: "/dashboard", kind: "dashboard" };
     }
-    const stepKey = mapOnboardingStepToUiStep(onboarding.currentStep, type);
+    const stepKey = resolveOnboardingUiStep(onboarding, type);
     return { path: `/onboarding/${type}/${stepKey}`, kind: "onboarding" };
   } catch {
     return {

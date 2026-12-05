@@ -1,6 +1,7 @@
 "use client"
 
-import { useRef, useState, type ChangeEvent, type DragEvent, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type MouseEvent } from 'react'
+import NextImage from 'next/image'
 import { Info, Upload, FileText, Video, X, Loader2 } from 'lucide-react'
 import { TYPOGRAPHY } from '@/constants/styles'
 import { displayNameFromPathOrKey } from '@/lib/onboarding-file-upload'
@@ -67,7 +68,7 @@ function isVideoFile(file: File | null | undefined, uploadedUrl?: string | null)
     return false
 }
 
-function validateImageDimensions(file: File, minSquarePixels: number): Promise<string | null> {
+function validateImageDimensions(file: File, minSquarePixels: number, requireSquare: boolean): Promise<string | null> {
     if (isSvgFile(file) || !file.type.startsWith("image/")) {
         return Promise.resolve(null)
     }
@@ -80,9 +81,11 @@ function validateImageDimensions(file: File, minSquarePixels: number): Promise<s
             if (
                 img.width < minSquarePixels ||
                 img.height < minSquarePixels ||
-                img.width !== img.height
+                (requireSquare && img.width !== img.height)
             ) {
-                resolve(`Image must be square and at least ${minSquarePixels} x ${minSquarePixels} pixels.`)
+                resolve(requireSquare
+                    ? `Image must be at least ${minSquarePixels} x ${minSquarePixels} pixels. It will be cropped square before upload.`
+                    : `Image must be square and at least ${minSquarePixels} x ${minSquarePixels} pixels.`)
                 return
             }
             resolve(null)
@@ -93,6 +96,47 @@ function validateImageDimensions(file: File, minSquarePixels: number): Promise<s
         }
         img.src = url
     })
+}
+
+async function cropImageToSquare(file: File): Promise<File> {
+    if (isSvgFile(file)) return file;
+
+    const sourceUrl = URL.createObjectURL(file);
+    try {
+        const image = new Image();
+        image.src = sourceUrl;
+        await new Promise<void>((resolve, reject) => {
+            image.onload = () => resolve();
+            image.onerror = () => reject(new Error("Unable to read image."));
+        });
+
+        const side = Math.min(image.naturalWidth, image.naturalHeight);
+        const canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 512;
+        const context = canvas.getContext("2d");
+        if (!context) return file;
+
+        context.drawImage(
+            image,
+            (image.naturalWidth - side) / 2,
+            (image.naturalHeight - side) / 2,
+            side,
+            side,
+            0,
+            0,
+            512,
+            512,
+        );
+
+        const outputType = file.type === "image/jpeg" ? "image/jpeg" : "image/png";
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, outputType, 0.92));
+        if (!blob) return file;
+        const extension = outputType === "image/jpeg" ? "jpg" : "png";
+        return new File([blob], file.name.replace(/\.[^.]+$/, `.${extension}`), { type: outputType });
+    } finally {
+        URL.revokeObjectURL(sourceUrl);
+    }
 }
 
 interface UploadSectionProps {
@@ -120,6 +164,8 @@ interface UploadSectionProps {
     allowVideo?: boolean;
     /** Optional maximum file size in megabytes. */
     maxFileSizeMb?: number;
+    /** Automatically center-crop raster images to a 512x512 square before upload. */
+    cropSquare?: boolean;
 }
 
 export function UploadSection({
@@ -138,9 +184,20 @@ export function UploadSection({
     minSquarePixels,
     allowVideo = false,
     maxFileSizeMb,
+    cropSquare = false,
 }: UploadSectionProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [typeError, setTypeError] = useState<string | null>(null);
+    const previewUrl = useMemo(
+        () => value instanceof File ? URL.createObjectURL(value) : uploadedUrl ?? null,
+        [uploadedUrl, value],
+    );
+
+    useEffect(() => {
+        return () => {
+            if (previewUrl?.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
+        };
+    }, [previewUrl]);
 
     const baseDocumentAccept = allowVideo
         ? `${DOCUMENT_ACCEPT},${VIDEO_ACCEPT_SUFFIX}`
@@ -199,7 +256,7 @@ export function UploadSection({
                 return;
             }
 
-            const dimensionError = await validateImageDimensions(selectedFile, minSquarePixels);
+            const dimensionError = await validateImageDimensions(selectedFile, minSquarePixels, !cropSquare);
             if (dimensionError) {
                 setTypeError(dimensionError);
                 onUpload?.(null);
@@ -216,7 +273,7 @@ export function UploadSection({
         }
 
         setTypeError(null);
-        onUpload?.(selectedFile);
+        onUpload?.(cropSquare ? await cropImageToSquare(selectedFile) : selectedFile);
     };
 
     const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -311,6 +368,15 @@ export function UploadSection({
                         <div className="relative p-4 bg-white rounded-lg border border-[#A7B832] shadow-sm mb-3">
                             {completedIsVideo ? (
                                 <Video className="w-10 h-10 text-[#A7B832]" />
+                            ) : previewUrl ? (
+                                <NextImage
+                                    src={previewUrl}
+                                    alt={`${label ?? "Uploaded file"} preview`}
+                                    width={112}
+                                    height={112}
+                                    unoptimized
+                                    className="h-28 w-28 rounded-md object-cover"
+                                />
                             ) : (
                                 <FileText className="w-10 h-10 text-[#A7B832]" />
                             )}
