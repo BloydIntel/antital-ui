@@ -5,6 +5,8 @@ export type IntakeStatus = "All" | "Pending Screening" | "Information Requested"
 export type FundraiserStatus = "All Applications" | "Pending Review" | "In-Review" | "Information Requested" | "Approved" | "Rejected"
 export type FundraiserAssignment = "all" | "assigned" | "unassigned"
 export type ReviewStatus = "Pending Review" | "Reviewed" | "Replacement Requested"
+export type DueDiligenceStageKey = "LegalCompliance" | "BusinessFinancial" | "Management" | "InvestmentCommittee" | "RegulatoryClearance"
+export type DueDiligenceStageStatus = "NotStarted" | "InReview" | "Completed" | "Rejected" | "Locked"
 
 export interface AdminApplicationListItem {
   id: number
@@ -46,6 +48,31 @@ export interface AdminFundraiserListResponse {
   pageSize: number
   totalCount: number
   totalPages: number
+}
+
+export interface AdminDueDiligenceCompanySummary {
+  name: string
+  registrationNumber?: string
+  industry?: string
+  submittedAtUtc: string
+  status: string
+}
+
+export interface AdminDueDiligenceStage {
+  key: DueDiligenceStageKey
+  name: string
+  status: DueDiligenceStageStatus
+  assignedReviewer?: string
+  reviewDate?: string
+  decision?: string
+  canStart: boolean
+}
+
+export interface AdminDueDiligencePipeline {
+  applicationId: number
+  company: AdminDueDiligenceCompanySummary
+  currentStage?: DueDiligenceStageKey
+  stages: AdminDueDiligenceStage[]
 }
 
 export interface AdminApplicationDocument {
@@ -130,6 +157,14 @@ export const adminFundraiserApplicationsService = {
   async listFundraisers(params: { status: FundraiserStatus; search: string; assignment: FundraiserAssignment; page: number; pageSize: number }) {
     const response = await request.get(`${fundraisersEndpoint}`, { params: { status: fundraiserStatusParam(params.status), search: params.search || undefined, assignment: params.assignment, page: params.page, pageSize: params.pageSize } })
     return unwrap<AdminFundraiserListResponse>(response.data)
+  },
+  async getDueDiligence(applicationId: string) {
+    const response = await request.get(`${fundraisersEndpoint}/${applicationId}/due-diligence`)
+    return unwrap<AdminDueDiligencePipeline>(response.data)
+  },
+  async startDueDiligenceStage(applicationId: string, stageKey: DueDiligenceStageKey) {
+    const response = await request.post(`${fundraisersEndpoint}/${applicationId}/due-diligence/stages/${stageKey}/start`)
+    return unwrap<AdminDueDiligencePipeline>(response.data)
   },
   async get(id: string) {
     const response = await request.get(`${endpoint}/${id}`)
