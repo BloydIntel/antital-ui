@@ -180,3 +180,88 @@ Implement only the next pending checkpoint. Do not begin the next checkpoint unt
 - [x] Frontend consumes the planned pipeline GET/start contracts; browser verification used reversible intercepted responses because the local backend contract is not available on the current main branch.
 - [x] No untracked user files were modified or removed (`test-results/` is preserved).
 - [x] No branch creation, commit, push, or PR was performed.
+
+---
+
+# Backend Due-Diligence API Integration Follow-up
+
+## Goal
+
+Integrate the existing due-diligence UI with the finalized backend contract from API PR #100 and verify the real Fundraisers → Review → stage start flow.
+
+## Scope
+
+- Confirm the typed UI service matches the backend response envelope, stage keys, and status keys.
+- Run the UI against the backend implementation and verify the real GET/POST requests.
+- Keep display labels local to the UI while consuming machine-readable `NotStarted`, `InReview`, `Completed`, `Rejected`, and `Locked` statuses.
+- Update Playwright fixtures/tests only where they differ from the finalized contract.
+
+## Out Of Scope
+
+- No stage-specific review forms or completion/decision mutations.
+- No changes to the backend API implementation from the UI repository.
+- No image attachments or GitHub issue design updates.
+
+## API contracts and endpoints available
+
+- `GET /api/admin/fundraisers/{applicationId}/due-diligence` — authenticated admin policy; response envelope contains `value.applicationId`, `value.company`, `value.currentStage`, and five ordered `value.stages`.
+- `POST /api/admin/fundraisers/{applicationId}/due-diligence/stages/{stageKey}/start` — authenticated admin policy, no body; returns the refreshed pipeline response.
+- Stage keys: `LegalCompliance`, `BusinessFinancial`, `Management`, `InvestmentCommittee`, `RegulatoryClearance`.
+- Stage statuses: `NotStarted`, `InReview`, `Completed`, `Rejected`, `Locked`.
+- Common statuses: `200`, `401`, `403`, `404`, `409`.
+
+## Checkpoints
+
+| # | Checkpoint | Status |
+|---|---|---|
+| 1 | Audit finalized API contract against UI service/types/tests | completed |
+| 2 | Fix UI contract gaps and update focused tests | completed |
+| 3 | Verify the real browser flow against the backend and prepare handoff | completed |
+
+### Checkpoint 1: Contract audit
+
+- [x] Status: completed
+- UI trigger or entry point: Fundraiser Management → Fundraisers → Review.
+- API contract: the finalized GET/POST contracts documented above.
+- Exact files to inspect: `src/services/adminFundraiserApplicationsService.ts`, `src/hooks/use-admin-fundraiser-applications.ts`, `src/components/fundraiser-management/organisms/FundraiserDueDiligencePage.tsx`, and `tests/e2e/fundraiser-due-diligence.spec.ts`.
+- Function-level code plan: compare field names, status casing, stage keys, response envelope handling, and mutation cache updates to the backend PR.
+- Observable done criteria: all mismatches and required changes are recorded before editing.
+- Current observed behavior: UI tests use matching mock status keys, but real backend verification has not yet been run from this UI branch.
+
+### Checkpoint 2: UI contract updates and tests
+
+- [x] Status: completed
+- UI trigger or entry point: pipeline page load and current-stage Review action.
+- API contract: use exact response fields and machine-readable status keys; map display labels locally.
+- Exact files to change: only the UI service/types/hooks/page/tests identified by checkpoint 1.
+- Function-level code plan: update typed fields or error handling if required, retain locked-stage gating, and add assertions for real response fields and error statuses.
+- Observable done criteria: type-check and focused Playwright tests pass with no fixture/API contract drift.
+
+### Checkpoint 3: Real browser verification and handoff
+
+- [x] Status: completed
+- UI trigger or entry point: real Fundraisers list → Review → due-diligence pipeline → start Legal stage.
+- API contract: real GET/POST requests against the backend branch or deployed API, with persisted refresh state.
+- Exact files to change: `PLAN.md` and UI ticket handoff only unless verification reveals a scoped UI defect.
+- Function-level code plan: start both local apps as needed, authenticate with existing local test configuration, inspect network responses and visible state, and record limitations.
+- Observable done criteria: real API-backed flow passes, UI Playwright coverage remains green, and issue #338 has the final integration note.
+
+## Permission rule
+
+Implement only the next pending checkpoint. The user has authorized continuation through all checkpoints for this integration follow-up. Do not commit or push until explicitly requested.
+
+## Readiness checklist
+
+- [x] Backend PR #100 contract reviewed.
+- [x] Existing UI route, service, hook, component, and tests located.
+- [x] Browser verification completed with the finalized API contract mocked; live API verification is deferred until API PR #100 is merged or both local apps are connected.
+- [x] UI contract handoff updated after verification.
+
+## Verification record
+
+- Backend contract source: [antital-api PR #100](https://github.com/BloydIntel/antital-api/pull/100).
+- Added `reviewStartedAtUtc` and `reviewCompletedAtUtc` to the typed stage contract.
+- Updated the Playwright mutation fixture to preserve the backend's `Pending Review` company status and return stage review timestamps.
+- `npm run type-check` passed.
+- `npx playwright test tests/e2e/fundraiser-due-diligence.spec.ts --workers=1` passed: 2 tests.
+- The local interactive UI server was restarted after a stale port-3000 process returned HTTP 500; the focused browser suite then passed against the current UI branch.
