@@ -12,7 +12,7 @@ import { SyncUserProfile } from "@/components/auth/sync-user-profile";
 import { useUserStore } from "@/store/userStore";
 import { useQuery } from "@tanstack/react-query";
 import onboardingService from "@/services/onboardingService";
-import { mapOnboardingStepToUiStep } from "@/lib/onboarding-hydration";
+import { resolveOnboardingUiStep } from "@/lib/onboarding-hydration";
 import { tokenStorage } from "@/lib/token-storage";
 import { isAuthenticatedDashboardRoute } from "@/lib/dashboard-route-access";
 
@@ -88,7 +88,7 @@ export default function DashboardLayout({
       userType === "corporate" || userType === "fundraiser"
         ? userType
         : "individual";
-    const step = mapOnboardingStepToUiStep(onboarding.currentStep, investorUserType);
+    const step = resolveOnboardingUiStep(onboarding, investorUserType);
     router.push(`/onboarding/${investorUserType}/${step}`);
   };
 

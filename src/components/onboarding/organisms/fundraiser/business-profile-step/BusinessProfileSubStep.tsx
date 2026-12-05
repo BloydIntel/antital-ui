@@ -237,9 +237,10 @@ export function BusinessProfileSubStep({ showErrors }: BusinessProfileSubStepPro
                         label="Company Logo"
                         accept="image/png,image/jpeg,image/svg+xml,.png,.jpg,.jpeg,.svg"
                         helperText="Click here to upload, or drag and drop files (PNG, JPG and SVG are supported)"
-                        infoText="Square image, at least 400 x 400 pixels, Maximum 5MB"
+                        infoText="Minimum 256 x 256 pixels. Images are cropped square automatically. Maximum 5MB"
                         maxFileSizeMb={5}
-                        minSquarePixels={400}
+                        minSquarePixels={256}
+                        cropSquare
                         allowSvg
                         value={logoFile}
                         uploadedUrl={logoPathOrKey}

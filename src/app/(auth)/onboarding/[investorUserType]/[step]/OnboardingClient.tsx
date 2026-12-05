@@ -14,7 +14,7 @@ import userService from "@/services/userService"
 import {
     buildFormPatchFromOnboarding,
     buildFormPatchFromUserProfile,
-    mapOnboardingStepToUiStep,
+    resolveOnboardingUiStep,
 } from "@/lib/onboarding-hydration"
 
 const LAST_ALLOWED_STEP_KEY = "onboarding_lastAllowedStep"
@@ -115,7 +115,7 @@ export function OnboardingClient({ step, investorUserType }: Props) {
                             applicationReference: onboarding.applicationReference ?? null,
                             submittedAt: onboarding.submittedAt ?? null,
                         });
-                        const serverStep = mapOnboardingStepToUiStep(onboarding.currentStep, type);
+                        const serverStep = resolveOnboardingUiStep(onboarding, type);
                         setCurrentStep(serverStep);
                     }
                 } else if (
