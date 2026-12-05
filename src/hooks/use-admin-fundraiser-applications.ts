@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { adminFundraiserApplicationsService as service, type FundraiserAssignment, type FundraiserStatus, type IntakeStatus } from "@/services/adminFundraiserApplicationsService"
+import { adminFundraiserApplicationsService as service, type DueDiligenceStageKey, type FundraiserAssignment, type FundraiserStatus, type IntakeStatus } from "@/services/adminFundraiserApplicationsService"
 
 export function useAdminFundraiserApplications(params: { status: IntakeStatus; search: string; page: number; pageSize: number }, enabled = true) {
   return useQuery({ queryKey: ["admin-fundraiser-applications", params], queryFn: () => service.list(params), enabled })
@@ -11,6 +11,21 @@ export function useAdminFundraisers(params: { status: FundraiserStatus; search: 
 
 export function useAdminFundraiserApplication(id: string) {
   return useQuery({ queryKey: ["admin-fundraiser-application", id], queryFn: () => service.get(id), enabled: Boolean(id) })
+}
+
+export function useAdminFundraiserDueDiligence(id: string) {
+  return useQuery({ queryKey: ["admin-fundraiser-due-diligence", id], queryFn: () => service.getDueDiligence(id), enabled: Boolean(id) })
+}
+
+export function useAdminFundraiserDueDiligenceMutation(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (stageKey: DueDiligenceStageKey) => service.startDueDiligenceStage(id, stageKey),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["admin-fundraiser-due-diligence", id], data)
+      void queryClient.invalidateQueries({ queryKey: ["admin-fundraisers"] })
+    },
+  })
 }
 
 export function useAdminFundraiserApplicationMutation(id: string) {
