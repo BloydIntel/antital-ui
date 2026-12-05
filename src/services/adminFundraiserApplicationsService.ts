@@ -63,6 +63,8 @@ export interface AdminDueDiligenceStage {
   name: string
   status: DueDiligenceStageStatus
   assignedReviewer?: string
+  reviewStartedAtUtc?: string
+  reviewCompletedAtUtc?: string
   reviewDate?: string
   decision?: string
   canStart: boolean

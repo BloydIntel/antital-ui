@@ -23,10 +23,16 @@ const initialPipeline = {
 
 const startedPipeline = {
   ...initialPipeline,
-  company: { ...initialPipeline.company, status: "In Review" },
+  company: { ...initialPipeline.company, status: "Pending Review" },
   stages: initialPipeline.stages.map((stage) =>
     stage.key === "LegalCompliance"
-      ? { ...stage, status: "InReview", assignedReviewer: "Daniel Okafor" }
+      ? {
+          ...stage,
+          status: "InReview",
+          assignedReviewer: "Daniel Okafor",
+          reviewStartedAtUtc: "2026-12-04T12:00:00Z",
+          reviewDate: "2026-12-04T12:00:00Z",
+        }
       : stage,
   ),
 };
