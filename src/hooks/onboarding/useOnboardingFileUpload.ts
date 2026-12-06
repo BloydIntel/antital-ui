@@ -125,6 +125,13 @@ export function useOnboardingFileUpload() {
                 productDemoDocumentUploadedAtUtc: null,
                 productDemoDocumentContentType: null,
               }
+            : fileField === "cacCertificate"
+              ? {
+                  cacRegistrationCertificateDocumentFileName: null,
+                  cacRegistrationCertificateDocumentSizeBytes: null,
+                  cacRegistrationCertificateDocumentUploadedAtUtc: null,
+                  cacRegistrationCertificateDocumentContentType: null,
+                }
             : {}),
         } as Partial<OnboardingFormData>);
         return;
@@ -146,6 +153,13 @@ export function useOnboardingFileUpload() {
                 productDemoDocumentUploadedAtUtc: new Date().toISOString(),
                 productDemoDocumentContentType: uploaded.contentType || file.type,
               }
+            : fileField === "cacCertificate"
+              ? {
+                  cacRegistrationCertificateDocumentFileName: uploaded.originalFileName || file.name,
+                  cacRegistrationCertificateDocumentSizeBytes: uploaded.bytes || file.size,
+                  cacRegistrationCertificateDocumentUploadedAtUtc: new Date().toISOString(),
+                  cacRegistrationCertificateDocumentContentType: uploaded.contentType || file.type,
+                }
             : {}),
         } as Partial<OnboardingFormData>);
       } catch (error) {
@@ -159,6 +173,13 @@ export function useOnboardingFileUpload() {
                 productDemoDocumentUploadedAtUtc: null,
                 productDemoDocumentContentType: null,
               }
+            : fileField === "cacCertificate"
+              ? {
+                  cacRegistrationCertificateDocumentFileName: null,
+                  cacRegistrationCertificateDocumentSizeBytes: null,
+                  cacRegistrationCertificateDocumentUploadedAtUtc: null,
+                  cacRegistrationCertificateDocumentContentType: null,
+                }
             : {}),
         } as Partial<OnboardingFormData>);
         showApiErrorToast(error, "Unable to upload document.");

@@ -9,7 +9,19 @@ export type ApplicationStatus =
 export type ScreeningStatus = "Pending Screening" | "Information Requested" | "Pre-approved" | "Rejected"
 
 export type DocumentKind = "identity" | "image" | "pdf" | "video"
-export type DocumentReviewStatus = "Pending Review" | "Reviewed" | "Replacement Requested"
+export type DocumentReviewStatus = "Pending Review" | "Reviewed" | "Replacement Requested" | "Rejected"
+
+export interface FundraiserDocumentRevision {
+  id: number
+  version: number
+  name: string
+  fileName?: string
+  contentType?: string
+  size?: string
+  uploadedAt?: string
+  available: boolean
+  previewUrl?: string
+}
 
 export interface FundraiserDocument {
   id: string
@@ -19,10 +31,15 @@ export interface FundraiserDocument {
   fileType: string
   size?: string
   uploadedAt?: string
+  reviewedAt?: string
+  reviewerName?: string
+  reviewerRole?: string
+  internalNotes?: string
   kind: DocumentKind
   reviewStatus: DocumentReviewStatus
   available?: boolean
   required?: boolean
+  revisions?: FundraiserDocumentRevision[]
 }
 
 export interface CompanyDetails {

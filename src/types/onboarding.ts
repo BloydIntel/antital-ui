@@ -170,6 +170,10 @@ export interface OnboardingFundRaiserProfileDto {
     productDemoDocumentContentType?: string | null;
     companyLogoPathOrKey?: string | null;
     cacRegistrationCertificateDocumentPathOrKey?: string | null;
+    cacRegistrationCertificateDocumentFileName?: string | null;
+    cacRegistrationCertificateDocumentSizeBytes?: number | null;
+    cacRegistrationCertificateDocumentUploadedAtUtc?: string | null;
+    cacRegistrationCertificateDocumentContentType?: string | null;
     productDemoLink?: string | null;
     linkedInUrl?: string | null;
     xUrl?: string | null;
@@ -365,6 +369,10 @@ export interface SaveOnboardingRequest {
     productDemoDocumentContentType?: string | null;
     companyLogoPathOrKey: string | null;
     cacRegistrationCertificateDocumentPathOrKey: string | null;
+    cacRegistrationCertificateDocumentFileName?: string | null;
+    cacRegistrationCertificateDocumentSizeBytes?: number | null;
+    cacRegistrationCertificateDocumentUploadedAtUtc?: string | null;
+    cacRegistrationCertificateDocumentContentType?: string | null;
     productDemoLink: string | null;
     linkedInUrl: string | null;
     xUrl: string | null;

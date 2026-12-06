@@ -88,6 +88,10 @@ export interface OnboardingFormData {
     companyLogoPathOrKey: string | null;
     cacCertificate: File | null;
     cacRegistrationCertificateDocumentPathOrKey: string | null;
+    cacRegistrationCertificateDocumentFileName: string | null;
+    cacRegistrationCertificateDocumentSizeBytes: number | null;
+    cacRegistrationCertificateDocumentUploadedAtUtc: string | null;
+    cacRegistrationCertificateDocumentContentType: string | null;
     fundraisingDeck: File | null;
     fundraisingDeckDocumentPathOrKey: string | null;
     productDemo: File | null;
@@ -214,6 +218,10 @@ const initialFormData: OnboardingFormData = {
     companyLogoPathOrKey: null,
     cacCertificate: null,
     cacRegistrationCertificateDocumentPathOrKey: null,
+    cacRegistrationCertificateDocumentFileName: null,
+    cacRegistrationCertificateDocumentSizeBytes: null,
+    cacRegistrationCertificateDocumentUploadedAtUtc: null,
+    cacRegistrationCertificateDocumentContentType: null,
     fundraisingDeck: null,
     fundraisingDeckDocumentPathOrKey: null,
     productDemo: null,

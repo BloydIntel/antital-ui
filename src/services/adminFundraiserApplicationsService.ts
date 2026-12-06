@@ -1,10 +1,10 @@
 import { request, unwrap } from "@/services/api-client"
-import type { FundraiserApplication, FundraiserDocument } from "@/components/fundraiser-management/types"
+import type { FundraiserApplication, FundraiserDocument, FundraiserDocumentRevision } from "@/components/fundraiser-management/types"
 
 export type IntakeStatus = "All" | "Pending Screening" | "Information Requested" | "Pre-approved" | "Rejected"
 export type FundraiserStatus = "All Applications" | "Pending Review" | "In-Review" | "Information Requested" | "Approved" | "Rejected"
 export type FundraiserAssignment = "all" | "assigned" | "unassigned"
-export type ReviewStatus = "Pending Review" | "Reviewed" | "Replacement Requested"
+export type ReviewStatus = "Pending Review" | "Reviewed" | "Replacement Requested" | "Rejected"
 export type DueDiligenceStageKey = "LegalCompliance" | "BusinessFinancial" | "Management" | "InvestmentCommittee" | "RegulatoryClearance"
 export type DueDiligenceStageStatus = "NotStarted" | "InReview" | "Completed" | "Rejected" | "Locked"
 
@@ -50,6 +50,16 @@ export interface AdminFundraiserListResponse {
   totalPages: number
 }
 
+function isPaginatedResponse(value: unknown): value is { items: unknown[]; page: number; pageSize: number; totalCount: number; totalPages: number } {
+  if (!value || typeof value !== "object") return false
+  const response = value as Record<string, unknown>
+  return Array.isArray(response.items) &&
+    typeof response.page === "number" &&
+    typeof response.pageSize === "number" &&
+    typeof response.totalCount === "number" &&
+    typeof response.totalPages === "number"
+}
+
 export interface AdminDueDiligenceCompanySummary {
   name: string
   registrationNumber?: string
@@ -88,9 +98,22 @@ export interface AdminApplicationDocument {
   reviewedByUserId?: number
   reviewerName?: string
   reviewerRole?: string
+  internalNotes?: string
   fileName?: string
   sizeBytes?: number
   uploadedAtUtc?: string
+  revisions?: AdminApplicationDocumentRevision[]
+}
+
+export interface AdminApplicationDocumentRevision {
+  id: number
+  version: number
+  name: string
+  fileName?: string
+  contentType?: string
+  sizeBytes?: number
+  uploadedAtUtc?: string
+  available: boolean
 }
 
 export interface AdminApplicationDetail {
@@ -154,11 +177,15 @@ function fundraiserStatusParam(status: FundraiserStatus) {
 export const adminFundraiserApplicationsService = {
   async list(params: { status: IntakeStatus; search: string; page: number; pageSize: number }) {
     const response = await request.get(`${endpoint}`, { params: { status: statusParam(params.status), search: params.search || undefined, page: params.page, pageSize: params.pageSize } })
-    return unwrap<AdminApplicationListResponse>(response.data)
+    const data = unwrap<unknown>(response.data)
+    if (!isPaginatedResponse(data)) throw new Error("The fundraiser applications response is invalid.")
+    return data as AdminApplicationListResponse
   },
   async listFundraisers(params: { status: FundraiserStatus; search: string; assignment: FundraiserAssignment; page: number; pageSize: number }) {
     const response = await request.get(`${fundraisersEndpoint}`, { params: { status: fundraiserStatusParam(params.status), search: params.search || undefined, assignment: params.assignment, page: params.page, pageSize: params.pageSize } })
-    return unwrap<AdminFundraiserListResponse>(response.data)
+    const data = unwrap<unknown>(response.data)
+    if (!isPaginatedResponse(data)) throw new Error("The fundraisers response is invalid.")
+    return data as AdminFundraiserListResponse
   },
   async getDueDiligence(applicationId: string) {
     const response = await request.get(`${fundraisersEndpoint}/${applicationId}/due-diligence`)
@@ -180,6 +207,10 @@ export const adminFundraiserApplicationsService = {
     const response = await request.post(`${endpoint}/${id}/documents/${documentKey}/replacement`, { internalNotes })
     return unwrap<AdminApplicationDetail>(response.data)
   },
+  async rejectDocument(id: string, documentKey: string, internalNotes: string) {
+    const response = await request.post(`${endpoint}/${id}/documents/${documentKey}/reject`, { internalNotes })
+    return unwrap<AdminApplicationDetail>(response.data)
+  },
   async addNote(id: string, content: string) {
     const response = await request.post(`${endpoint}/${id}/notes`, { content })
     return unwrap<AdminApplicationDetail>(response.data)
@@ -196,6 +227,10 @@ export const adminFundraiserApplicationsService = {
     const response = await request.get(`${endpoint}/${id}/documents/${documentKey}/access`)
     return unwrap<{ key: string; name: string; contentType?: string; url?: string }>(response.data)
   },
+  async accessDocumentRevision(id: string, documentKey: string, revisionId: number) {
+    const response = await request.get(`${endpoint}/${id}/documents/${documentKey}/revisions/${revisionId}/access`)
+    return unwrap<{ id: number; version: number; name: string; contentType?: string; url?: string; fileName?: string; sizeBytes?: number; uploadedAtUtc?: string }>(response.data)
+  },
 }
 
 export function formatStatus(status: string): IntakeStatus {
@@ -203,7 +238,7 @@ export function formatStatus(status: string): IntakeStatus {
 }
 
 function formatReviewStatus(status: string): ReviewStatus {
-  return ({ PendingReview: "Pending Review", Reviewed: "Reviewed", ReplacementRequested: "Replacement Requested" } as Record<string, ReviewStatus>)[status] ?? "Pending Review"
+  return ({ PendingReview: "Pending Review", Reviewed: "Reviewed", ReplacementRequested: "Replacement Requested", Rejected: "Rejected" } as Record<string, ReviewStatus>)[status] ?? "Pending Review"
 }
 
 export function formatMoney(value?: number) {
@@ -216,7 +251,8 @@ export function formatDate(value: string) {
 
 function mapDocument(document: AdminApplicationDocument): FundraiserDocument {
   const kind = document.key === "identityDocument" ? "identity" : document.contentType?.startsWith("video") ? "video" : document.contentType?.startsWith("image") ? "image" : "pdf"
-  return { id: document.key, name: document.name, fileName: document.fileName, previewUrl: document.previewUrl, fileType: document.contentType?.split("/").pop()?.toUpperCase() ?? "", size: document.sizeBytes == null ? undefined : formatFileSize(document.sizeBytes), uploadedAt: document.uploadedAtUtc ? formatDate(document.uploadedAtUtc) : undefined, kind, reviewStatus: formatReviewStatus(document.reviewStatus), available: document.available, required: true }
+  const revisions: FundraiserDocumentRevision[] | undefined = document.revisions?.map((revision) => ({ id: revision.id, version: revision.version, name: revision.name, fileName: revision.fileName, contentType: revision.contentType, size: revision.sizeBytes == null ? undefined : formatFileSize(revision.sizeBytes), uploadedAt: revision.uploadedAtUtc ? formatDate(revision.uploadedAtUtc) : undefined, available: revision.available }))
+  return { id: document.key, name: document.name, fileName: document.fileName, previewUrl: document.previewUrl, fileType: document.contentType?.split("/").pop()?.toUpperCase() ?? "", size: document.sizeBytes == null ? undefined : formatFileSize(document.sizeBytes), uploadedAt: document.uploadedAtUtc ? formatDate(document.uploadedAtUtc) : undefined, reviewedAt: document.reviewedAtUtc ? formatDate(document.reviewedAtUtc) : undefined, reviewerName: document.reviewerName, reviewerRole: document.reviewerRole, internalNotes: document.internalNotes, kind, reviewStatus: formatReviewStatus(document.reviewStatus), available: document.available, required: true, revisions }
 }
 
 function formatFileSize(bytes: number) {
