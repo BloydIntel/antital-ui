@@ -14,7 +14,12 @@ import { useQuery } from "@tanstack/react-query";
 import onboardingService from "@/services/onboardingService";
 import { resolveOnboardingUiStep } from "@/lib/onboarding-hydration";
 import { tokenStorage } from "@/lib/token-storage";
-import { isAuthenticatedDashboardRoute } from "@/lib/dashboard-route-access";
+import {
+  isAuthenticatedDashboardRoute,
+  isFundraiserRouteLockedBeforeDueDiligence,
+  isFundraiserRouteLockedBeforePreApproval,
+} from "@/lib/dashboard-route-access";
+import { isFundraiserPreApproved } from "@/lib/fundraiser-application-mapper";
 
 export default function DashboardLayout({
   children,
@@ -27,14 +32,14 @@ export default function DashboardLayout({
   const [hasHydrated, setHasHydrated] = useState(false);
   const userType = useUserStore((state) => state.userType);
   const isAdmin = userType === "admin";
+  const isFundraiser = hasHydrated && !isAdmin && userType === "fundraiser";
   const pathname = usePathname();
   const router = useRouter();
   const requiresAuthentication = isAuthenticatedDashboardRoute(pathname);
-  const hasSession = hasHydrated && Boolean(
-    tokenStorage.getAccessToken() || tokenStorage.getRefreshToken()
-  );
+  const hasSession =
+    hasHydrated &&
+    Boolean(tokenStorage.getAccessToken() || tokenStorage.getRefreshToken());
 
-  // Monitor store hydration to avoid server-client state mismatch
   useEffect(() => {
     setHasHydrated(true);
 
@@ -58,7 +63,8 @@ export default function DashboardLayout({
 
   const onboarding = onboardingQuery.data;
   const onboardingStatus = onboarding?.status ? String(onboarding.status) : null;
-  const isPendingReview = onboardingStatus === "Submitted" || onboardingStatus === "UnderReview";
+  const isPendingReview =
+    onboardingStatus === "Submitted" || onboardingStatus === "UnderReview";
   const isActivated = onboardingStatus === "Activated";
   const isActionRequired =
     !isActivated &&
@@ -66,7 +72,23 @@ export default function DashboardLayout({
     onboarding != null &&
     String(onboarding.currentStep) !== "Submitted" &&
     String(onboarding.currentStep) !== "4";
-  const shouldShowKycBanner = hasHydrated && !isAdmin && (isPendingReview || isActionRequired);
+
+  const hasDueDiligenceApproval = false;
+  const fundraiserPreApproved = isFundraiserPreApproved(onboarding);
+  const isFundraiserBlockedOnRoute =
+    isFundraiser &&
+    onboardingQuery.isSuccess &&
+    ((!fundraiserPreApproved && isFundraiserRouteLockedBeforePreApproval(pathname)) ||
+      (!hasDueDiligenceApproval && isFundraiserRouteLockedBeforeDueDiligence(pathname)));
+
+  useEffect(() => {
+    if (isFundraiserBlockedOnRoute) {
+      router.replace("/application");
+    }
+  }, [isFundraiserBlockedOnRoute, router]);
+
+  const shouldShowKycBanner =
+    hasHydrated && !isAdmin && !isFundraiser && (isPendingReview || isActionRequired);
 
   const handleBannerAction = () => {
     if (isPendingReview) {
@@ -92,55 +114,58 @@ export default function DashboardLayout({
     router.push(`/onboarding/${investorUserType}/${step}`);
   };
 
-  // Do not mount authenticated page content or its API hooks until the
-  // browser-side token storage has been checked.
   if (requiresAuthentication && !hasSession) {
+    return null;
+  }
+
+  if (isFundraiserBlockedOnRoute) {
     return null;
   }
 
   return (
     <>
       <SyncUserProfile />
-    <SidebarProvider
-      style={{
-        "--sidebar-width": isMobile ? "50vw" : "16rem",
-        "--sidebar-width-icon": "3rem",
-        "--header-height": "calc(var(--spacing) * 14)",
-        "backgroundColor": "#FFFFFF",
-      } as React.CSSProperties}
-      className={config.collapsible === "none" ? "sidebar-none-mode" : ""}
-    >
+      <SidebarProvider
+        style={
+          {
+            "--sidebar-width": isMobile ? "50vw" : "16rem",
+            "--sidebar-width-icon": "3rem",
+            "--header-height": "calc(var(--spacing) * 14)",
+            backgroundColor: "#FFFFFF",
+          } as React.CSSProperties
+        }
+        className={config.collapsible === "none" ? "sidebar-none-mode" : ""}
+      >
+        <AppSidebar
+          variant={config.variant}
+          collapsible={config.collapsible}
+          side={config.side}
+          className="h-screen sticky top-0"
+        />
+        <SidebarInset className="bg-[#F8F8F8F8]">
+          <DashboardHeader />
 
-      <AppSidebar
-        variant={config.variant}
-        collapsible={config.collapsible}
-        side={config.side}
-        className="h-screen sticky top-0"
-      />
-      <SidebarInset className="bg-[#F8F8F8F8]">
-        <DashboardHeader />
+          {shouldShowKycBanner && (
+            <div className="pt-8 px-4 lg:px-8">
+              <InfoBanner
+                type="kyc"
+                state={isPendingReview ? "pending" : "action-required"}
+                onActionClick={handleBannerAction}
+              />
+            </div>
+          )}
 
-        {shouldShowKycBanner && (
-          <div className='pt-8 px-4 lg:px-8'>
-            <InfoBanner
-              type='kyc'
-              state={isPendingReview ? "pending" : "action-required"}
-              onActionClick={handleBannerAction}
-            />
-          </div>
-        )}
-
-        <div className="flex flex-1 flex-col">
-          <div className="@container/main flex flex-1 flex-col gap-2">
-            <div className="flex flex-col gap-4 py-4 mb-16 md:gap-6 md:py-6 px-4 lg:px-8 min-h-screen">
-              {children}
+          <div className="flex flex-1 flex-col">
+            <div className="@container/main flex flex-1 flex-col gap-2">
+              <div className="flex flex-col gap-4 py-4 mb-16 md:gap-6 md:py-6 px-4 lg:px-8 min-h-screen">
+                {children}
+              </div>
             </div>
           </div>
-        </div>
-      </SidebarInset>
+        </SidebarInset>
 
-      <FloatingChatButton />
-    </SidebarProvider>
+        <FloatingChatButton />
+      </SidebarProvider>
     </>
   );
 }
