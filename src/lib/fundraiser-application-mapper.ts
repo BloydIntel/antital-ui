@@ -4,6 +4,7 @@ import type {
     FundraiserApplicationViewModel,
     FundraiserScreeningStatus,
 } from "@/types/fundraiser-application";
+import type { FundraiserReviewData } from "@/components/onboarding/organisms/fundraiser/FundraiserReview";
 import { displayNameFromPathOrKey } from "@/lib/onboarding-file-upload";
 
 export function mapOnboardingStatusToScreeningStatus(
@@ -35,13 +36,55 @@ export function buildFundraiserApplicationViewModel(
     onboarding: OnboardingResponse
 ): FundraiserApplicationViewModel {
     const profile = onboarding.fundRaiserProfile;
+    const company = profile?.company;
     const docs = profile?.businessDocuments;
+    const rep = profile?.representative;
     const kyc = onboarding.kyc;
     const status = mapOnboardingStatusToScreeningStatus(onboarding);
 
     const hasDemo = Boolean(
         docs?.productDemoDocumentPathOrKey || docs?.productDemoLink
     );
+
+    const socialLinks = [
+        docs?.linkedInUrl,
+        docs?.xUrl,
+        docs?.instagramUrl,
+        docs?.facebookUrl,
+    ].filter((url): url is string => Boolean(url && url.trim().length > 0));
+
+    const reviewData: FundraiserReviewData = {
+        companyName: company?.companyLegalName ?? undefined,
+        brandName: company?.tradingBrandName ?? undefined,
+        registrationType: company?.registrationType ?? undefined,
+        registrationNumber: company?.registrationNumber ?? undefined,
+        registrationDate: company?.dateOfRegistration ?? undefined,
+        companyWebsite: company?.companyWebsite ?? undefined,
+        businessAddress: company?.businessAddress ?? undefined,
+        registeredAddress: company?.registeredAddress ?? undefined,
+        companyEmail: company?.companyEmail ?? undefined,
+        companyPhone: company?.companyPhone ?? undefined,
+        businessDescription: docs?.businessDescription ?? undefined,
+        businessSector: docs?.businessSector ?? undefined,
+        businessSize: docs?.businessSize ?? undefined,
+        instrumentType: docs?.instrumentType ?? undefined,
+        fundingTarget: docs?.fundingTarget ?? undefined,
+        investmentRound: docs?.investmentRound ?? undefined,
+        socialLinks,
+        hasPitchDeck: Boolean(docs?.fundraisingDeckDocumentPathOrKey),
+        hasCacCertificate: Boolean(docs?.cacRegistrationCertificateDocumentPathOrKey),
+        hasProductDemo: hasDemo,
+        repFullName: rep?.representativeFullName ?? undefined,
+        repJobTitle: rep?.representativeJobTitle ?? undefined,
+        repPhoneNumber: rep?.representativePhoneNumber ?? undefined,
+        repEmail: rep?.representativeEmail ?? undefined,
+        repNationality: rep?.representativeNationality ?? undefined,
+        repResidence: rep?.representativeCountryOfResidence ?? undefined,
+        repAddress: rep?.representativeAddress ?? undefined,
+        govIdLabel: kyc?.idType ?? undefined,
+        hasGovId: Boolean(kyc?.governmentIdDocumentPathOrKey),
+        hasProofOfAddress: Boolean(kyc?.proofOfAddressDocumentPathOrKey),
+    };
 
     const history: FundraiserApplicationHistoryItem[] = [];
     if (onboarding.submittedAt) {
@@ -64,14 +107,13 @@ export function buildFundraiserApplicationViewModel(
 
     return {
         companyName:
-            profile?.company?.companyLegalName ||
-            profile?.company?.tradingBrandName ||
+            company?.companyLegalName ||
+            company?.tradingBrandName ||
             "—",
         applicationReference: onboarding.applicationReference || "—",
         submissionDate: onboarding.submittedAt || "",
         status,
-        representativeFullName:
-            profile?.representative?.representativeFullName ?? null,
+        representativeFullName: rep?.representativeFullName ?? null,
         summary: {
             businessSector: docs?.businessSector || "—",
             proposedInvestmentType: docs?.instrumentType || "—",
@@ -109,6 +151,7 @@ export function buildFundraiserApplicationViewModel(
             },
         ],
         history,
+        reviewData,
         onboarding,
     };
 }

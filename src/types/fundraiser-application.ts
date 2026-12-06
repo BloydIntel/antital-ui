@@ -1,3 +1,4 @@
+import { FundraiserReviewData } from "@/components/onboarding/organisms/fundraiser/FundraiserReview";
 import type { OnboardingResponse } from "@/types/onboarding";
 
 export type FundraiserScreeningStatus =
@@ -62,4 +63,5 @@ export interface FundraiserApplicationViewModel {
     kycItems: FundraiserKycVerificationItem[];
     history: FundraiserApplicationHistoryItem[];
     onboarding: OnboardingResponse;
+    reviewData: FundraiserReviewData;
 }

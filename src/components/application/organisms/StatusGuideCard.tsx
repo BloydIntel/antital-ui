@@ -3,6 +3,7 @@
 import { TYPOGRAPHY } from "@/constants/styles";
 import { cn } from "@/lib/utils";
 import type { FundraiserScreeningStatus } from "@/types/fundraiser-application";
+import { STATUS_BADGE_STYLES } from "./ApplicationOverviewCard";
 
 interface StatusGuideCardProps {
     activeStatus: FundraiserScreeningStatus;
@@ -10,78 +11,83 @@ interface StatusGuideCardProps {
 
 interface GuideEntry {
     status: FundraiserScreeningStatus;
-    badgeLabel: string;
     description: string;
-    badgeClass: string;
-    activeBorderClass: string;
+    activeCardClass: string;
+    activeBadgeBorderClass: string;
 }
 
 const GUIDE_ENTRIES: readonly GuideEntry[] = [
     {
         status: "PendingScreening",
-        badgeLabel: "Pending Screening",
         description: "Submitted and awaiting initial review — view your application.",
-        badgeClass: "bg-[#FFF9EB] text-[#D4A017] border-[#F3E2B3]",
-        activeBorderClass: "border-[#F3E2B3] bg-[#FFFDF7]",
+        activeCardClass: "border-[#F4B942] bg-[#FDF5E3]",
+        activeBadgeBorderClass: "border-[#F8D58E]",
     },
     {
         status: "InformationRequested",
-        badgeLabel: "Information Requested",
         description: "Antital needs more information — view the request, respond and resubmit.",
-        badgeClass: "bg-[#F3F4F6] text-[#6B7280] border-[#E5E7EB]",
-        activeBorderClass: "border-[#D1D5DB] bg-[#F9FAFB]",
+        activeCardClass: "border-[#6E64D8] bg-[#EBE9FD]",
+        activeBadgeBorderClass: "border-[#C3AEE6]",
     },
     {
         status: "PreApproved",
-        badgeLabel: "Pre- Approved",
         description: "You may proceed to fundraising preparation — Create Fundraise becomes available.",
-        badgeClass: "bg-[#F2F7E6] text-[#5B7A1A] border-[#D4E6A8]",
-        activeBorderClass: "border-[#84A93C] bg-[#F9FCF3]",
+        activeCardClass: "border-[#3A8721] bg-[#FAFFF2]",
+        activeBadgeBorderClass: "border-[#3A8721]",
     },
     {
         status: "Rejected",
-        badgeLabel: "Rejected",
         description: "Your application did not pass initial screening — view the decision and next steps.",
-        badgeClass: "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]",
-        activeBorderClass: "border-[#FCA5A5] bg-[#FFF8F8]",
+        activeCardClass: "border-[#F6C7C8] bg-[#FCEDED]",
+        activeBadgeBorderClass: "border-[#F6C7C8]",
     },
     {
         status: "UnderReassessment",
-        badgeLabel: "Under Reassessment",
         description: "Antital is reviewing an earlier decision again — you will be notified of the outcome.",
-        badgeClass: "bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]",
-        activeBorderClass: "border-[#93C5FD] bg-[#F8FBFF]",
+        activeCardClass: "border-[#4382CB] bg-[#E4EEFB]",
+        activeBadgeBorderClass: "border-[#3F5F8D]",
     },
 ];
 
 export function StatusGuideCard({ activeStatus }: StatusGuideCardProps) {
     return (
-        <section className="bg-white rounded-2xl border border-[#ECECEC] p-6 space-y-4">
-            <h2 className="text-[18px] font-semibold text-[#1B1B1B]" style={TYPOGRAPHY.heading}>
+        <section className="bg-white rounded-lg border border-[#ECECEC] space-y-4">
+            <h2
+                className="text-[16px] text-[#1B1B1B] border-b border-[#EAEAEA] p-4"
+                style={{ ...TYPOGRAPHY.body, fontWeight: 500 }}
+            >
                 Status Guide
             </h2>
 
-            <div className="space-y-3">
+            <div className="space-y-3 p-4">
                 {GUIDE_ENTRIES.map((entry) => {
                     const isCurrent = entry.status === activeStatus;
+                    const badge = STATUS_BADGE_STYLES[entry.status];
 
                     return (
                         <div
                             key={entry.status}
                             className={cn(
-                                "rounded-xl border p-3 flex items-center gap-3.5 transition-colors",
-                                isCurrent ? entry.activeBorderClass : "border-[#F3F4F6] bg-white opacity-80"
+                                "rounded-lg border p-2 flex items-center gap-3.5 transition-colors",
+                                isCurrent ? entry.activeCardClass : "border-[#F3F4F6] bg-white opacity-80"
                             )}
                         >
                             <span
                                 className={cn(
-                                    "inline-flex items-center justify-center px-2.5 py-1 rounded-md text-[11px] font-medium border shrink-0 min-w-[118px] text-center",
-                                    entry.badgeClass
+                                    "inline-flex items-center justify-center px-2.5 py-1 rounded-md text-[11px] font-medium border shrink-0 w-[143px] text-center",
+                                    badge.className,
+                                    isCurrent && entry.activeBadgeBorderClass
                                 )}
                             >
-                                {entry.badgeLabel}
+                                {badge.label}
                             </span>
-                            <p className="text-[12px] text-[#4B5563] leading-snug" style={TYPOGRAPHY.body}>
+                            <p
+                                className={cn(
+                                    "text-[14px]",
+                                    isCurrent ? "text-[#1B1B1B]" : "text-[#A8A8A8]"
+                                )}
+                                style={TYPOGRAPHY.body}
+                            >
                                 {entry.description}
                             </p>
                         </div>

@@ -9,36 +9,47 @@ interface ApplicationHistoryCardProps {
 
 export function ApplicationHistoryCard({ items }: ApplicationHistoryCardProps) {
     return (
-        <section className="bg-white rounded-2xl border border-[#ECECEC] p-6 space-y-4">
-            <h2 className="text-[18px] font-semibold text-[#1B1B1B]" style={TYPOGRAPHY.heading}>
+        <section className="bg-white rounded-lg border border-[#ECECEC] space-y-4">
+            <h2
+                className="text-[16px] text-[#1B1B1B] border-b border-[#EAEAEA] p-4"
+                style={{ ...TYPOGRAPHY.body, fontWeight: 500 }}
+            >
                 History
             </h2>
 
-            {items.length === 0 ? (
-                <p className="text-[13px] text-[#6B7280]" style={TYPOGRAPHY.body}>
-                    No status updates recorded yet.
-                </p>
-            ) : (
-                <ol className="relative space-y-4 pl-5 before:content-[''] before:absolute before:left-[5px] before:top-2 before:bottom-2 before:w-[1px] before:bg-[#E5E7EB]">
-                    {items.map((item, idx) => (
-                        <li key={item.id} className="relative">
-                            <span
-                                className={
-                                    idx === 0
-                                        ? "absolute -left-5 top-1.5 w-2.5 h-2.5 rounded-full bg-[#A7B832] ring-4 ring-[#F4F8EC]"
-                                        : "absolute -left-5 top-1.5 w-2.5 h-2.5 rounded-full bg-[#D1D5DB]"
-                                }
-                            />
-                            <p className="text-[13px] font-medium text-[#1B1B1B]" style={TYPOGRAPHY.body}>
-                                {item.title}
-                            </p>
-                            {item.timestamp && (
-                                <p className="text-[11px] text-[#9CA3AF] mt-0.5">{item.timestamp}</p>
-                            )}
-                        </li>
-                    ))}
-                </ol>
-            )}
+            <div className="p-4">
+                {items.length === 0 ? (
+                    <p className="text-[13px] text-[#6B7280]" style={TYPOGRAPHY.body}>
+                        No status updates recorded yet.
+                    </p>
+                ) : (
+                    <ol className="space-y-1">
+                        {items.map((item, idx) => {
+                            const isLast = idx === items.length - 1;
+
+                            return (
+                                <li key={item.id} className="flex items-stretch gap-3.5">
+                                    <div className="flex flex-col items-center pt-1">
+                                        <span className="w-2.5 h-2.5 rounded-full bg-[#EAEAEA] shrink-0" />
+                                        <span className="w-[1px] flex-1 bg-[#EAEAEA] my-1 min-h-[24px]" />
+                                    </div>
+
+                                    <div className={isLast ? "pb-1" : "pb-3.5"}>
+                                        <p className="text-[14px] text-[#1B1B1B] leading-snug" style={TYPOGRAPHY.body}>
+                                            {item.title}
+                                        </p>
+                                        {item.timestamp && (
+                                            <p className="text-[12px] text-[#858585] mt-0.5">
+                                                {item.timestamp}
+                                            </p>
+                                        )}
+                                    </div>
+                                </li>
+                            );
+                        })}
+                    </ol>
+                )}
+            </div>
         </section>
     );
 }

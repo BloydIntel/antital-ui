@@ -28,7 +28,6 @@ export type NavMainItem = {
   iconClassName?: string
   isActive?: boolean
   disabled?: boolean
-  lockedBlur?: boolean
   action?: "logout"
   items?: {
     title: string
@@ -63,6 +62,7 @@ export function NavMain({
       <SidebarMenu>
         {items.map((item) => {
           const isLocked = Boolean(item.disabled)
+          const lockedTextClass = isLocked ? "text-[#EAEAEA] hover:text-[#EAEAEA]" : undefined
 
           return (
             <Collapsible
@@ -73,30 +73,36 @@ export function NavMain({
             >
               <SidebarMenuItem
                 aria-disabled={isLocked || undefined}
-                className={cn(
-                  isLocked && "pointer-events-none select-none opacity-40",
-                  item.lockedBlur && "blur-[1px]"
-                )}
+                className={cn(isLocked && "pointer-events-none select-none text-[#EAEAEA]")}
               >
                 {item.items?.length ? (
                   <>
                     <CollapsibleTrigger asChild disabled={isLocked}>
                       <SidebarMenuButton
                         tooltip={item.title}
-                        className={cn(isLocked ? "cursor-not-allowed" : "cursor-pointer")}
+                        className={cn(
+                          isLocked ? "cursor-not-allowed text-[#EAEAEA] disabled:opacity-100" : "cursor-pointer"
+                        )}
                         isActive={!isLocked && shouldBeOpen(item)}
                         tabIndex={isLocked ? -1 : undefined}
                       >
-                        <Link href={item.url} tabIndex={isLocked ? -1 : undefined}>
+                        <Link
+                          href={item.url}
+                          tabIndex={isLocked ? -1 : undefined}
+                          className={lockedTextClass}
+                        >
                           {item.icon && (
                             <item.icon
                               className={cn(
                                 "size-5 transition-all",
-                                item.iconClassName
+                                item.iconClassName,
+                                isLocked && "text-[#EAEAEA]"
                               )}
                             />
                           )}
-                          <span className="text-[16px]">{item.title}</span>
+                          <span className={cn("text-[16px]", isLocked && "text-[#EAEAEA]")}>
+                            {item.title}
+                          </span>
                         </Link>
                       </SidebarMenuButton>
                     </CollapsibleTrigger>
@@ -106,16 +112,21 @@ export function NavMain({
                           <SidebarMenuSubItem key={subItem.title}>
                             <SidebarMenuSubButton
                               asChild
-                              className={cn(isLocked ? "cursor-not-allowed" : "cursor-pointer")}
+                              className={cn(
+                                isLocked ? "cursor-not-allowed text-[#EAEAEA]" : "cursor-pointer"
+                              )}
                               isActive={!isLocked && pathname === subItem.url}
                             >
                               <Link
                                 href={subItem.url}
                                 tabIndex={isLocked ? -1 : undefined}
+                                className={lockedTextClass}
                                 target={(item.title === "Auth Pages" || item.title === "Errors") ? "_blank" : undefined}
                                 rel={(item.title === "Auth Pages" || item.title === "Errors") ? "noopener noreferrer" : undefined}
                               >
-                                <span>{subItem.title}</span>
+                                <span className={cn(isLocked && "text-[#EAEAEA]")}>
+                                  {subItem.title}
+                                </span>
                               </Link>
                             </SidebarMenuSubButton>
                           </SidebarMenuSubItem>
@@ -126,7 +137,9 @@ export function NavMain({
                 ) : item.action === "logout" ? (
                   <SidebarMenuButton
                     tooltip={item.title}
-                    className={cn(isLocked ? "cursor-not-allowed" : "cursor-pointer")}
+                    className={cn(
+                      isLocked ? "cursor-not-allowed text-[#EAEAEA] disabled:opacity-100" : "cursor-pointer"
+                    )}
                     disabled={isLocked || logoutMutation.isPending}
                     tabIndex={isLocked ? -1 : undefined}
                     onClick={() => {
@@ -134,9 +147,15 @@ export function NavMain({
                     }}
                   >
                     {item.icon && (
-                      <item.icon className={cn("transition-all", item.iconClassName)} />
+                      <item.icon
+                        className={cn(
+                          "transition-all",
+                          item.iconClassName,
+                          isLocked && "text-[#EAEAEA]"
+                        )}
+                      />
                     )}
-                    <span className="text-[16px]">
+                    <span className={cn("text-[16px]", isLocked && "text-[#EAEAEA]")}>
                       {logoutMutation.isPending ? "Logging out…" : item.title}
                     </span>
                   </SidebarMenuButton>
@@ -144,15 +163,29 @@ export function NavMain({
                   <SidebarMenuButton
                     asChild
                     tooltip={item.title}
-                    className={cn(isLocked ? "cursor-not-allowed" : "cursor-pointer")}
+                    className={cn(
+                      isLocked ? "cursor-not-allowed text-[#EAEAEA]" : "cursor-pointer"
+                    )}
                     isActive={!isLocked && isItemActive(item)}
                     tabIndex={isLocked ? -1 : undefined}
                   >
-                    <Link href={item.url} tabIndex={isLocked ? -1 : undefined}>
+                    <Link
+                      href={item.url}
+                      tabIndex={isLocked ? -1 : undefined}
+                      className={lockedTextClass}
+                    >
                       {item.icon && (
-                        <item.icon className={cn("transition-all", item.iconClassName)} />
+                        <item.icon
+                          className={cn(
+                            "transition-all",
+                            item.iconClassName,
+                            isLocked && "text-[#EAEAEA]"
+                          )}
+                        />
                       )}
-                      <span className="text-[16px]">{item.title}</span>
+                      <span className={cn("text-[16px]", isLocked && "text-[#EAEAEA]")}>
+                        {item.title}
+                      </span>
                     </Link>
                   </SidebarMenuButton>
                 )}

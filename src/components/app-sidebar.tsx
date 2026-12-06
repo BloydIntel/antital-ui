@@ -115,22 +115,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       {
         label: "First part",
         items: [
-          { title: "Application", url: "/application", icon: ClipboardCheck, disabled: false, lockedBlur: false },
-          { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, disabled: preApprovalLocked, lockedBlur: preApprovalLocked },
-          { title: "Campaigns", url: "/campaigns", icon: Megaphone, disabled: preApprovalLocked, lockedBlur: preApprovalLocked },
-          { title: "Investors", url: "/investors", icon: Users, disabled: dueDiligenceLocked, lockedBlur: dueDiligenceLocked },
-          { title: "Analytics", url: "/analytics", icon: ChartLine, disabled: dueDiligenceLocked, lockedBlur: dueDiligenceLocked },
-          { title: "Disbursement", url: "/disbursement", icon: BadgeDollarSign, disabled: dueDiligenceLocked, lockedBlur: dueDiligenceLocked },
-          { title: "Documents", url: "/documents", icon: FileText, disabled: preApprovalLocked, lockedBlur: preApprovalLocked },
+          { title: "Application", url: "/application", icon: ClipboardCheck, disabled: false },
+          { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard, disabled: preApprovalLocked },
+          { title: "Campaigns", url: "/campaigns", icon: Megaphone, disabled: preApprovalLocked },
+          { title: "Investors", url: "/investors", icon: Users, disabled: dueDiligenceLocked },
+          { title: "Analytics", url: "/analytics", icon: ChartLine, disabled: dueDiligenceLocked },
+          { title: "Disbursement", url: "/disbursement", icon: BadgeDollarSign, disabled: dueDiligenceLocked },
+          { title: "Documents", url: "/documents", icon: FileText, disabled: preApprovalLocked },
         ],
       },
       {
         label: "Second part",
         items: [
-          { title: "Access Chat", url: "/access-chat", icon: MessageCircle, disabled: preApprovalLocked, lockedBlur: preApprovalLocked },
-          { title: "Help Center", url: "/help-center", icon: MessageCircleQuestionMark, disabled: preApprovalLocked, lockedBlur: preApprovalLocked },
-          { title: "Settings", url: "/settings", icon: Settings, disabled: preApprovalLocked, lockedBlur: preApprovalLocked },
-          { title: "Log Out", url: "#", icon: LogOut, action: "logout" as const, disabled: preApprovalLocked, lockedBlur: preApprovalLocked },
+          { title: "Access Chat", url: "/access-chat", icon: MessageCircle, disabled: preApprovalLocked },
+          { title: "Help Center", url: "/help-center", icon: MessageCircleQuestionMark, disabled: preApprovalLocked },
+          { title: "Settings", url: "/settings", icon: Settings, disabled: preApprovalLocked },
+          { title: "Log Out", url: "#", icon: LogOut, action: "logout" as const, disabled: preApprovalLocked },
         ],
       },
     ];

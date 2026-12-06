@@ -11,6 +11,7 @@ import { KycVerificationCard } from "@/components/application/organisms/KycVerif
 import { StatusGuideCard } from "@/components/application/organisms/StatusGuideCard";
 import { ApplicationSummaryCard } from "@/components/application/organisms/ApplicationSummaryCard";
 import { ApplicationHistoryCard } from "@/components/application/organisms/ApplicationHistoryCard";
+import { FundraiserApplicationSkeleton } from "@/components/skeletons/FundraiserApplicationSkeleton";
 
 
 function formatDisplayDate(isoString?: string | null): string {
@@ -42,24 +43,7 @@ export function FundraiserApplicationView() {
     }, [onboarding]);
 
     if (isLoading || !viewModel) {
-        return (
-            <div className="space-y-6">
-                <div className="space-y-1">
-                    <div className="h-7 w-48 rounded-md bg-[#E5E7EB] animate-pulse" />
-                    <div className="h-4 w-64 rounded-md bg-[#EFEFEF] animate-pulse" />
-                </div>
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div className="lg:col-span-7 space-y-6">
-                        <div className="h-64 rounded-2xl bg-white border border-[#ECECEC] animate-pulse" />
-                        <div className="h-52 rounded-2xl bg-white border border-[#ECECEC] animate-pulse" />
-                    </div>
-                    <div className="lg:col-span-5 space-y-6">
-                        <div className="h-72 rounded-2xl bg-white border border-[#ECECEC] animate-pulse" />
-                        <div className="h-48 rounded-2xl bg-white border border-[#ECECEC] animate-pulse" />
-                    </div>
-                </div>
-            </div>
-        );
+        return <FundraiserApplicationSkeleton />;
     }
 
     const formattedHistory = viewModel.history.map((entry) => ({
@@ -78,8 +62,8 @@ export function FundraiserApplicationView() {
                 </p>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div className="lg:col-span-7 space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+                <div className="lg:col-span-1 space-y-6">
                     <ApplicationOverviewCard
                         companyName={viewModel.companyName}
                         applicationReference={viewModel.applicationReference}
@@ -99,7 +83,7 @@ export function FundraiserApplicationView() {
                     <StatusGuideCard activeStatus={viewModel.status} />
                 </div>
 
-                <div className="lg:col-span-5 space-y-6">
+                <div className="lg:col-span-1 space-y-6">
                     <ApplicationSummaryCard
                         businessSector={viewModel.summary.businessSector}
                         proposedInvestmentType={viewModel.summary.proposedInvestmentType}
@@ -109,7 +93,8 @@ export function FundraiserApplicationView() {
                         cacCertificateStatus={viewModel.summary.cacCertificateStatus}
                         productDemoStatus={viewModel.summary.productDemoStatus}
                         kycDocumentsStatus={viewModel.summary.kycDocumentsStatus}
-                        onViewSubmittedApplication={() => router.push("/onboarding/fundraiser/review")}
+                        applicationReference={viewModel.applicationReference}
+                        reviewData={viewModel.reviewData}
                     />
 
                     <ApplicationHistoryCard items={formattedHistory} />
