@@ -25,8 +25,13 @@ import {
   type DecisionType,
 } from "@/components/fundraiser-management/molecules/DecisionDialog";
 import { DocumentPreviewDialog } from "@/components/fundraiser-management/molecules/DocumentPreviewDialog";
+import {
+  FundraiserCompanyLogo,
+  FundraiserDetailCard as Card,
+  FundraiserDetailDefinition as DefinitionItem,
+  FundraiserStatusBadge as StatusBadge,
+} from "@/components/fundraiser-management/molecules/FundraiserDetailPrimitives";
 import type {
-  ApplicationStatus,
   FundraiserApplication,
   FundraiserDocument,
 } from "@/components/fundraiser-management/types";
@@ -44,6 +49,8 @@ interface FundraiserApplicationPageProps {
   applicationId: string;
 }
 
+const MOCK_DOCUMENT_REVIEW = true;
+
 function cloneApplication(
   application: FundraiserApplication,
 ): FundraiserApplication {
@@ -56,66 +63,6 @@ function cloneApplication(
   };
 }
 
-function statusClass(status: ApplicationStatus) {
-  if (status === "Approved" || status === "Pre-approved")
-    return "border-[#BCE8B7] bg-[#F6FFF4] text-[#36A72E]";
-  if (status === "Rejected")
-    return "border-[#F1C6C6] bg-[#FFF9F9] text-[#D11313]";
-  if (status === "Information Requested")
-    return "border-[#DDCFF4] bg-[#FBF9FF] text-[#A790CE]";
-  if (status === "In Review")
-    return "border-[#C8DDF4] bg-[#F7FBFF] text-[#4282D5]";
-  return "border-[#F3DFB3] bg-[#FFFDF5] text-[#E9AA31]";
-}
-function StatusBadge({ status }: { status: ApplicationStatus | string }) {
-  return (
-    <Badge
-      variant="outline"
-      className={`rounded-md px-2 py-1 text-[11px] font-normal ${statusClass(status as ApplicationStatus)}`}
-    >
-      {status}
-    </Badge>
-  );
-}
-function Card({
-  title,
-  children,
-  action,
-  className = "",
-}: {
-  title: string;
-  children: React.ReactNode;
-  action?: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section
-      className={`overflow-hidden rounded-xl border border-[#E0E7ED] bg-white ${className}`}
-    >
-      <div className="flex items-center justify-between border-b border-[#E7E7E7] px-4 py-4">
-        <h2 className="text-base font-medium text-[#063C34]">{title}</h2>
-        {action}
-      </div>
-      <div className="p-4">{children}</div>
-    </section>
-  );
-}
-function DefinitionItem({
-  label,
-  value,
-  className = "",
-}: {
-  label: string;
-  value: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={className}>
-      <dt className="text-xs text-[#858585]">{label}</dt>
-      <dd className="mt-2 text-sm leading-5 text-[#252525]">{value}</dd>
-    </div>
-  );
-}
 function DocumentRow({
   document,
   onOpen,
@@ -126,6 +73,7 @@ function DocumentRow({
   onDownload: () => void;
 }) {
   const reviewed = document.reviewStatus === "Reviewed";
+  const displayStatus = reviewed ? "Reviewed" : document.reviewStatus === "Replacement Requested" ? "Changes Requested" : document.reviewStatus;
   const metadata = [document.fileType, document.size, document.uploadedAt ? `Uploaded ${document.uploadedAt}` : undefined]
     .filter(Boolean)
     .join(" · ");
@@ -143,7 +91,7 @@ function DocumentRow({
           {metadata && <p className="mt-1 text-xs text-[#858585]">{metadata}</p>}
         </div>
       </div>
-      <StatusBadge status={reviewed ? "Reviewed" : document.reviewStatus} />
+      <StatusBadge status={displayStatus} />
       <div className="flex items-center justify-end gap-2">
         <OnboardingButton
           variant="plain"
@@ -168,16 +116,6 @@ function DocumentRow({
     </div>
   );
 }
-function CompanyLogo({ src, className = "h-12 w-12" }: { src?: string; className?: string }) {
-  return (
-    <span className={`flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E7E7E7] bg-white ${className}`}>
-      {/* Runtime logo URLs are supplied by the API and intentionally are not optimized by next/image. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {src && <img src={src} alt="Company logo" className="h-full w-full object-contain" />}
-    </span>
-  );
-}
-
 export function FundraiserApplicationPage({
   applicationId,
 }: FundraiserApplicationPageProps) {
@@ -197,6 +135,7 @@ export function FundraiserApplicationPage({
     "preview",
   );
   const [decisionType, setDecisionType] = useState<DecisionType | null>(null);
+  const [replacementDocument, setReplacementDocument] = useState<FundraiserDocument | null>(null);
   const [newNote, setNewNote] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   useEffect(() => {
@@ -247,6 +186,35 @@ export function FundraiserApplicationPage({
     note: string,
     replacementRequested = false,
   ) => {
+    if (MOCK_DOCUMENT_REVIEW) {
+      setApplication((current) =>
+        current
+          ? {
+              ...current,
+              documents: current.documents.map((item) =>
+                item.id === document.id
+                  ? {
+                      ...item,
+                      reviewStatus: replacementRequested
+                        ? "Replacement Requested"
+                        : "Reviewed",
+                      reviewedAt: "Just now",
+                      reviewerName: "Admin Admin",
+                      reviewerRole: "Super Admin",
+                      internalNotes: note,
+                    }
+                  : item,
+              ),
+            }
+          : current,
+      );
+      setFeedback(
+        replacementRequested
+          ? `Replacement requested for ${document.name}.`
+          : `${document.name} marked as reviewed.`,
+      );
+      return;
+    }
     const result = replacementRequested
       ? await mutations.requestReplacement.mutateAsync({
           documentKey: document.id,
@@ -265,6 +233,16 @@ export function FundraiserApplicationPage({
   };
   const handleDecision = async (note: string) => {
     if (!decisionType) return;
+    if (decisionType === "replacement") {
+      const lines = note.split("\n");
+      const documentName = lines.find((line) => line.startsWith("Document:"))?.replace("Document:", "").trim() ?? "";
+      const selected = application.documents.find((document) => document.name === documentName);
+      if (!selected) return;
+      const result = await mutations.requestReplacement.mutateAsync({ documentKey: selected.id, internalNotes: note });
+      setApplication(toFundraiserApplication(result));
+      setFeedback(`Changes requested for ${selected.name}.`);
+      return;
+    }
     if (decisionType === "information") {
       const lines = note.split("\n");
       const documentName =
@@ -353,7 +331,7 @@ export function FundraiserApplicationPage({
       </button>
       <section className="flex flex-col gap-5 rounded-xl border border-[#E0E7ED] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center gap-4">
-          <CompanyLogo src={application.company.logoUrl} className="h-16 w-16 rounded-full" />
+          <FundraiserCompanyLogo src={application.company.logoUrl} className="h-16 w-16 rounded-full" />
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold">
@@ -490,7 +468,7 @@ export function FundraiserApplicationPage({
           </Card>
           <Card title="Company’s Details">
             <div className="flex items-center gap-3 border-b border-[#EEEEEE] pb-5">
-              <CompanyLogo src={application.company.logoUrl} />
+              <FundraiserCompanyLogo src={application.company.logoUrl} />
               <div>
                 <p className="text-xs text-[#858585]">Company logo</p>
                 <p className="mt-1 text-sm font-medium">
@@ -727,7 +705,7 @@ export function FundraiserApplicationPage({
             </div>
           </Card>
           <Card title="Audit Trail">
-            <div className="relative space-y-5 pl-6 before:absolute before:bottom-1 before:left-[5px] before:top-1 before:w-px before:bg-[#E6EEF0]">
+            <div className="relative max-h-[520px] overflow-y-auto space-y-5 pl-6 pr-2 before:absolute before:bottom-1 before:left-[5px] before:top-1 before:w-px before:bg-[#E6EEF0]">
               {application.auditTrail.map((event) => (
                 <div key={event.id} className="relative">
                   <span className="absolute -left-[25px] top-1 h-3 w-3 rounded-full border-2 border-white bg-[#E1E6E6] ring-1 ring-[#E1E6E6]" />
@@ -761,13 +739,18 @@ export function FundraiserApplicationPage({
         representativeName={application.representative.name}
         onClose={() => setSelectedDocument(null)}
         onReviewed={handleReviewed}
+        onRequestReplacement={(document) => { setSelectedDocument(null); setReplacementDocument(document); setDecisionType("replacement"); }}
+        onAccessDocumentRevision={async (document, revision) => {
+          const access = await adminFundraiserApplicationsService.accessDocumentRevision(applicationId, document.id, revision.id);
+          return access.url;
+        }}
       />
       <DecisionDialog
         type={decisionType}
         companyName={application.companyName}
         registrationNumber={application.registrationNumber}
-        documents={reviewableDocuments}
-        onClose={() => setDecisionType(null)}
+        documents={decisionType === "replacement" && replacementDocument ? [replacementDocument] : reviewableDocuments}
+        onClose={() => { setDecisionType(null); setReplacementDocument(null); }}
         onConfirm={handleDecision}
       />
     </main>

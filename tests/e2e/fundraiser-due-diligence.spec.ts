@@ -14,10 +14,10 @@ const initialPipeline = {
   currentStage: "LegalCompliance",
   stages: [
     { key: "LegalCompliance", name: "Legal & Compliance Review", status: "NotStarted", assignedReviewer: null, reviewDate: null, decision: null, canStart: true },
-    { key: "BusinessFinancial", name: "Business & Financial Review", status: "Locked", assignedReviewer: null, reviewDate: null, decision: null, canStart: false },
-    { key: "Management", name: "Management Review", status: "Locked", assignedReviewer: null, reviewDate: null, decision: null, canStart: false },
-    { key: "InvestmentCommittee", name: "Investment Committee Approval", status: "Locked", assignedReviewer: null, reviewDate: null, decision: null, canStart: false },
-    { key: "RegulatoryClearance", name: "Regulatory Clearance", status: "Locked", assignedReviewer: null, reviewDate: null, decision: null, canStart: false },
+    { key: "BusinessFinancial", name: "Business & Financial Review", status: "NotStarted", assignedReviewer: null, reviewDate: null, decision: null, canStart: false },
+    { key: "Management", name: "Management Review", status: "NotStarted", assignedReviewer: null, reviewDate: null, decision: null, canStart: false },
+    { key: "InvestmentCommittee", name: "Investment Committee Approval", status: "NotStarted", assignedReviewer: null, reviewDate: null, decision: null, canStart: false },
+    { key: "RegulatoryClearance", name: "Regulatory Clearance", status: "NotStarted", assignedReviewer: null, reviewDate: null, decision: null, canStart: false },
   ],
 };
 
@@ -48,6 +48,8 @@ function apiResponse<T>(value: T) {
 }
 
 async function mockAdminSession(page: Page) {
+  let stageStarted = false;
+
   await page.addInitScript(() => {
     localStorage.setItem("access_token", "due-diligence-test-token");
     localStorage.setItem("refresh_token", "due-diligence-test-refresh-token");
@@ -70,12 +72,13 @@ async function mockAdminSession(page: Page) {
     }
 
     if (url.includes(`/api/admin/fundraisers/${applicationId}/due-diligence/stages/LegalCompliance/start`) && method === "POST") {
+      stageStarted = true;
       await route.fulfill({ json: apiResponse(startedPipeline) });
       return;
     }
 
     if (url.includes(`/api/admin/fundraisers/${applicationId}/due-diligence`) && method === "GET") {
-      await route.fulfill({ json: apiResponse(initialPipeline) });
+      await route.fulfill({ json: apiResponse(stageStarted ? startedPipeline : initialPipeline) });
       return;
     }
 
@@ -108,7 +111,7 @@ async function mockAdminSession(page: Page) {
 }
 
 test.describe("fundraiser due-diligence pipeline", () => {
-  test("renders the selected fundraiser and locked sequential stages", async ({ page }) => {
+  test("renders every stage as not started and locks only later actions", async ({ page }) => {
     await mockAdminSession(page);
 
     await page.goto("/fundraiser-management/due-diligence/101");
@@ -131,11 +134,12 @@ test.describe("fundraiser due-diligence pipeline", () => {
       "Regulatory Clearance",
     ]) {
       const row = page.getByRole("row").filter({ hasText: stageName });
-      await expect(row.getByText("Locked", { exact: true })).toHaveCount(2);
+      await expect(row.getByText("Not Started", { exact: true })).toHaveCount(1);
+      await expect(row.getByText("Locked", { exact: true })).toHaveCount(1);
     }
   });
 
-  test("starts the current stage and reflects the persisted In Review state", async ({ page }) => {
+  test("starts the current stage and opens its detail page", async ({ page }) => {
     await mockAdminSession(page);
 
     await page.goto("/fundraiser-management/due-diligence/101");
@@ -143,9 +147,13 @@ test.describe("fundraiser due-diligence pipeline", () => {
 
     await page.getByRole("button", { name: "Review", exact: true }).click();
 
+    await expect(page).toHaveURL(/\/fundraiser-management\/due-diligence\/101\/legal$/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/fundraiser-management\/due-diligence\/101$/);
+    await page.reload();
     await expect(page.getByText("In Review", { exact: true }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
     await expect(page.getByText("Daniel Okafor", { exact: true })).toBeVisible();
   });
 });

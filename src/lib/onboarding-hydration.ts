@@ -315,6 +315,10 @@ export function buildFormPatchFromOnboarding(
       patch.cacRegistrationCertificateDocumentPathOrKey =
         docs.cacRegistrationCertificateDocumentPathOrKey;
     }
+    patch.cacRegistrationCertificateDocumentFileName = docs.cacRegistrationCertificateDocumentFileName ?? null;
+    patch.cacRegistrationCertificateDocumentSizeBytes = docs.cacRegistrationCertificateDocumentSizeBytes ?? null;
+    patch.cacRegistrationCertificateDocumentUploadedAtUtc = docs.cacRegistrationCertificateDocumentUploadedAtUtc ?? null;
+    patch.cacRegistrationCertificateDocumentContentType = docs.cacRegistrationCertificateDocumentContentType ?? null;
     if (docs.fundraisingDeckDocumentPathOrKey) {
       patch.fundraisingDeckDocumentPathOrKey = docs.fundraisingDeckDocumentPathOrKey;
     }

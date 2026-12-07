@@ -9,13 +9,14 @@ import { Textarea } from "@/components/ui/textarea"
 import { SuccessDialogContent } from "@/components/fundraiser-management/molecules/SuccessDialogContent"
 import { useDialogDismiss } from "@/hooks/use-dialog-dismiss"
 
-export type DecisionType = "reject" | "information" | "preapprove"
+export type DecisionType = "reject" | "information" | "replacement" | "preapprove"
 
 interface DecisionDialogProps {
   type: DecisionType | null
   companyName: string
   registrationNumber: string
   documents?: FundraiserDocument[]
+  successActionLabel?: string
   onClose: () => void
   onConfirm: (note: string) => void | Promise<void>
 }
@@ -23,18 +24,22 @@ interface DecisionDialogProps {
 const copy: Record<DecisionType, { title: string; heading: string; description: string; action: string; placeholder: string }> = {
   reject: { title: "Reject Application", heading: "Reject Application?", description: "This application will be marked as rejected and the applicant will be notified.", action: "Confirm Rejection", placeholder: "Explain the reason for rejection..." },
   information: { title: "Request Additional Information", heading: "Request Additional Information", description: "The applicant will be notified to provide the information required to continue screening.", action: "Send Request", placeholder: "Describe the information or documents required..." },
+  replacement: { title: "Request Changes", heading: "", description: "", action: "Send Request", placeholder: "Visible only to authorized administrators and reviewers" },
   preapprove: { title: "Pre-approve Company?", heading: "Pre-Approve Company?", description: "Are you sure you want to pre-approve this company? This will allow the company to proceed with creating a fundraising application.", action: "Confirm Pre-Approval", placeholder: "Visible only to authorized administrators and reviewers" },
 }
 
-export function DecisionDialog({ type, companyName, registrationNumber, documents = [], onClose, onConfirm }: DecisionDialogProps) {
+export function DecisionDialog({ type, companyName, registrationNumber, documents = [], successActionLabel, onClose, onConfirm }: DecisionDialogProps) {
   const [note, setNote] = useState("")
   const [requestedDocumentId, setRequestedDocumentId] = useState("")
+  const [correction, setCorrection] = useState("")
   const [reason, setReason] = useState("")
   const [instruction, setInstruction] = useState("")
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submittedDocumentName, setSubmittedDocumentName] = useState("")
   const isInformation = type === "information"
+  const isReplacement = type === "replacement"
+  const isRequestForm = isInformation || isReplacement
   const selectedDocument = documents.find((document) => document.id === requestedDocumentId) ?? documents[0]
   const previousType = useRef<DecisionType | null>(null)
 
@@ -42,6 +47,7 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
     if (previousType.current === type) return
     previousType.current = type
     setNote("")
+    setCorrection("")
     setReason("")
     setInstruction("")
     setRequestedDocumentId(documents[0]?.id ?? "")
@@ -50,7 +56,7 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
     setSubmittedDocumentName("")
   }, [documents, type])
 
-  const hasUnsavedChanges = !success && Boolean(note.trim() || reason.trim() || instruction.trim())
+  const hasUnsavedChanges = !success && Boolean(note.trim() || correction.trim() || reason.trim() || instruction.trim())
   const dismiss = () => {
     if (hasUnsavedChanges && !window.confirm("Discard your unsaved request?")) return
     onClose()
@@ -60,29 +66,26 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
   if (!type) return null
 
   const content = copy[type]
-  const initials = companyName
-    .split(/\s+/)
-    .map((word) => word[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase()
-  const documentMetadata = [registrationNumber, selectedDocument?.fileType, selectedDocument?.size, selectedDocument?.uploadedAt ? `Uploaded ${selectedDocument.uploadedAt}` : undefined]
-    .filter(Boolean)
-    .join(" • ")
-  const canSubmit = isInformation
-    ? Boolean(reason.trim() && instruction.trim() && note.trim())
+  const replacementDocumentName = selectedDocument?.name === "Memorandum Articles"
+    ? "Memorandum and Articles of Association"
+    : selectedDocument?.name ?? ""
+  const canSubmit = isRequestForm
+    ? Boolean((!isReplacement || correction.trim()) && reason.trim() && instruction.trim() && note.trim())
     : Boolean(note.trim())
 
   const handleConfirm = async () => {
     if (!canSubmit) return
 
     try {
-      if (isInformation) {
+      if (isRequestForm) {
         if (!selectedDocument) return
-        const documentName = selectedDocument.name
+        const documentName = isReplacement && selectedDocument.name === "Memorandum Articles"
+          ? "Memorandum and Articles of Association"
+          : selectedDocument.name
         await onConfirm([
           `Document: ${documentName}`,
-          `Reason: ${reason.trim()}`,
+          ...(isReplacement ? [`What needs to be corrected: ${correction.trim()}`, `Reason: ${reason.trim()}`] : []),
+          ...(!isReplacement ? [`Reason: ${reason.trim()}`] : []),
           `Instruction: ${instruction.trim()}`,
           `Internal notes: ${note.trim()}`,
         ].join("\n"))
@@ -96,18 +99,18 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
     }
   }
 
-  const headerIcon = isInformation
+  const headerIcon = isRequestForm
     ? <FileText className="h-5 w-5" />
     : type === "preapprove"
       ? <CheckCircle2 className="h-5 w-5" />
       : <AlertCircle className="h-5 w-5" />
-  const headerIconClass = isInformation
+  const headerIconClass = isRequestForm
     ? "border border-[#E6E6E6] bg-white text-[#8B8B8B]"
     : type === "preapprove"
       ? "bg-[#E6F7E3] text-[#48AF3A]"
       : "bg-[#FFF2F2] text-[#D11313]"
 
-  if (success && isInformation) {
+  if (success && isRequestForm) {
     return (
       <div
         className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55 p-4"
@@ -118,11 +121,11 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
       >
         <div className="w-full max-w-[480px] overflow-hidden rounded-2xl bg-white shadow-2xl">
           <SuccessDialogContent
-            title="Sent to Fundraiser"
+            title={isReplacement ? "Changes Requested Successfully" : "Sent to Fundraiser"}
             titleId="request-success-title"
-            description={<>A request has been submitted for the creation of a new “{submittedDocumentName}” document.</>}
+            description={isReplacement ? <>You&apos;ve successfully requested changes for “{submittedDocumentName}” document</> : <>A request has been submitted for the creation of a new “{submittedDocumentName}” document.</>}
             closeLabel="Close request confirmation"
-            actionLabel={`Back to ${companyName}`}
+            actionLabel={successActionLabel ?? `Back to ${companyName}`}
             onClose={onClose}
           />
         </div>
@@ -138,7 +141,7 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
       aria-labelledby="decision-dialog-title"
       onClick={handleBackdropClick}
     >
-      <div className={`flex w-full max-w-[610px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ${isInformation ? "max-h-[calc(100vh-2rem)]" : ""}`}>
+      <div className={`flex w-full max-w-[610px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ${isRequestForm ? "max-h-[calc(100vh-2rem)]" : ""}`}>
         <div className="flex shrink-0 items-center justify-between border-b border-[#ECECEC] px-6 py-5">
           <div className="flex items-center gap-3">
             <span className={`flex h-9 w-9 items-center justify-center rounded-full ${headerIconClass}`}>
@@ -158,19 +161,20 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
           </button>
         </div>
 
-        {isInformation ? (
+        {isRequestForm ? (
           <div className="min-h-0 space-y-5 overflow-y-auto px-6 py-6">
-            <div className="flex items-center gap-3 rounded-xl border border-[#E7E7E7] p-4">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E7E7E7] text-xs font-medium text-[#5F5F5F]">
-                {initials}
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-medium">{companyName}</p>
-                <p className="mt-1 truncate text-xs text-[#858585]">{documentMetadata}</p>
-              </div>
-            </div>
+            {isReplacement && <p className="text-base leading-6 text-[#858585]">
+              Ask the fundraiser for a new version of <span className="font-medium text-[#252525]">{replacementDocumentName}</span>. The current version is kept in the document history.
+            </p>}
 
-            <div>
+            {isInformation && <div>
+              <div className="mb-5 flex items-center gap-3 rounded-lg border border-[#E7E7E7] p-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F0F1F1] text-sm font-medium text-[#5D5D5D]">{companyName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase()}</span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-[#252525]">{companyName}</p>
+                  <p className="mt-1 text-xs text-[#858585]">{registrationNumber} <span aria-hidden="true">•</span> {selectedDocument?.fileType?.toUpperCase() || "PDF"} <span aria-hidden="true">•</span> {selectedDocument?.size || "4.2 MB"} <span aria-hidden="true">•</span> Uploaded {selectedDocument?.uploadedAt || "Nov 01, 2026"}</p>
+                </div>
+              </div>
               <label htmlFor="requested-document" className="text-sm font-medium">
                 Requested Information / Document<span className="text-[#D11313]">*</span>
               </label>
@@ -189,17 +193,30 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#4E4E4E]" />
               </div>
-            </div>
+            </div>}
+
+            {isReplacement && <div>
+              <label htmlFor="request-correction" className="text-sm font-medium">
+                What needs to be corrected?<span className="text-[#D11313]">*</span>
+              </label>
+              <Textarea
+                id="request-correction"
+                value={correction}
+                onChange={(event) => setCorrection(event.target.value)}
+                placeholder="eg. missing page"
+                className="mt-2 min-h-[126px] resize-none bg-[#FBFBFB]"
+              />
+            </div>}
 
             <div>
               <label htmlFor="request-reason" className="text-sm font-medium">
-                Reason for Request<span className="text-[#D11313]">*</span>
+                {isReplacement ? "Reason" : "Reason for Request"}<span className="text-[#D11313]">*</span>
               </label>
               <Textarea
                 id="request-reason"
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
-                placeholder="Why this is needed"
+                placeholder={isReplacement ? "Why the current version can’t be accepted" : "Why this is needed"}
                 className="mt-2 min-h-[126px] resize-none bg-[#FBFBFB]"
               />
             </div>

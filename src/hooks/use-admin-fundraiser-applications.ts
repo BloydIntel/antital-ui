@@ -39,6 +39,7 @@ export function useAdminFundraiserApplicationMutation(id: string) {
   return {
     reviewDocument: useMutation({ mutationFn: ({ documentKey, internalNotes }: { documentKey: string; internalNotes: string }) => service.reviewDocument(id, documentKey, internalNotes), onSuccess: refresh }),
     requestReplacement: useMutation({ mutationFn: ({ documentKey, internalNotes }: { documentKey: string; internalNotes: string }) => service.requestReplacement(id, documentKey, internalNotes), onSuccess: refresh }),
+    rejectDocument: useMutation({ mutationFn: ({ documentKey, internalNotes }: { documentKey: string; internalNotes: string }) => service.rejectDocument(id, documentKey, internalNotes), onSuccess: refresh }),
     addNote: useMutation({ mutationFn: (content: string) => service.addNote(id, content), onSuccess: refresh }),
     requestInformation: useMutation({ mutationFn: (payload: { documentKey: string; request: string; instructions: string; internalNotes: string }) => service.requestInformation(id, payload), onSuccess: refresh }),
     decide: useMutation({ mutationFn: ({ decision, internalNotes }: { decision: "PreApproved" | "Rejected"; internalNotes: string }) => service.decide(id, decision, internalNotes), onSuccess: refresh }),
