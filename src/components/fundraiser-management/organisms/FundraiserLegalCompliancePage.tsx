@@ -61,6 +61,7 @@ interface FundraiserLegalCompliancePageProps {
 }
 
 const MOCK_DOCUMENT_REVIEW = true;
+const MOCK_PITCH_DECK_REVISION_ID = 990001;
 
 type DocumentTab = "legal" | "supporting" | "requests";
 
@@ -81,7 +82,10 @@ const reviewers = [
   "Olise Pietro",
   "Aisha Bello",
 ];
-const MOCK_PITCH_DECK_REVISION_ID = 990001;
+const MOCK_NOT_STARTED_DOCUMENT_IDS = new Set([
+  "pitchDeck",
+  "cacRegistrationCertificate",
+]);
 
 function SocialIcon({ kind }: { kind: "linkedin" | "x" | "instagram" }) {
   if (kind === "linkedin")
@@ -300,6 +304,8 @@ function DocumentMenu({
 function LegalDocumentRow({
   document,
   approved,
+  rejected,
+  replacementRequested,
   requestedBy,
   menuOpen,
   onToggleMenu,
@@ -307,6 +313,8 @@ function LegalDocumentRow({
 }: {
   document: FundraiserDocument;
   approved: boolean;
+  rejected: boolean;
+  replacementRequested: boolean;
   requestedBy: string;
   menuOpen: boolean;
   onToggleMenu: () => void;
@@ -315,13 +323,17 @@ function LegalDocumentRow({
   const actionButtonRef = useRef<HTMLButtonElement>(null);
   const status = approved
     ? "Approved"
+    : rejected
+      ? "Rejected"
+      : replacementRequested
+        ? "Changes Requested"
     : document.reviewStatus === "Reviewed"
       ? "Reviewed"
       : document.reviewStatus === "Rejected"
         ? "Rejected"
         : document.reviewStatus === "Replacement Requested"
           ? "Changes Requested"
-          : "Pending";
+          : "Not Started";
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_110px_110px_90px] items-center gap-3 border-t border-[#EEEEEE] py-4 first:border-t-0">
       <div className="flex min-w-0 items-center gap-3">
@@ -469,32 +481,16 @@ export function FundraiserLegalCompliancePage({
       ) ?? [];
     if (process.env.NODE_ENV === "production") return documents;
 
-    // Temporary local fixture until the API database has a real Pitch Deck revision.
+    // Temporary local fixture for testing the initial Legal & Compliance state.
     return documents.map((document) =>
-      document.name.trim().toLowerCase() === "pitch deck"
+      MOCK_NOT_STARTED_DOCUMENT_IDS.has(document.id)
         ? {
             ...document,
-            reviewStatus: "Reviewed" as const,
-            reviewedAt: "Nov 23, 2026",
-            reviewerName: document.reviewerName ?? "Daniel Okafor",
-            reviewerRole: document.reviewerRole ?? "Super Admin",
-            internalNotes:
-              document.internalNotes ??
-              "Pitch Deck reviewed and verified for Legal & Compliance Review.",
-            revisions: document.revisions?.length
-              ? document.revisions
-              : [
-                  {
-                    id: MOCK_PITCH_DECK_REVISION_ID,
-                    version: 1,
-                    name: "Pitch Deck",
-                    fileName: "pitch-deck-2026.pdf",
-                    contentType: "application/pdf",
-                    size: "1.2 MB",
-                    uploadedAt: "Nov 23, 2026",
-                    available: true,
-                  },
-                ],
+            reviewStatus: "Pending Review" as const,
+            reviewedAt: undefined,
+            reviewerName: undefined,
+            reviewerRole: undefined,
+            internalNotes: undefined,
           }
         : document,
     );
@@ -659,10 +655,9 @@ export function FundraiserLegalCompliancePage({
       setSelectedDocument({ ...displayDocument, previewUrl: access.url });
     else setSelectedDocument(displayDocument);
     const isReadOnly =
-      document.kind === "identity" ||
-      document.reviewStatus === "Reviewed" ||
-      document.reviewStatus === "Rejected" ||
-      approvedDocumentIds.has(document.id);
+      displayDocument.kind === "identity" ||
+      displayDocument.reviewStatus === "Reviewed" ||
+      displayDocument.reviewStatus === "Rejected";
     const decision =
       action === "approve" || action === "reject" ? action : undefined;
     setDocumentMode(isReadOnly ? "preview" : "review");
@@ -675,6 +670,16 @@ export function FundraiserLegalCompliancePage({
   ) => {
     if (MOCK_DOCUMENT_REVIEW) {
       setRejectedDocumentIds((current) => new Set(current).add(document.id));
+      setApprovedDocumentIds((current) => {
+        const next = new Set(current);
+        next.delete(document.id);
+        return next;
+      });
+      setReplacementDocumentIds((current) => {
+        const next = new Set(current);
+        next.delete(document.id);
+        return next;
+      });
       setFeedback(`${document.name} rejected.`);
       return;
     }
@@ -694,8 +699,28 @@ export function FundraiserLegalCompliancePage({
         setReplacementDocumentIds((current) =>
           new Set(current).add(document.id),
         );
+        setApprovedDocumentIds((current) => {
+          const next = new Set(current);
+          next.delete(document.id);
+          return next;
+        });
+        setRejectedDocumentIds((current) => {
+          const next = new Set(current);
+          next.delete(document.id);
+          return next;
+        });
       } else {
         setApprovedDocumentIds((current) => new Set(current).add(document.id));
+        setRejectedDocumentIds((current) => {
+          const next = new Set(current);
+          next.delete(document.id);
+          return next;
+        });
+        setReplacementDocumentIds((current) => {
+          const next = new Set(current);
+          next.delete(document.id);
+          return next;
+        });
       }
       setFeedback(
         replacementRequested
@@ -1087,6 +1112,8 @@ export function FundraiserLegalCompliancePage({
                         key={document.id}
                         document={document}
                         approved={approvedDocumentIds.has(document.id)}
+                        rejected={rejectedDocumentIds.has(document.id)}
+                        replacementRequested={replacementDocumentIds.has(document.id)}
                         requestedBy={
                           approvedDocumentIds.has(document.id)
                             ? reviewer
@@ -1269,7 +1296,7 @@ export function FundraiserLegalCompliancePage({
             </div>
           </Card>
           <Card title="Audit Trail">
-            <div className="relative space-y-5 pl-6 before:absolute before:bottom-1 before:left-[5px] before:top-1 before:w-px before:bg-[#E6EEF0]">
+            <div className="relative max-h-[520px] overflow-y-auto space-y-5 pl-6 pr-2 before:absolute before:bottom-1 before:left-[5px] before:top-1 before:w-px before:bg-[#E6EEF0]">
               {application.auditTrail.length ? (
                 application.auditTrail.map((event) => (
                   <div key={event.id} className="relative">
@@ -1408,10 +1435,26 @@ export function FundraiserLegalCompliancePage({
         }}
         onConfirm={async (value) => {
           if (decisionType === "replacement") {
+            const documentId = replacementDocument?.id ?? "";
             await mutations.requestReplacement.mutateAsync({
-              documentKey: replacementDocument?.id ?? "",
+              documentKey: documentId,
               internalNotes: value,
             });
+            if (MOCK_DOCUMENT_REVIEW && documentId) {
+              setReplacementDocumentIds((current) =>
+                new Set(current).add(documentId),
+              );
+              setApprovedDocumentIds((current) => {
+                const next = new Set(current);
+                next.delete(documentId);
+                return next;
+              });
+              setRejectedDocumentIds((current) => {
+                const next = new Set(current);
+                next.delete(documentId);
+                return next;
+              });
+            }
             setFeedback(
               `Changes requested for ${replacementDocument?.name ?? "document"}.`,
             );

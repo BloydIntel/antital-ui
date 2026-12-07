@@ -212,7 +212,11 @@ export function DocumentPreviewDialog({
   const isIdentityPreview = !isReview && document.kind === "identity";
   const isReviewedPreview = !isReview && document.reviewStatus === "Reviewed";
   const isRejectedPreview = !isReview && document.reviewStatus === "Rejected";
-  const isReadOnlyReviewPreview = isReviewedPreview || isRejectedPreview;
+  const isReadOnlyReviewPreview =
+    isReviewedPreview ||
+    isRejectedPreview ||
+    document.reviewStatus === "Reviewed" ||
+    document.reviewStatus === "Rejected";
   const title = isLegalReview && step === 3 ? "Confirm Review" : isLegalReview ? document.name : replacementRequested ? "Request Replacement" : document.name;
   const metadata = isIdentityPreview
     ? [representativeName, "restricted KYC document", "access logged"].filter(Boolean).join(" · ")
@@ -321,7 +325,7 @@ export function DocumentPreviewDialog({
                       <span className="rounded border border-[#B7E3B1] px-2 py-1 text-[10px] text-[#35A32D]">Reviewed</span>
                     ) : isRejectedPreview ? (
                       <span className="rounded border border-[#F1C6C6] px-2 py-1 text-[10px] text-[#D11313]">Rejected</span>
-                    ) : isReview && !replacementRequested ? (
+                    ) : isReview && step === 1 && !replacementRequested ? (
                       <span className="rounded border border-[#F0B53B] px-2 py-1 text-[10px] text-[#EAA72C]">Pending Review</span>
                     ) : null}
                   </div>
@@ -423,7 +427,9 @@ export function DocumentPreviewDialog({
                     htmlFor="review-notes"
                     className="text-sm font-medium text-[#171717]"
                   >
-                    Internal Notes (Visible to reviewers only)
+                    {isRejecting
+                      ? "What’s your reason?"
+                      : "Internal Notes (Visible to reviewers only)"}
                     <span className="text-[#D11313]">*</span>
                   </label>
                   <Textarea
@@ -432,7 +438,7 @@ export function DocumentPreviewDialog({
                     onChange={(event) => setNote(event.target.value)}
                     placeholder={
                       isRejecting
-                        ? "Explain why this document is being rejected..."
+                        ? "Add reason"
                         : replacementRequested
                           ? "Explain what needs to be replaced..."
                           : "Add Internal Notes"
@@ -469,7 +475,7 @@ export function DocumentPreviewDialog({
                   </div>
                   <div className="mt-5">
                     <p className="text-sm font-medium">
-                      {isLegalReview ? "What’s your reason?" : "Internal Notes"}{" "}
+                      {isRejecting ? "What’s your reason?" : "Internal Notes"}{" "}
                       <button
                         type="button"
                         onClick={() => setStep(2)}
@@ -532,7 +538,7 @@ export function DocumentPreviewDialog({
                   className="my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal"
                 />
               )}
-              {isLegalReview && step === 1 && (
+              {isLegalReview && step === 1 && !isReadOnlyReviewPreview && (
                 <>
                   <OnboardingButton
                     variant="danger"

@@ -705,7 +705,7 @@ export function FundraiserApplicationPage({
             </div>
           </Card>
           <Card title="Audit Trail">
-            <div className="relative space-y-5 pl-6 before:absolute before:bottom-1 before:left-[5px] before:top-1 before:w-px before:bg-[#E6EEF0]">
+            <div className="relative max-h-[520px] overflow-y-auto space-y-5 pl-6 pr-2 before:absolute before:bottom-1 before:left-[5px] before:top-1 before:w-px before:bg-[#E6EEF0]">
               {application.auditTrail.map((event) => (
                 <div key={event.id} className="relative">
                   <span className="absolute -left-[25px] top-1 h-3 w-3 rounded-full border-2 border-white bg-[#E1E6E6] ring-1 ring-[#E1E6E6]" />
