@@ -61,10 +61,12 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
 
   const continueCurrentStage = () => {
     if (currentStage?.key === "LegalCompliance") router.push(`/fundraiser-management/due-diligence/${applicationId}/legal`)
+    if (currentStage?.key === "BusinessFinancial") router.push(`/fundraiser-management/due-diligence/${applicationId}/business-financial`)
   }
 
   const openStage = (stageKey: AdminDueDiligenceStage["key"]) => {
     if (stageKey === "LegalCompliance") router.push(`/fundraiser-management/due-diligence/${applicationId}/legal`)
+    if (stageKey === "BusinessFinancial") router.push(`/fundraiser-management/due-diligence/${applicationId}/business-financial`)
   }
 
   const startStage = (stageKey: AdminDueDiligenceStage["key"]) => {
