@@ -1,5 +1,5 @@
 import { request, unwrap } from "@/services/api-client"
-import type { FundraiserApplication, FundraiserDocument, FundraiserDocumentRevision } from "@/components/fundraiser-management/types"
+import type { FundraiserApplication, FundraiserDocument, FundraiserDocumentRevision, StatusHistoryEntry } from "@/components/fundraiser-management/types"
 
 export type IntakeStatus = "All" | "Pending Screening" | "Information Requested" | "Pre-approved" | "Rejected"
 export type FundraiserStatus = "All Applications" | "Pending Review" | "In-Review" | "Information Requested" | "Approved" | "Rejected"
@@ -156,6 +156,130 @@ export interface AdminApplicationDetail {
   informationRequests: { id: number; documentKey: string; request: string; instructions: string; internalNotes?: string; requestedAtUtc: string; isResponded: boolean }[]
   statusHistory: { id: number; fromStatus?: string; toStatus: string; changedAtUtc: string; changedByUserId?: number; applicantMessage?: string; internalNotes?: string; changedByName?: string; changedByRole?: string }[]
   auditTrail: { id: number; action: string; actorUserId: number; details?: string; occurredAtUtc: string; actorName?: string; actorRole?: string }[]
+  hasSubmittedFundraise?: boolean
+}
+
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  screening_reassessed: "Screening reassessed",
+  application_rejected: "Application rejected",
+  application_pre_approved: "Company pre-approved",
+  application_preapproved: "Company pre-approved",
+  application_approved: "Company approved",
+  application_submitted: "Company application submitted",
+  documents_uploaded: "Documents uploaded",
+  document_accessed: "Document accessed",
+  document_reviewed: "Document reviewed",
+  document_rejected: "Document rejected",
+  replacement_requested: "Document replacement requested",
+  information_requested: "Additional information requested",
+  note_added: "Review note added",
+};
+
+function resolveDocumentLabel(detail?: string, documents: FundraiserDocument[] = []) {
+  if (!detail) return "";
+  const matchedDoc = documents.find(
+    (doc) =>
+      doc.id.toLowerCase() === detail.trim().toLowerCase() ||
+      doc.name.toLowerCase() === detail.trim().toLowerCase(),
+  );
+  if (matchedDoc) return matchedDoc.name;
+
+  // Convert camelCase document keys like "cacRegistrationCertificate" -> "CAC Registration Certificate"
+  const spaced = detail
+    .trim()
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ");
+  return spaced.replace(/\bcac\b/i, "CAC").replace(/^\w/, (c) => c.toUpperCase());
+}
+
+export function formatAuditTrailTitle(
+  action: string,
+  detail?: string,
+  documents: FundraiserDocument[] = [],
+): string {
+  const normalized = action.trim().toLowerCase();
+  const baseLabel =
+    AUDIT_ACTION_LABELS[normalized] ??
+    action
+      .trim()
+      .replace(/[_-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .replace(/^\w/, (c) => c.toUpperCase());
+
+  if (
+    normalized === "document_reviewed" ||
+    normalized === "document_rejected" ||
+    normalized === "replacement_requested"
+  ) {
+    const docName = resolveDocumentLabel(detail, documents);
+    return docName ? `${baseLabel}: ${docName}` : baseLabel;
+  }
+
+  return baseLabel;
+}
+
+const DOCUMENT_EVENT_ACTIONS = new Set([
+  "document_accessed",
+  "document_reviewed",
+  "document_rejected",
+  "replacement_requested",
+  "documents_uploaded",
+]);
+
+function resolveSingleDocumentName(
+  token: string,
+  documents: FundraiserDocument[],
+): string {
+  const cleaned = token.trim();
+  if (!cleaned) return "";
+
+  const matchedDoc = documents.find(
+    (doc) =>
+      doc.id.toLowerCase() === cleaned.toLowerCase() ||
+      doc.name.toLowerCase() === cleaned.toLowerCase(),
+  );
+  if (matchedDoc) return matchedDoc.name;
+
+  if (cleaned.toLowerCase() === "identitydocument") {
+    return "Identification Document";
+  }
+  if (cleaned.toLowerCase() === "proofofaddress") {
+    return "Proof of Address";
+  }
+
+  const spaced = cleaned
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  return spaced
+    .replace(/\bcac\b/gi, "CAC")
+    .replace(/\bkyc\b/gi, "KYC")
+    .replace(/^\w/, (char) => char.toUpperCase());
+}
+
+export function formatAuditTrailDetail(
+  action: string,
+  detail: string | undefined,
+  documents: FundraiserDocument[] = [],
+): string | undefined {
+  if (!detail?.trim()) return detail;
+
+  const normalizedAction = action.trim().toLowerCase();
+  const isDocumentAction =
+    DOCUMENT_EVENT_ACTIONS.has(normalizedAction) ||
+    documents.some((doc) => doc.id.toLowerCase() === detail.trim().toLowerCase()) ||
+    ["identitydocument", "proofofaddress"].includes(detail.trim().toLowerCase());
+
+  if (!isDocumentAction) return detail;
+
+  const resolvedParts = detail
+    .split(",")
+    .map((part) => resolveSingleDocumentName(part, documents))
+    .filter(Boolean);
+
+  return resolvedParts.length > 0 ? resolvedParts.join(", ") : detail;
 }
 
 const endpoint = "/api/admin/fundraiser-applications"
@@ -219,8 +343,15 @@ export const adminFundraiserApplicationsService = {
     const response = await request.post(`${endpoint}/${id}/information-requests`, payload)
     return unwrap<AdminApplicationDetail>(response.data)
   },
-  async decide(id: string, decision: "PreApproved" | "Rejected", internalNotes: string) {
-    const response = await request.post(`${endpoint}/${id}/decision`, { decision, internalNotes })
+  async decide(id: string, decision: "PreApproved" | "Rejected", internalNotes: string, applicantMessage?: string) {
+    const payload = decision === "Rejected"
+      ? { decision, internalNotes, applicantMessage: applicantMessage ?? "" }
+      : { decision, internalNotes, ...(applicantMessage ? { applicantMessage } : {}) }
+    const response = await request.post(`${endpoint}/${id}/decision`, payload)
+    return unwrap<AdminApplicationDetail>(response.data)
+  },
+  async reassess(id: string, reason: string) {
+    const response = await request.post(`${endpoint}/${id}/reassess`, { reason })
     return unwrap<AdminApplicationDetail>(response.data)
   },
   async accessDocument(id: string, documentKey: string) {
@@ -249,6 +380,20 @@ export function formatDate(value: string) {
   return new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
 }
 
+export function formatDateTime(value: string) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  const month = date.toLocaleString("en-US", { month: "short" })
+  const day = String(date.getDate()).padStart(2, "0")
+  const year = date.getFullYear()
+  const time = date.toLocaleString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  })
+  return `${month} ${day}, ${year}, ${time}`
+}
+
 function mapDocument(document: AdminApplicationDocument): FundraiserDocument {
   const kind = document.key === "identityDocument" ? "identity" : document.contentType?.startsWith("video") ? "video" : document.contentType?.startsWith("image") ? "image" : "pdf"
   const revisions: FundraiserDocumentRevision[] | undefined = document.revisions?.map((revision) => ({ id: revision.id, version: revision.version, name: revision.name, fileName: revision.fileName, contentType: revision.contentType, size: revision.sizeBytes == null ? undefined : formatFileSize(revision.sizeBytes), uploadedAt: revision.uploadedAtUtc ? formatDate(revision.uploadedAtUtc) : undefined, available: revision.available }))
@@ -270,11 +415,89 @@ function formatFileSize(bytes: number) {
 export function toFundraiserApplication(detail: AdminApplicationDetail): FundraiserApplication {
   const documents = detail.documents.map(mapDocument)
   const representativeDocuments = detail.representativeKycDocuments.map(mapDocument)
+  const statusHistory: StatusHistoryEntry[] = (detail.statusHistory ?? []).map((entry) => ({
+    id: String(entry.id),
+    fromStatus: entry.fromStatus,
+    toStatus: entry.toStatus,
+    changedAt: formatDateTime(entry.changedAtUtc),
+    changedByName: entry.changedByName ?? "",
+    changedByRole: entry.changedByRole ?? "",
+    applicantMessage: entry.applicantMessage,
+    internalNotes: entry.internalNotes,
+  }))
   return {
-    id: String(detail.id), companyName: detail.companyName, registrationNumber: detail.registrationNumber ?? detail.applicationReference,
-    businessSector: detail.businessSector ?? "", businessSize: detail.businessSize ?? "", fundingTarget: formatMoney(detail.fundingTarget), instrumentType: detail.instrumentType ?? "", investmentRound: detail.investmentRound ?? "", submissionDate: formatDate(detail.submittedAtUtc), status: formatStatus(detail.status) as FundraiserApplication["status"], businessDescription: detail.businessDescription ?? "",
-    company: { logoUrl: detail.companyLogoPathOrKey, legalName: detail.companyName, brandName: detail.brandName ?? "", registrationNumber: detail.registrationNumber ?? "", registrationType: "", instrumentType: detail.instrumentType ?? "", industry: detail.businessSector ?? "", dateOfRegistration: detail.dateOfRegistration ? new Date(detail.dateOfRegistration).getUTCFullYear().toString() : "", registeredBusinessAddress: detail.registeredAddress ?? "", businessAddress: detail.businessAddress ?? "", companyEmail: detail.companyEmail ?? "", companyPhone: detail.companyPhone ?? "", website: detail.website ?? "", linkedin: detail.linkedInUrl ?? "", xHandle: detail.xUrl ?? "", instagram: detail.instagramUrl ?? "" },
-    representative: { name: detail.representativeName ?? "", role: detail.representativeJobTitle ?? "", email: detail.representativeEmail ?? "", phone: detail.representativePhone ?? "", identificationType: detail.identityType ?? "", identificationNumber: detail.maskedIdentityNumber ?? "", identityDocument: representativeDocuments.find((document) => document.id === "identityDocument") ?? { id: "identityDocument", name: "Identification Document", fileType: "", kind: "identity", reviewStatus: "Pending Review", available: false }, proofOfAddress: representativeDocuments.find((document) => document.id === "proofOfAddress") ?? { id: "proofOfAddress", name: "Proof of Address", fileType: "", kind: "pdf", reviewStatus: "Pending Review", available: false } },
-    documents, notes: detail.reviewNotes.map((note) => ({ id: String(note.id), author: note.authorName ?? "", role: note.authorRole ?? "", createdAt: new Date(note.createdAtUtc).toLocaleString(), content: note.content })), auditTrail: detail.auditTrail.map((event) => ({ id: String(event.id), title: event.action, actor: event.actorName ?? "", timestamp: new Date(event.occurredAtUtc).toLocaleString(), detail: event.details })), informationRequests: detail.informationRequests.map((request) => `${request.documentKey}: ${request.request}\n${request.instructions}`),
+    id: String(detail.id),
+    companyName: detail.companyName,
+    registrationNumber: detail.registrationNumber ?? detail.applicationReference,
+    businessSector: detail.businessSector ?? "",
+    businessSize: detail.businessSize ?? "",
+    fundingTarget: formatMoney(detail.fundingTarget),
+    instrumentType: detail.instrumentType ?? "",
+    investmentRound: detail.investmentRound ?? "",
+    submissionDate: formatDate(detail.submittedAtUtc),
+    statusChangedAt: detail.statusChangedAtUtc ? formatDateTime(detail.statusChangedAtUtc) : undefined,
+    canCreateFundraise: detail.canCreateFundraise,
+    hasSubmittedFundraise: detail.hasSubmittedFundraise,
+    status: formatStatus(detail.status) as FundraiserApplication["status"],
+    businessDescription: detail.businessDescription ?? "",
+    company: {
+      logoUrl: detail.companyLogoPathOrKey,
+      legalName: detail.companyName,
+      brandName: detail.brandName ?? "",
+      registrationNumber: detail.registrationNumber ?? "",
+      registrationType: "",
+      instrumentType: detail.instrumentType ?? "",
+      industry: detail.businessSector ?? "",
+      dateOfRegistration: detail.dateOfRegistration ? new Date(detail.dateOfRegistration).getUTCFullYear().toString() : "",
+      registeredBusinessAddress: detail.registeredAddress ?? "",
+      businessAddress: detail.businessAddress ?? "",
+      companyEmail: detail.companyEmail ?? "",
+      companyPhone: detail.companyPhone ?? "",
+      website: detail.website ?? "",
+      linkedin: detail.linkedInUrl ?? "",
+      xHandle: detail.xUrl ?? "",
+      instagram: detail.instagramUrl ?? "",
+    },
+    representative: {
+      name: detail.representativeName ?? "",
+      role: detail.representativeJobTitle ?? "",
+      email: detail.representativeEmail ?? "",
+      phone: detail.representativePhone ?? "",
+      identificationType: detail.identityType ?? "",
+      identificationNumber: detail.maskedIdentityNumber ?? "",
+      identityDocument: representativeDocuments.find((document) => document.id === "identityDocument") ?? {
+        id: "identityDocument",
+        name: "Identification Document",
+        fileType: "",
+        kind: "identity",
+        reviewStatus: "Pending Review",
+        available: false,
+      },
+      proofOfAddress: representativeDocuments.find((document) => document.id === "proofOfAddress") ?? {
+        id: "proofOfAddress",
+        name: "Proof of Address",
+        fileType: "",
+        kind: "pdf",
+        reviewStatus: "Pending Review",
+        available: false,
+      },
+    },
+    documents,
+    notes: detail.reviewNotes.map((note) => ({
+      id: String(note.id),
+      author: note.authorName ?? "",
+      role: note.authorRole ?? "",
+      createdAt: formatDateTime(note.createdAtUtc),
+      content: note.content,
+    })),
+    auditTrail: detail.auditTrail.map((event) => ({
+      id: String(event.id),
+      title: event.action,
+      actor: event.actorName ?? "",
+      timestamp: formatDateTime(event.occurredAtUtc),
+      detail: event.details,
+    })),
+    statusHistory,
+    informationRequests: detail.informationRequests.map((request) => `${request.documentKey}: ${request.request}\n${request.instructions}`),
   }
 }

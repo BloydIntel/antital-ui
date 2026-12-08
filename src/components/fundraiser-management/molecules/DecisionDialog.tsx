@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { AlertCircle, CheckCircle2, ChevronDown, FileText, X } from "lucide-react"
+import { AlertCircle, CheckCircle2, ChevronDown, FileText, RotateCcw, X } from "lucide-react"
 
 import type { FundraiserDocument } from "@/components/fundraiser-management/types"
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton"
@@ -9,7 +9,12 @@ import { Textarea } from "@/components/ui/textarea"
 import { SuccessDialogContent } from "@/components/fundraiser-management/molecules/SuccessDialogContent"
 import { useDialogDismiss } from "@/hooks/use-dialog-dismiss"
 
-export type DecisionType = "reject" | "information" | "replacement" | "preapprove"
+export type DecisionType = "reject" | "information" | "replacement" | "preapprove" | "reassess"
+
+export interface DecisionConfirmPayload {
+  note: string
+  applicantMessage?: string
+}
 
 interface DecisionDialogProps {
   type: DecisionType | null
@@ -18,18 +23,20 @@ interface DecisionDialogProps {
   documents?: FundraiserDocument[]
   successActionLabel?: string
   onClose: () => void
-  onConfirm: (note: string) => void | Promise<void>
+  onConfirm: (payload: DecisionConfirmPayload | string) => void | Promise<void>
 }
 
 const copy: Record<DecisionType, { title: string; heading: string; description: string; action: string; placeholder: string }> = {
-  reject: { title: "Reject Application", heading: "Reject Application?", description: "This application will be marked as rejected and the applicant will be notified.", action: "Confirm Rejection", placeholder: "Explain the reason for rejection..." },
+  reject: { title: "Reject Application", heading: "Reject Application?", description: "This application will be marked as rejected and the applicant will be notified.", action: "Confirm Rejection", placeholder: "Visible only to authorized administrators and reviewers" },
   information: { title: "Request Additional Information", heading: "Request Additional Information", description: "The applicant will be notified to provide the information required to continue screening.", action: "Send Request", placeholder: "Describe the information or documents required..." },
   replacement: { title: "Request Changes", heading: "", description: "", action: "Send Request", placeholder: "Visible only to authorized administrators and reviewers" },
   preapprove: { title: "Pre-approve Company?", heading: "Pre-Approve Company?", description: "Are you sure you want to pre-approve this company? This will allow the company to proceed with creating a fundraising application.", action: "Confirm Pre-Approval", placeholder: "Visible only to authorized administrators and reviewers" },
+  reassess: { title: "Reassess Screening", heading: "Reassess Screening?", description: "Re-open this application for screening. Provide a clear reason for reassessing the decision.", action: "Confirm Reassessment", placeholder: "Explain why this application requires reassessment..." },
 }
 
 export function DecisionDialog({ type, companyName, registrationNumber, documents = [], successActionLabel, onClose, onConfirm }: DecisionDialogProps) {
   const [note, setNote] = useState("")
+  const [applicantMessage, setApplicantMessage] = useState("")
   const [requestedDocumentId, setRequestedDocumentId] = useState("")
   const [correction, setCorrection] = useState("")
   const [reason, setReason] = useState("")
@@ -39,6 +46,8 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
   const [submittedDocumentName, setSubmittedDocumentName] = useState("")
   const isInformation = type === "information"
   const isReplacement = type === "replacement"
+  const isReject = type === "reject"
+  const isReassess = type === "reassess"
   const isRequestForm = isInformation || isReplacement
   const selectedDocument = documents.find((document) => document.id === requestedDocumentId) ?? documents[0]
   const previousType = useRef<DecisionType | null>(null)
@@ -47,6 +56,7 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
     if (previousType.current === type) return
     previousType.current = type
     setNote("")
+    setApplicantMessage("")
     setCorrection("")
     setReason("")
     setInstruction("")
@@ -56,7 +66,7 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
     setSubmittedDocumentName("")
   }, [documents, type])
 
-  const hasUnsavedChanges = !success && Boolean(note.trim() || correction.trim() || reason.trim() || instruction.trim())
+  const hasUnsavedChanges = !success && Boolean(note.trim() || applicantMessage.trim() || correction.trim() || reason.trim() || instruction.trim())
   const dismiss = () => {
     if (hasUnsavedChanges && !window.confirm("Discard your unsaved request?")) return
     onClose()
@@ -71,10 +81,13 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
     : selectedDocument?.name ?? ""
   const canSubmit = isRequestForm
     ? Boolean((!isReplacement || correction.trim()) && reason.trim() && instruction.trim() && note.trim())
-    : Boolean(note.trim())
+    : isReject
+      ? Boolean(applicantMessage.trim() && note.trim())
+      : Boolean(note.trim())
 
   const handleConfirm = async () => {
     if (!canSubmit) return
+    setError(null)
 
     try {
       if (isRequestForm) {
@@ -90,6 +103,11 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
           `Internal notes: ${note.trim()}`,
         ].join("\n"))
         setSubmittedDocumentName(documentName)
+      } else if (isReject) {
+        await onConfirm({
+          note: note.trim(),
+          applicantMessage: applicantMessage.trim(),
+        })
       } else {
         await onConfirm(note.trim())
       }
@@ -103,12 +121,16 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
     ? <FileText className="h-5 w-5" />
     : type === "preapprove"
       ? <CheckCircle2 className="h-5 w-5" />
-      : <AlertCircle className="h-5 w-5" />
+      : isReassess
+        ? <RotateCcw className="h-5 w-5" />
+        : <AlertCircle className="h-5 w-5" />
   const headerIconClass = isRequestForm
     ? "border border-[#E6E6E6] bg-white text-[#8B8B8B]"
     : type === "preapprove"
       ? "bg-[#E6F7E3] text-[#48AF3A]"
-      : "bg-[#FFF2F2] text-[#D11313]"
+      : isReassess
+        ? "bg-[#F3F4F6] text-[#35645C]"
+        : "bg-[#FFF2F2] text-[#D11313]"
 
   if (success && isRequestForm) {
     return (
@@ -263,9 +285,25 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
                 <span className="font-medium">{registrationNumber}</span>
               </div>
             </div>
+
+            {isReject && (
+              <div>
+                <label htmlFor="applicant-rejection-reason" className="text-sm font-medium">
+                  Applicant-Facing Rejection Reason<span className="text-[#D11313]">*</span>
+                </label>
+                <Textarea
+                  id="applicant-rejection-reason"
+                  value={applicantMessage}
+                  onChange={(event) => setApplicantMessage(event.target.value)}
+                  placeholder="Explain the rejection reason that will be shared with the applicant..."
+                  className="mt-2 min-h-[100px] resize-none bg-[#FBFBFB]"
+                />
+              </div>
+            )}
+
             <div>
               <label htmlFor="decision-note" className="text-sm font-medium">
-                Internal Notes (Visible to reviewers only)<span className="text-[#D11313]">*</span>
+                {isReassess ? "Reassessment Reason" : "Internal Notes (Visible to reviewers only)"}<span className="text-[#D11313]">*</span>
               </label>
               <Textarea
                 id="decision-note"

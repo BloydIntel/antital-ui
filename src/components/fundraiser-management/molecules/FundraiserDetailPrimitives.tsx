@@ -23,6 +23,7 @@ function statusClass(status: string, variant: "application" | "stage") {
   if (status === "Rejected") return "border-[#F1C6C6] bg-[#FFF9F9] text-[#D11313]"
   if (status === "Information Requested") return "border-[#DDCFF4] bg-[#FBF9FF] text-[#A790CE]"
   if (["Replacement Requested", "Changes Requested"].includes(status)) return "border-[#D9C9F8] bg-[#FBF9FF] text-[#8A5CD1]"
+  if (status === "Under Reassessment") return "border-[#C3AEE6] bg-[#F9F6FF] text-[#6B46C1]"
   if (["In Review", "InReview"].includes(status)) return variant === "application" ? "border-[#C8DDF4] bg-[#F7FBFF] text-[#4282D5]" : "border-[#CFE2F8] bg-[#F7FBFF] text-[#448DD5]"
   if (status === "Reviewed") return "border-[#BCE8B7] bg-[#F6FFF4] text-[#36A72E]"
   return "border-[#F3DFB3] bg-[#FFFDF5] text-[#E9AA31]"

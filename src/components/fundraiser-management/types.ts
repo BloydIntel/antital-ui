@@ -5,6 +5,7 @@ export type ApplicationStatus =
   | "Approved"
   | "Rejected"
   | "Pre-approved"
+  | "Under Reassessment"
 
 export type ScreeningStatus = "Pending Screening" | "Information Requested" | "Pre-approved" | "Rejected"
 
@@ -89,6 +90,17 @@ export interface AuditEvent {
   detail?: string
 }
 
+export interface StatusHistoryEntry {
+  id: string
+  fromStatus?: string
+  toStatus: string
+  changedAt: string
+  changedByName: string
+  changedByRole: string
+  applicantMessage?: string
+  internalNotes?: string
+}
+
 export interface FundraiserApplication {
   id: string
   companyName: string
@@ -99,6 +111,8 @@ export interface FundraiserApplication {
   instrumentType: string
   investmentRound: string
   submissionDate: string
+  statusChangedAt?: string
+  canCreateFundraise?: boolean
   status: ApplicationStatus
   businessDescription: string
   company: CompanyDetails
@@ -106,7 +120,9 @@ export interface FundraiserApplication {
   documents: FundraiserDocument[]
   notes: ReviewNote[]
   auditTrail: AuditEvent[]
+  statusHistory: StatusHistoryEntry[]
   informationRequests: string[]
+  hasSubmittedFundraise?: boolean
 }
 
 export interface IntakeApplication {

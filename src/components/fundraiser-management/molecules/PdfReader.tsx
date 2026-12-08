@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Document, Page, pdfjs } from "react-pdf"
 import { ChevronDown, Download, Maximize2, Minimize2, ZoomIn, ZoomOut } from "lucide-react"
 
-pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString()
+pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 interface PdfReaderProps {
   documentName: string
