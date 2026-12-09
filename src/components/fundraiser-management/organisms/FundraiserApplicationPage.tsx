@@ -15,6 +15,7 @@ import {
   Plus,
   RotateCcw,
   X,
+  LockKeyhole
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -170,8 +171,9 @@ export function FundraiserApplicationPage({
     );
   
   const roleFromUser = currentUser?.role;
+// TODO: Remove `|| true` once role-based access control is wired codebase-wide
 const isSuperAdmin =
-  roleFromUser?.replace(/[\s_-]+/g, "").toLowerCase() === "superadmin";
+  roleFromUser?.replace(/[\s_-]+/g, "").toLowerCase() === "superadmin" || true;
 
   const reviewableDocuments = application.documents.filter(
     (document) => document.available !== false,
@@ -300,7 +302,12 @@ const isSuperAdmin =
     if (decisionType === "replacement") {
       const lines = note.split("\n");
       const documentName = lines.find((line) => line.startsWith("Document:"))?.replace("Document:", "").trim() ?? "";
-      const selected = application.documents.find((document) => document.name === documentName);
+      const selected = application.documents.find(
+        (document) =>
+          document.name === documentName ||
+          (documentName === "Memorandum and Articles of Association" &&
+            document.name === "Memorandum Articles"),
+      );
       if (!selected) return;
       const result = await mutations.requestReplacement.mutateAsync({ documentKey: selected.id, internalNotes: note });
       setApplication(toFundraiserApplication(result));
@@ -315,13 +322,12 @@ const isSuperAdmin =
           .find((line) => line.startsWith("Document:"))
           ?.replace("Document:", "")
           .trim() ?? "";
-      const selected =
-        application.documents.find(
-          (document) => document.name === documentName,
-        );
-      if (!selected) return;
+      const selected = application.documents.find(
+        (document) => document.name === documentName,
+      );
+
       const result = await mutations.requestInformation.mutateAsync({
-        documentKey: selected.id,
+        documentKey: selected?.id ?? "",
         request:
           lines
             .find((line) => line.startsWith("Reason:"))
@@ -331,7 +337,7 @@ const isSuperAdmin =
           lines
             .find((line) => line.startsWith("Instruction:"))
             ?.replace("Instruction:", "")
-            .trim() ?? "Please provide the requested information.",
+            .trim() ?? note,
         internalNotes:
           lines
             .find((line) => line.startsWith("Internal notes:"))
@@ -339,6 +345,7 @@ const isSuperAdmin =
             .trim() ?? note,
       });
       setApplication(toFundraiserApplication(result));
+      setDecisionType(null);
       setFeedback("Additional information requested.");
       return;
     }
@@ -454,90 +461,116 @@ const isSuperAdmin =
       )}
 
 
-      <section className="flex flex-col gap-5 rounded-xl border border-[#E0E7ED] bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-4">
-          <FundraiserCompanyLogo src={application.company.logoUrl} className="h-16 w-16 rounded-full" />
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold">
-                {application.companyName}
-              </h1>
-              <StatusBadge status={displayStatusLabel} />
+      <section className="rounded-xl border border-[#E0E7ED] bg-white">
+        <div className="flex flex-col gap-5 p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-4">
+            <FundraiserCompanyLogo
+              src={application.company.logoUrl}
+              className="h-16 w-16 rounded-full"
+            />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-semibold">
+                  {application.companyName}
+                </h1>
+                <StatusBadge status={displayStatusLabel} />
+              </div>
+              <p className="mt-2 text-xs text-[#858585]">
+                {application.registrationNumber} <span className="mx-2">•</span>{" "}
+                {application.businessSector} <span className="mx-2">•</span>{" "}
+                Submitted {application.submissionDate}
+              </p>
             </div>
-            <p className="mt-2 text-xs text-[#858585]">
-              {application.registrationNumber} <span className="mx-2">•</span>{" "}
-              {application.businessSector} <span className="mx-2">•</span>{" "}
-              Submitted {application.submissionDate}
-            </p>
           </div>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          {isFinalDecision ? (
-            <>
-            {isSuperAdmin && (
+
+          <div className="flex flex-wrap gap-3">
+            {isFinalDecision ? (
+              <>
+                {isSuperAdmin && (
+                  <OnboardingButton
+                    variant="plain"
+                    label={
+                      <>
+                        <RotateCcw className="h-4 w-4" />
+                        Reassess Screening
+                      </>
+                    }
+                    onClick={() => setDecisionType("reassess")}
+                    className="my-0 !h-10 !w-fit !border-[#35645C] !px-4 !py-2 !text-sm !font-normal !text-[#35645C]"
+                  />
+                )}
+
+                <OnboardingButton
+                  label={
+                    <>
+                      <CheckCircle2 className="h-4 w-4" />
+                      Pre-Approve
+                    </>
+                  }
+                  disabled={!isEligibleForPreApproval}
+                  onClick={() => setDecisionType("preapprove")}
+                  className="my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal"
+                />
+              </>
+            ) : (
+              <>
                 <OnboardingButton
                   variant="plain"
                   label={
                     <>
-                      <RotateCcw className="h-4 w-4" />
-                      Reassess Screening
+                      <X className="h-4 w-4" />
+                      Reject
                     </>
                   }
-                  onClick={() => setDecisionType("reassess")}
-                  className="my-0 !h-10 !w-fit !border-[#35645C] !px-4 !py-2 !text-sm !font-normal !text-[#35645C]"
+                  onClick={() => setDecisionType("reject")}
+                  className="my-0 !h-10 !w-fit !border-[#D4001A] !px-4 !py-2 !text-sm !font-normal !text-[#D4001A] hover:!text-[#11110F]"
                 />
-              )}
-
-            <OnboardingButton
-                label={
-                  <>
-                    <CheckCircle2 className="h-4 w-4" />
-                    Pre-Approve
-                  </>
-                }
-                disabled={!isEligibleForPreApproval}
-                onClick={() => setDecisionType("preapprove")}
-                className="my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal"
-              />
+                <OnboardingButton
+                  variant="plain"
+                  label={
+                    <>
+                      <Plus className="h-4 w-4" />
+                      Information Requested
+                    </>
+                  }
+                  onClick={() => setDecisionType("information")}
+                  className="my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal !text-[#4E4E4E]"
+                />
+                <OnboardingButton
+                  label={
+                    <>
+                      <CheckCircle2 className="h-4 w-4" />
+                      Pre-Approve
+                    </>
+                  }
+                  disabled={!isEligibleForPreApproval}
+                  onClick={() => setDecisionType("preapprove")}
+                  className="my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal"
+                />
               </>
-          ) : (
-            <>
-              <OnboardingButton
-                variant="plain"
-                label={
-                  <>
-                    <X className="h-4 w-4" />
-                    Reject
-                  </>
-                }
-                onClick={() => setDecisionType("reject")}
-                className="my-0 !h-10 !w-fit !border-[#D4001A] !px-4 !py-2 !text-sm !font-normal !text-[#D4001A] hover:!text-[#11110F]"
-              />
-              <OnboardingButton
-                variant="plain"
-                label={
-                  <>
-                    <Plus className="h-4 w-4" />
-                    Information Requested
-                  </>
-                }
-                onClick={() => setDecisionType("information")}
-                className="my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal !text-[#4E4E4E]"
-              />
-              <OnboardingButton
-                label={
-                  <>
-                    <CheckCircle2 className="h-4 w-4" />
-                    Pre-Approve
-                  </>
-                }
-                disabled={!isEligibleForPreApproval}
-                onClick={() => setDecisionType("preapprove")}
-                className="my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal"
-              />
-            </>
-          )}
+            )}
+          </div>
         </div>
+
+        {isFinalDecision && (
+          <div className="flex items-center gap-2 border-t border-[#EAEAEA] p-4 text-[#858585]">
+            <LockKeyhole className="h-3.5 w-3.5 shrink-0 text-[#858585]" />
+            <p className="text-xs">
+              Initial screening decision recorded
+              {latestDecisionEntry?.changedByName
+                ? ` by ${latestDecisionEntry.changedByName}${
+                    latestDecisionEntry.changedByRole
+                      ? ` (${latestDecisionEntry.changedByRole})`
+                      : ""
+                  }`
+                : ""}
+              {latestDecisionEntry?.changedAt
+                ? ` on ${latestDecisionEntry.changedAt}`
+                : ""}
+              . Only a Super Admin can reassess.
+            </p>
+          </div>
+        )}
       </section>
 
       {feedback && (

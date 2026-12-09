@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { AlertCircle, CheckCircle2, ChevronDown, FileText, RotateCcw, X } from "lucide-react"
+import { CheckCircle2, ChevronDown, FileText, RotateCcw, X } from "lucide-react"
 
 import type { FundraiserDocument } from "@/components/fundraiser-management/types"
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton"
@@ -27,7 +27,7 @@ interface DecisionDialogProps {
 }
 
 const copy: Record<DecisionType, { title: string; heading: string; description: string; action: string; placeholder: string }> = {
-  reject: { title: "Reject Application", heading: "Reject Application?", description: "This application will be marked as rejected and the applicant will be notified.", action: "Confirm Rejection", placeholder: "Visible only to authorized administrators and reviewers" },
+  reject: { title: "Reject Company", heading: "Reject Company?", description: "The applicant will receive the applicant-facing reason. Internal notes are kept separately and never shared.", action: "Confirm Rejection", placeholder: "Visible only to authorized administrators and reviewers" },
   information: { title: "Request Additional Information", heading: "Request Additional Information", description: "The applicant will be notified to provide the information required to continue screening.", action: "Send Request", placeholder: "Describe the information or documents required..." },
   replacement: { title: "Request Changes", heading: "", description: "", action: "Send Request", placeholder: "Visible only to authorized administrators and reviewers" },
   preapprove: { title: "Pre-approve Company?", heading: "Pre-Approve Company?", description: "Are you sure you want to pre-approve this company? This will allow the company to proceed with creating a fundraising application.", action: "Confirm Pre-Approval", placeholder: "Visible only to authorized administrators and reviewers" },
@@ -85,7 +85,7 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
       ? Boolean(applicantMessage.trim() && note.trim())
       : Boolean(note.trim())
 
-  const handleConfirm = async () => {
+ const handleConfirm = async () => {
     if (!canSubmit) return
     setError(null)
 
@@ -109,7 +109,9 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
           applicantMessage: applicantMessage.trim(),
         })
       } else {
-        await onConfirm(note.trim())
+        await onConfirm({
+          note: note.trim(),
+        })
       }
       setSuccess(true)
     } catch {
@@ -117,20 +119,20 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
     }
   }
 
-  const headerIcon = isRequestForm
+const headerIcon = isRequestForm
     ? <FileText className="h-5 w-5" />
     : type === "preapprove"
       ? <CheckCircle2 className="h-5 w-5" />
       : isReassess
         ? <RotateCcw className="h-5 w-5" />
-        : <AlertCircle className="h-5 w-5" />
+        : <X className="h-5 w-5" />
   const headerIconClass = isRequestForm
     ? "border border-[#E6E6E6] bg-white text-[#8B8B8B]"
     : type === "preapprove"
       ? "bg-[#E6F7E3] text-[#48AF3A]"
       : isReassess
         ? "bg-[#F3F4F6] text-[#35645C]"
-        : "bg-[#FFF2F2] text-[#D11313]"
+        : "bg-[#FFD2D3] text-[#D4001A]"
 
   if (success && isRequestForm) {
     return (
@@ -177,7 +179,7 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
             type="button"
             aria-label={`Close ${content.title}`}
             onClick={dismiss}
-            className="rounded-full p-1 text-[#81918E] hover:bg-[#F4F5F5]"
+            className="rounded-full p-1 text-[#81918E] hover:bg-[#F4F5F5] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -289,13 +291,13 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
             {isReject && (
               <div>
                 <label htmlFor="applicant-rejection-reason" className="text-sm font-medium">
-                  Applicant-Facing Rejection Reason<span className="text-[#D11313]">*</span>
+                  Rejection Reason (Applicant-facing)<span className="text-[#D11313]">*</span>
                 </label>
                 <Textarea
                   id="applicant-rejection-reason"
                   value={applicantMessage}
                   onChange={(event) => setApplicantMessage(event.target.value)}
-                  placeholder="Explain the rejection reason that will be shared with the applicant..."
+                  placeholder="Explain the decision to the applicant"
                   className="mt-2 min-h-[100px] resize-none bg-[#FBFBFB]"
                 />
               </div>
@@ -316,18 +318,56 @@ export function DecisionDialog({ type, companyName, registrationNumber, document
           </div>
         )}
 
-        <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-[#ECECEC] px-6 py-5 sm:flex-row sm:items-center sm:justify-end">
-          {error && <p role="alert" className="mr-auto text-xs text-[#D11313]">{error}</p>}
-          <OnboardingButton variant="plain" label="Cancel" onClick={dismiss} className="my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal" />
-          <OnboardingButton
-            variant={type === "reject" ? "plain" : "solid"}
-            label={content.action}
-            disabled={!canSubmit}
-            onClick={handleConfirm}
-            className={type === "reject"
-              ? "my-0 !h-10 !w-fit !border-[#D11313] !bg-[#D11313] !px-4 !py-2 !text-sm !font-normal !text-white hover:!bg-[#B30D0D]"
-              : "my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal"}
-          />
+        <div
+          className={`flex shrink-0 border-t border-[#ECECEC] px-6 py-5 ${
+            type === "reject"
+              ? "flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+              : "flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end"
+          }`}
+        >
+          {error && (
+            <p role="alert" className="text-xs text-[#D11313] sm:mr-auto">
+              {error}
+            </p>
+          )}
+
+          {type === "reject" ? (
+            <div
+              className={`flex flex-col-reverse gap-3 sm:flex-row sm:items-center ${
+                error ? "sm:w-auto sm:shrink-0" : "w-full"
+              }`}
+            >
+              <OnboardingButton
+                variant="plain"
+                label="Cancel"
+                onClick={dismiss}
+                className="my-0 !h-10 !w-full !px-4 !py-2 !text-sm !font-normal sm:!w-auto sm:flex-1"
+              />
+              <OnboardingButton
+                variant="plain"
+                label={content.action}
+                disabled={!canSubmit}
+                onClick={handleConfirm}
+                className="my-0 !h-10 !w-full !border-[#D11313] !bg-[#D11313] !px-4 !py-2 !text-sm !font-normal !text-white hover:!bg-[#B30D0D] sm:!w-auto sm:flex-1"
+              />
+            </div>
+          ) : (
+            <>
+              <OnboardingButton
+                variant="plain"
+                label="Cancel"
+                onClick={dismiss}
+                className="my-0 !h-10 sm:w-fit !px-4 !py-2 !text-sm !font-normal"
+              />
+              <OnboardingButton
+                variant="solid"
+                label={content.action}
+                disabled={!canSubmit}
+                onClick={handleConfirm}
+                className="my-0 !h-10 sm:w-fit !px-4 !py-2 !text-sm !font-normal"
+              />
+            </>
+          )}
         </div>
       </div>
     </div>
