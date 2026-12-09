@@ -314,7 +314,7 @@ test.describe("Legal & Compliance Review stage", () => {
     ).toBeVisible();
     await page.getByRole("button", { name: "Requests", exact: true }).click();
     await expect(
-      page.getByText("Document Request (2)", { exact: true }),
+      page.getByText("Document Request (3)", { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByText("Shareholding Agreement", { exact: true }),
@@ -322,12 +322,31 @@ test.describe("Legal & Compliance Review stage", () => {
     await expect(
       page.getByText("Memorandum Articles 2026", { exact: true }),
     ).toBeVisible();
+    await expect(
+      page.getByText("CAC Certificate of Incorporation", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText("Not Uploaded", { exact: true })).toHaveCount(
       2,
     );
     await expect(page.getByText("Olise Pietro", { exact: true })).toHaveCount(
-      3,
+      4,
     );
+    const viewRequestButton = page.getByRole("button", { name: "View", exact: true }).last();
+    await expect(viewRequestButton).toBeVisible();
+    await viewRequestButton.click();
+    const documentRequestDialog = page.getByRole("dialog");
+    await expect(
+      documentRequestDialog.getByRole("heading", {
+        name: "CAC Certificate of Incorporation",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(documentRequestDialog.getByText("Reviewed", { exact: true })).toBeVisible();
+    await expect(documentRequestDialog.getByText("Requested Document 1", { exact: true })).toBeVisible();
+    await expect(documentRequestDialog.getByText("Updated CAC Document", { exact: true })).toBeVisible();
+    await expect(documentRequestDialog.getByText("Internal Notes", { exact: true })).toBeVisible();
+    await documentRequestDialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(documentRequestDialog).toBeHidden();
     await expect(
       page.getByText("Change Requests (3)", { exact: true }),
     ).toBeVisible();
@@ -346,9 +365,6 @@ test.describe("Legal & Compliance Review stage", () => {
     await expect(
       page.getByRole("button", { name: "Review", exact: true }),
     ).toHaveCount(2);
-    await expect(
-      page.getByRole("button", { name: "View", exact: true }).last(),
-    ).toBeVisible();
     await page
       .getByRole("button", { name: "Review", exact: true })
       .first()
@@ -420,7 +436,7 @@ test.describe("Legal & Compliance Review stage", () => {
     await changeRequestDetails
       .getByRole("button", { name: "Close", exact: true })
       .click();
-    await page.getByRole("button", { name: /Document Request \(2\)/ }).click();
+    await page.getByRole("button", { name: /Document Request \(3\)/ }).click();
     await page
       .getByRole("button", { name: "Cancel", exact: true })
       .first()
@@ -1127,5 +1143,29 @@ test.describe("Legal & Compliance Review stage", () => {
     await expect(page.getByRole("status")).toContainText(
       "Legal & Compliance Review approved.",
     );
+
+    await page
+      .getByRole("button", { name: "Continue to Stage 2", exact: true })
+      .click();
+    await expect(page).toHaveURL(
+      /\/fundraiser-management\/due-diligence\/101\/business-financial$/,
+    );
+
+    await page.goto(`/fundraiser-management/due-diligence/${applicationId}`);
+    await expect(
+      page
+        .getByRole("row")
+        .filter({ hasText: "Legal & Compliance Review" })
+        .getByText("Completed", { exact: true }),
+    ).toBeVisible();
+    const businessRow = page
+      .getByRole("row")
+      .filter({ hasText: "Business & Financial Review" });
+    await expect(
+      businessRow.getByText("Not Started", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      businessRow.getByRole("button", { name: "Review", exact: true }),
+    ).toBeVisible();
   });
 });

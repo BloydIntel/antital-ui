@@ -46,6 +46,41 @@ Convert the Fundraiser Management due-diligence pipeline experience from a stati
 | 2 | Build the interactive pipeline route and stage UI | completed |
 | 3 | Wire Review/start-stage interactions and add focused tests | completed |
 | 4 | Verify the flow in the browser and run type-check/build | completed |
+| 5 | Mirror Legal stage approval flow in Business & Financial Review | completed |
+
+## Checkpoint 5: Mirror Legal stage approval flow in Business & Financial Review
+
+- [x] Status: completed
+
+UI trigger or entry point: Business & Financial Review → all financial documents reviewed and investment memo submitted → stage-level Approve button.
+
+API contract: no new API calls. Use the existing FE mock state for document decisions, memo submission, approval confirmation, and stage completion.
+
+Exact files to change:
+
+- `src/components/fundraiser-management/organisms/FundraiserBusinessFinancialPage.tsx`
+- `src/components/fundraiser-management/molecules/ApproveLegalReviewDialog.tsx`
+- `tests/e2e/fundraiser-business-financial.spec.ts`
+- `PLAN.md`
+
+Function-level code plan:
+
+- Track Business document review completion, memo submission, and stage approval locally.
+- Reuse the existing approval confirmation dialog with configurable stage copy.
+- Enable the stage Approve button only when all financial documents and the memo are complete; show the same success/continue state as Legal.
+- Add browser coverage for the gating condition, approval dialog, confirmation, and resulting stage status.
+
+Observable done criteria:
+
+- Business Approve is disabled initially and becomes active only after all required documents and the memo are complete.
+- Approval opens the shared confirmation flow and displays Business & Financial Review-specific copy.
+- Confirming approval changes the stage to Approved and exposes the next-stage continuation state.
+
+Verification record:
+
+- `pnpm type-check` passed.
+- `git diff --check` passed.
+- `pnpm exec playwright test tests/e2e/fundraiser-business-financial.spec.ts --project=chromium` passed: 11 tests, including the complete document/memo/stage approval flow.
 
 ## Checkpoint 1: Confirm implementation contract and build the API/service foundation
 
@@ -180,6 +215,200 @@ Implement only the next pending checkpoint. Do not begin the next checkpoint unt
 - [x] Frontend consumes the planned pipeline GET/start contracts; browser verification used reversible intercepted responses because the local backend contract is not available on the current main branch.
 - [x] No untracked user files were modified or removed (`test-results/` is preserved).
 - [x] No branch creation, commit, push, or PR was performed.
+
+## Checkpoint 4: Add the Business document viewer and mock review state transitions
+
+- [x] Status: completed
+
+UI trigger or entry point: Business & Financial Review → Financial Documents → document ellipsis menu → Preview, Approve Document, or Reject Document.
+
+API contract: no API calls for the financial-document workflow. Use the existing local Business mock state. The existing application-detail API remains read-only for shared application and KYC data.
+
+Exact files to change:
+
+- `src/components/fundraiser-management/data/businessFinancialMock.ts`
+- `src/components/fundraiser-management/organisms/FundraiserBusinessFinancialPage.tsx`
+- `tests/e2e/fundraiser-business-financial.spec.ts`
+- `PLAN.md`
+
+Function-level code plan:
+
+- Give the primary mocked financial document a stable local PDF preview source so the shared `DocumentPreviewDialog` renders a real viewer instead of the unavailable state.
+- Preserve the shared Legal review workflow labels and step behavior for Business approve/reject actions.
+- Persist approve/reject transitions in the local document list state and derive the row badge, reviewer, and reviewed count from that state.
+- Add Playwright coverage for opening the viewer, completing approval, completing rejection, and asserting the updated list status.
+
+Observable done criteria:
+
+- Preview opens the shared PDF viewer for the mocked financial document.
+- Approve and Reject can be completed from the viewer with a required note.
+- The corresponding document row immediately shows the new status and the reviewed count updates.
+- No backend mutation or production data is involved.
+
+Current observed behavior before integration: Business uses the shared review dialog and local status mutation callbacks, but mocked financial documents have no preview source, so the viewer displays `Preview unavailable`.
+
+Verification record:
+
+- `pnpm type-check` passed.
+- `git diff --check` passed.
+- `pnpm exec playwright test tests/e2e/fundraiser-business-financial.spec.ts --project=chromium` passed: 9 tests.
+- Browser coverage includes the mocked PDF viewer, pending-document Preview, Approve flow, Reject flow, row status updates, reviewed-count behavior, and the existing KYC viewer.
+- Approval and rejection now keep the shared success dialog mounted, matching the Legal flow; focused browser assertions cover both success dialogs.
+- Extracted the shared Requests empty-state accordion and Request More Documents button; Business and Legal now use the same empty-state presentation.
+
+---
+
+# Business & Financial Review Stage (#345)
+
+## Goal
+
+Build the Business & Financial Review stage as a frontend-only, mock-data experience that matches every supplied issue screenshot and reuses the established due-diligence shell and review components.
+
+## Scope
+
+- Add the Business & Financial Review route from the due-diligence pipeline.
+- Render the screenshot-defined application overview, financial documents, supporting documents, requests, investment memo, review notes, audit trail, and representative KYC sections.
+- Implement all screenshot states with local mock data: initial review, document preview, approve, reject, request changes, request information, reviewer change, memo, notes, audit trail, success dialogs, and stage approval.
+- Reuse shared document preview, decision, request, reviewer, memo, and detail primitives where their behavior matches the references.
+- Verify the page and each interaction in Playwright at desktop viewport sizes, with repeated screenshot/DOM checks and a second-agent verification pass.
+
+## Out Of Scope
+
+- Backend/API calls, database changes, authentication changes, or production persistence.
+- Changes to the Legal & Compliance stage except shared-component fixes required to preserve existing behavior.
+- New issue attachments or design-file changes.
+
+## API contracts and endpoints available
+
+- API integration: explicitly skipped for this ticket; all data and mutations use local mock state.
+- Existing pipeline entry point: `/fundraiser-management/due-diligence/[applicationId]`.
+- New stage entry point: `/fundraiser-management/due-diligence/[applicationId]/business-financial`.
+- Mock fallback behavior: route renders a stable seeded application regardless of API availability; reload resets local decisions to the initial screenshot state.
+
+## Checkpoints
+
+| # | Checkpoint | Status |
+|---|---|---|
+| 1 | Define the mock contract and reusable Business & Financial stage structure | completed |
+| 2 | Implement all screenshot states and interactions | completed |
+| 3 | Verify every supplied screenshot flow with Playwright and second-agent review | completed |
+| 4 | Add the Business document viewer and mock review state transitions | completed |
+
+## Checkpoint 1: Define the mock contract and reusable Business & Financial stage structure
+
+- [x] Status: completed
+
+UI trigger or entry point: Due Diligence Pipeline → Business & Financial Review → Review/Continue.
+
+API contract: no API calls. Use typed local fixtures and local state transitions for the application, financial documents, requests, memo, notes, audit trail, reviewer, and KYC data.
+
+Exact files to change:
+
+- `src/app/(dashboard)/fundraiser-management/due-diligence/[applicationId]/business-financial/page.tsx`
+- `src/components/fundraiser-management/organisms/FundraiserBusinessFinancialPage.tsx`
+- `src/components/fundraiser-management/` shared fixture/type files as needed
+- `src/components/fundraiser-management/organisms/FundraiserDueDiligencePage.tsx`
+- `PLAN.md`
+
+Function-level code plan:
+
+- Extract or reuse the shared due-diligence shell without coupling Business & Financial to Legal-specific document names.
+- Define the exact mock document/request/status data visible in the issue references.
+- Add route navigation from the pipeline page while leaving Legal navigation intact.
+- Establish stable selectors/accessible names for Playwright verification.
+
+Observable done criteria:
+
+- The Business & Financial route loads with mock data without API requests.
+- The pipeline opens the new stage and returns correctly.
+- Initial desktop layout matches the reference structure before interaction states are added.
+
+Current observed behavior before integration: only the generic pipeline and Legal & Compliance route existed; Business & Financial was not navigable from the UI.
+
+Verification record:
+
+- `pnpm install --frozen-lockfile` completed.
+- `git diff --check` passed.
+- `pnpm type-check` passed.
+- Local route smoke-checked three times at `/fundraiser-management/due-diligence/101/business-financial` with HTTP 200 and rendered `Business & Financial Review`.
+- Playwright MCP was unavailable because its shared browser instance was already in use; full browser verification remains in Checkpoint 3.
+
+## Checkpoint 2: Implement all screenshot states and interactions
+
+- [x] Status: completed
+
+UI trigger or entry point: document action menus, tabs, review dialogs, memo/notes actions, reviewer control, and stage approval control.
+
+API contract: none; local state only. Every mutation updates the visible row, banner, audit trail, dialog, and stage state consistently.
+
+Exact files to change:
+
+- `src/components/fundraiser-management/organisms/FundraiserBusinessFinancialPage.tsx`
+- `src/components/fundraiser-management/molecules/` shared components only when a screenshot-specific variant is required
+- `tests/e2e/fundraiser-business-financial.spec.ts`
+- `PLAN.md`
+
+Function-level code plan:
+
+- Implement initial, reviewed, rejected, changes-requested, and request-information states.
+- Implement financial-document preview and previous-revision presentation with mock content.
+- Implement modal step labels, button visibility, status updates, success states, and audit entries exactly as shown.
+- Keep existing Legal behavior unchanged through explicit workflow/document variants.
+
+Observable done criteria:
+
+- The stage renders the screenshot-defined sections and local document/action states.
+- Status changes update the document row and page-level feedback.
+- No interaction requires backend availability.
+
+Verification record:
+
+- Added typed local fixtures in `src/components/fundraiser-management/data/businessFinancialMock.ts`.
+- Added the route and stage organism with document tabs, menus, review dialogs, memo, notes, audit scroll, and mock status transitions.
+- Added `pdfjs-dist` as a direct dependency because `PdfReader` imports its worker directly.
+
+## Checkpoint 3: Verify every supplied screenshot flow with Playwright and second-agent review
+
+- [x] Status: completed
+
+UI trigger or entry point: complete Business & Financial Review flow at the configured local URL.
+
+API contract: none; verify that no API mutation is required for the mock flow.
+
+Exact files to change:
+
+- `tests/e2e/fundraiser-business-financial.spec.ts`
+- `PLAN.md`
+
+Function-level code plan:
+
+- Run repeated Playwright passes at the reference desktop viewport and inspect screenshots plus DOM-visible labels after each major action.
+- Compare all supplied reference states against captured screenshots, correcting layout/state discrepancies before handoff.
+- Ask a separate verification agent to independently inspect the implementation and test coverage after the primary pass.
+
+Observable done criteria:
+
+- Playwright focused suite passed twice after the final layout revision: 4 tests passed in each run.
+- `pnpm type-check`, `pnpm lint`, and `pnpm build` passed with no lint warnings/errors.
+- Independent verification agent reviewed the route, mock data, screenshot structure, and bounded audit trail; its reported visual gaps were addressed before final verification.
+
+Verification record:
+
+- Captured `/tmp/business-financial-review-pass-1.png` at the desktop reference viewport.
+- Verified route rendering, tabs, action menu, approval status update, bounded audit panel, and memo dialog through Playwright.
+- Browser runner initially encountered the existing shared port/browser state; after stopping the stale local dev process, the suite passed on two clean runs.
+
+## Permission rule
+
+Implement only the next pending checkpoint. Do not begin the next checkpoint until the user explicitly approves it. Update this plan only after the corresponding checkpoint is written, reviewed, and verified.
+
+## Readiness checklist
+
+- [x] Issue #345 screenshots and scope reviewed.
+- [x] FE-only/mock-data constraint recorded.
+- [x] Feature branch created as `feature/business-financial-review`.
+- [x] User approval received for Checkpoint 1.
+- [x] Browser URL/port confirmed from the local running app.
 
 ---
 
