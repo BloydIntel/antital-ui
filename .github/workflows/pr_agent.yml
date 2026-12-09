@@ -28,3 +28,16 @@ jobs:
           CONFIG.FALLBACK_MODELS: '["gpt-4o-mini"]'
           PR_REVIEWER.REQUIRE_TESTS_REVIEW: "true"
           PR_REVIEWER.REQUIRE_SECURITY_REVIEW: "true"
+          PR_REVIEWER.EXTRA_INSTRUCTIONS: |-
+            - Review changed lines against AGENTS.md and nearby Antital UI code. Report findings supported by the available context.
+            - Flag unused imports, variables, props, state, helpers, dead branches, and redundant effects. Check references and Next.js entry points before suggesting removal.
+            - Flag duplicated UI or logic and name the repeated sites. For shared Legal and Business screens, check that callers use consistent application data, controls, and action outcomes.
+            - Flag unvalidated API inputs, missing server-side auth checks, missing error handling, and repeated API calls or N+1 database queries where applicable.
+            - Check that changed UI flows have Playwright coverage for the click and its result, including status updates and navigation when relevant.
+            - Keep each finding concise and actionable. Give the affected line, the impact, and the smallest fix. Skip cosmetic nits.
+          PR_CODE_SUGGESTIONS.EXTRA_INSTRUCTIONS: |-
+            - Prefer strict TypeScript types over any. Reuse existing DTOs and narrow unknown values at boundaries.
+            - Remove confirmed unused code. Reuse the full component when UI and behavior match. Extract a focused function when logic is repeated.
+            - Follow the repo's thin Next.js routes, feature atoms, molecules, and organisms, shared UI primitives, and existing hooks and services.
+            - Apply SOLID where it helps. Give components and functions a clear responsibility, respect existing dependency direction, and keep stage-specific data and decisions with the caller.
+            - Suggest a small patch per issue. Preserve intended behavior across existing callers and name the reuse target when the context shows it.
