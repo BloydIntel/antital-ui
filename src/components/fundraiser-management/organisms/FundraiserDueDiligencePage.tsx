@@ -1,12 +1,13 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, CheckCircle2, LockKeyhole, RefreshCw } from "lucide-react"
+import { ArrowLeft, LockKeyhole, RefreshCw } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAdminFundraiserDueDiligence, useAdminFundraiserDueDiligenceMutation } from "@/hooks/use-admin-fundraiser-applications"
-import { formatDate, type AdminDueDiligenceStage, type DueDiligenceStageStatus } from "@/services/adminFundraiserApplicationsService"
+import { formatDate, hasMockBusinessStageAccess, type AdminDueDiligenceStage, type DueDiligenceStageStatus } from "@/services/adminFundraiserApplicationsService"
 
 interface FundraiserDueDiligencePageProps {
   applicationId: string
@@ -28,17 +29,17 @@ function statusClass(status: DueDiligenceStageStatus) {
   return "border-[#F3DFB3] bg-[#FFFDF5] text-[#E9AA31]"
 }
 
-function StageAction({ stage, isPending, onStart, onContinue }: { stage: AdminDueDiligenceStage; isPending: boolean; onStart: () => void; onContinue: () => void }) {
+function StageAction({ stage, isPending, onStart, onContinue, onView }: { stage: AdminDueDiligenceStage; isPending: boolean; onStart: () => void; onContinue: () => void; onView: () => void }) {
   if (stage.status === "Locked" || (stage.status === "NotStarted" && !stage.canStart)) {
     return <span className="inline-flex items-center justify-end gap-2 text-sm text-[#858585]"><LockKeyhole className="h-4 w-4" />Locked</span>
   }
   if (stage.status === "Completed") {
-    return <span className="inline-flex items-center justify-end gap-2 text-sm font-medium text-[#36A72E]"><CheckCircle2 className="h-4 w-4" />Completed</span>
+    return <Button type="button" variant="outline" onClick={onView} className="min-w-[76px] border-[#A8A8A8] bg-transparent text-[#11110F] shadow-none hover:bg-[#B9C65B] hover:text-[#11110F]">View</Button>
   }
   if (stage.status === "InReview") {
     return <Button type="button" variant="outline" onClick={onContinue}>Continue</Button>
   }
-  return <Button type="button" disabled={!stage.canStart || isPending} onClick={onStart} className="bg-[#365F57] text-white hover:bg-[#2C504A]">{isPending ? <><RefreshCw className="h-4 w-4 animate-spin" />Starting…</> : "Review"}</Button>
+  return <Button type="button" disabled={!stage.canStart || isPending} onClick={onStart} className="min-w-[76px] bg-[#365F57] text-white hover:bg-[#2C504A]">{isPending ? <><RefreshCw className="h-4 w-4 animate-spin" />Starting…</> : "Review"}</Button>
 }
 
 function PipelineSkeleton() {
@@ -49,13 +50,30 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
   const router = useRouter()
   const query = useAdminFundraiserDueDiligence(applicationId)
   const startMutation = useAdminFundraiserDueDiligenceMutation(applicationId)
+  const [mockBusinessStageAccess, setMockBusinessStageAccess] = useState(false)
+
+  useEffect(() => {
+    setMockBusinessStageAccess(hasMockBusinessStageAccess(applicationId))
+  }, [applicationId])
 
   if (query.isLoading) return <PipelineSkeleton />
   if (query.isError || !query.data) {
     return <main className="mx-auto w-full max-w-[1440px] py-16 text-center" role="alert"><p className="text-sm text-[#D11313]">Unable to load the due-diligence pipeline.</p><Button type="button" variant="outline" className="mt-4" onClick={() => void query.refetch()}>Try again</Button></main>
   }
 
-  const pipeline = query.data
+  const pipeline = mockBusinessStageAccess
+    ? {
+        ...query.data,
+        currentStage: "BusinessFinancial" as const,
+        stages: query.data.stages.map((stage) =>
+          stage.key === "LegalCompliance"
+            ? { ...stage, status: "Completed" as const, decision: "Approved", canStart: false }
+            : stage.key === "BusinessFinancial"
+              ? { ...stage, status: "NotStarted" as const, canStart: true }
+              : { ...stage, status: "Locked" as const, canStart: false },
+        ),
+      }
+    : query.data
   const currentStage = pipeline.stages.find((stage) => stage.key === pipeline.currentStage) ?? pipeline.stages.find((stage) => stage.canStart) ?? pipeline.stages[0]
   const isStarting = startMutation.isPending && startMutation.variables === currentStage?.key
 
@@ -70,6 +88,10 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
   }
 
   const startStage = (stageKey: AdminDueDiligenceStage["key"]) => {
+    if (mockBusinessStageAccess && stageKey === "BusinessFinancial") {
+      openStage(stageKey)
+      return
+    }
     startMutation.mutate(stageKey, { onSuccess: () => openStage(stageKey) })
   }
 
@@ -85,7 +107,7 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
     </section>
     <section className="overflow-hidden rounded-xl border border-[#DCE5F0] bg-white shadow-sm" aria-labelledby="due-diligence-pipeline-title">
       <div className="flex items-center justify-between border-b border-[#E7E7E7] px-5 py-5"><h2 id="due-diligence-pipeline-title" className="text-lg font-medium text-[#063C34]">Due Diligence Pipeline</h2><span className="text-sm text-[#858585]">{currentStage?.status === "Completed" ? "Complete" : `Stage ${Math.max(1, pipeline.stages.findIndex((stage) => stage.key === currentStage?.key) + 1)} of ${pipeline.stages.length}`}</span></div>
-      <div className="overflow-x-auto"><table className="w-full min-w-[850px] border-collapse text-sm"><thead><tr className="border-b border-[#E7E7E7] text-left text-xs text-[#525252]"><th className="px-5 py-4 font-medium">Stage</th><th className="px-5 py-4 font-medium">Status</th><th className="px-5 py-4 font-medium">Assigned Reviewer</th><th className="px-5 py-4 font-medium">Review Date</th><th className="px-5 py-4 font-medium">Decision</th><th className="w-[15%] px-5 py-4 text-center font-medium">Action</th></tr></thead><tbody>{pipeline.stages.map((stage, index) => <tr key={stage.key} className={`border-b border-[#E7E7E7] last:border-b-0 ${stage.key === currentStage?.key ? "bg-[#FCFDF9]" : ""}`}><td className="px-5 py-5"><span className="font-medium text-[#252525]">{index + 1}. {stage.name}</span></td><td className="px-5 py-5"><Badge variant="outline" className={`rounded-md px-2 py-1 text-xs font-normal ${statusClass(stage.status)}`}>{statusLabels[stage.status]}</Badge></td><td className="px-5 py-5 text-[#525252]">{stage.assignedReviewer ?? "—"}</td><td className="px-5 py-5 text-[#525252]">{stage.reviewDate ? formatDate(stage.reviewDate) : "—"}</td><td className="px-5 py-5 text-[#525252]">{stage.decision ?? "—"}</td><td className="w-[15%] px-5 py-5 text-center align-middle"><div className="flex w-full items-center justify-center"><StageAction stage={stage} isPending={isStarting} onStart={() => startStage(stage.key)} onContinue={continueCurrentStage} /></div></td></tr>)}</tbody></table></div>
+      <div className="overflow-x-auto"><table className="w-full min-w-[850px] border-collapse text-sm"><thead><tr className="border-b border-[#E7E7E7] text-left text-xs text-[#525252]"><th className="px-5 py-4 font-medium">Stage</th><th className="px-5 py-4 font-medium">Status</th><th className="px-5 py-4 font-medium">Assigned Reviewer</th><th className="px-5 py-4 font-medium">Review Date</th><th className="px-5 py-4 font-medium">Decision</th><th className="w-[15%] px-5 py-4 text-center font-medium">Action</th></tr></thead><tbody>{pipeline.stages.map((stage, index) => <tr key={stage.key} className={`border-b border-[#E7E7E7] last:border-b-0 ${stage.key === currentStage?.key ? "bg-[#FCFDF9]" : ""}`}><td className="px-5 py-5"><span className="font-medium text-[#252525]">{index + 1}. {stage.name}</span></td><td className="px-5 py-5"><Badge variant="outline" className={`rounded-md px-2 py-1 text-xs font-normal ${statusClass(stage.status)}`}>{statusLabels[stage.status]}</Badge></td><td className="px-5 py-5 text-[#525252]">{stage.assignedReviewer ?? "—"}</td><td className="px-5 py-5 text-[#525252]">{stage.reviewDate ? formatDate(stage.reviewDate) : "—"}</td><td className="px-5 py-5 text-[#525252]">{stage.decision ?? "—"}</td><td className="w-[15%] px-5 py-5 text-center align-middle"><div className="flex w-full items-center justify-center"><StageAction stage={stage} isPending={isStarting} onStart={() => startStage(stage.key)} onContinue={continueCurrentStage} onView={() => openStage(stage.key)} /></div></td></tr>)}</tbody></table></div>
       {startMutation.isError && <p className="border-t border-[#F1C6C6] bg-[#FFF9F9] px-5 py-3 text-sm text-[#D11313]" role="alert">Unable to start this review stage. Please reload and try again.</p>}
     </section>
   </main>

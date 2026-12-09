@@ -8,6 +8,20 @@ export type ReviewStatus = "Pending Review" | "Reviewed" | "Replacement Requeste
 export type DueDiligenceStageKey = "LegalCompliance" | "BusinessFinancial" | "Management" | "InvestmentCommittee" | "RegulatoryClearance"
 export type DueDiligenceStageStatus = "NotStarted" | "InReview" | "Completed" | "Rejected" | "Locked"
 
+const mockDueDiligenceTransitionKey = (applicationId: string) =>
+  `mock-due-diligence-transition:${applicationId}`
+
+export function markMockLegalStageApproved(applicationId: string) {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(mockDueDiligenceTransitionKey(applicationId), "BusinessFinancial")
+  }
+}
+
+export function hasMockBusinessStageAccess(applicationId: string) {
+  return typeof window !== "undefined" &&
+    window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) === "BusinessFinancial"
+}
+
 export interface AdminApplicationListItem {
   id: number
   applicationReference: string

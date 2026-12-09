@@ -3,7 +3,10 @@ export interface BusinessFinancialMockDocument {
   name: string
   status: "Pending" | "Approved" | "Rejected" | "Changes Requested"
   requestedBy?: string
+  previewUrl?: string
 }
+
+const MOCK_FINANCIAL_DOCUMENT_PREVIEW = "data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCA2MTIgNzkyXSAvQ29udGVudHMgNCAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNSAwIFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL0xlbmd0aCA1OCA+PgpzdHJlYW0KQlQgL0YxIDI0IFRmIDcyIDcyMCBUZCAoSGlzdG9yaWNhbCBGaW5hbmNpYWwgU3RhdGVtZW50cykgVGogRVQKZW5kc3RyZWFtCmVuZG9iago1IDAgb2JqCjw8IC9UeXBlIC9Gb250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PgplbmRvYmoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDA1OCAwMDAwMCBuIAowMDAwMDAwMTE1IDAwMDAwIG4gCjAwMDAwMDAyNDEgMDAwMDAwIG4gCjAwMDAwMDM1MyAwMDAwMCBuIAp0cmFpbGVyCjw8IC9TaXplIDYgL1Jvb3QgMSAwIFIgPj4Kc3RhcnR4cmVmCjQyMwoJSVJFT0YK"
 
 export const BUSINESS_FINANCIAL_MOCK = {
   companyName: "Techhub Solutions",
@@ -39,7 +42,7 @@ export const BUSINESS_FINANCIAL_MOCK = {
     kycStatus: "Approved",
   },
   financialDocuments: [
-    { id: "historical-financial-statements", name: "Historical Financial Statements", status: "Pending" },
+    { id: "historical-financial-statements", name: "Historical Financial Statements", status: "Pending", previewUrl: MOCK_FINANCIAL_DOCUMENT_PREVIEW },
     { id: "management-accounts", name: "Management Accounts", status: "Pending" },
     { id: "financial-projections", name: "Financial Projections", status: "Pending" },
     { id: "financial-models", name: "Financial Models", status: "Pending" },
