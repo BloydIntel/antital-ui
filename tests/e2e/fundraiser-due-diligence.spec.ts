@@ -156,4 +156,40 @@ test.describe("fundraiser due-diligence pipeline", () => {
     await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
     await expect(page.getByText("Daniel Okafor", { exact: true })).toBeVisible();
   });
+
+  test("activates Business & Financial Review after the mock legal approval", async ({ page }) => {
+    await mockAdminSession(page);
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "mock-due-diligence-transition:101",
+        "BusinessFinancial",
+      );
+    });
+
+    await page.goto(`/fundraiser-management/due-diligence/${applicationId}`);
+    await expect(
+      page
+        .getByRole("row")
+        .filter({ hasText: "Legal & Compliance Review" })
+        .getByText("Completed", { exact: true })
+        .first(),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("row")
+        .filter({ hasText: "Legal & Compliance Review" })
+        .getByRole("button", { name: "View", exact: true }),
+    ).toBeVisible();
+    const businessRow = page
+      .getByRole("row")
+      .filter({ hasText: "Business & Financial Review" });
+    await expect(businessRow.getByText("Not Started", { exact: true })).toBeVisible();
+    await expect(
+      businessRow.getByRole("button", { name: "Review", exact: true }),
+    ).toBeVisible();
+    await businessRow.getByRole("button", { name: "Review", exact: true }).click();
+    await expect(page).toHaveURL(
+      /\/fundraiser-management\/due-diligence\/101\/business-financial$/,
+    );
+  });
 });

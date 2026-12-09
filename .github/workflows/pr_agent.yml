@@ -23,8 +23,8 @@ jobs:
         env:
           OPENAI_KEY: ${{ secrets.OPENAI_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CONFIG.MODEL: "gpt-4o-mini"
-          CONFIG.MODEL_TURBO: "gpt-4o-mini"
+          CONFIG.MODEL: "gpt-5.6-luna"
+          CONFIG.MODEL_TURBO: "gpt-5.6-luna"
           CONFIG.FALLBACK_MODELS: '["gpt-4o-mini"]'
           PR_REVIEWER.REQUIRE_TESTS_REVIEW: "true"
           PR_REVIEWER.REQUIRE_SECURITY_REVIEW: "true"

@@ -9,6 +9,7 @@ interface InvestmentMemoViewDialogProps {
   open: boolean;
   companyName: string;
   reviewer: string;
+  memoTitle?: string;
   onClose: () => void;
 }
 
@@ -29,9 +30,11 @@ const mockMemo = {
 
 export function InvestmentMemoViewDialog({
   open,
+  memoTitle,
   onClose,
 }: InvestmentMemoViewDialogProps) {
   if (!open) return null;
+  const title = memoTitle ?? mockMemo.title;
 
   return (
     <div
@@ -51,7 +54,7 @@ export function InvestmentMemoViewDialog({
                 id="investment-memo-view-title"
                 className="truncate text-lg font-medium tracking-tight"
               >
-                {mockMemo.title}
+                {title}
               </h2>
               <Badge
                 variant="outline"
@@ -73,10 +76,7 @@ export function InvestmentMemoViewDialog({
 
         <div className="min-h-0 overflow-y-auto px-6 py-6">
           <div className="space-y-5 text-sm">
-            <MemoSection
-              label="Memo Title"
-              value="Techhub Solutions — financial review memo"
-            />
+            <MemoSection label="Memo Title" value={title} />
             <MemoSection label="Review Summary" value={mockMemo.reviewSummary} />
             <MemoSection label="Key Finding" value={mockMemo.keyFinding} />
             <MemoSection label="Identified Risks" value={mockMemo.identifiedRisks} />
