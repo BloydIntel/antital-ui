@@ -67,6 +67,7 @@ const adminNavGroups = [
       { title: "Flags and Alerts", url: "/flags-and-alerts", icon: Flag },
       { title: "Investor Management", url: "/investor-management", icon: Users },
       { title: "Fundraiser Management", url: "/fundraiser-management", icon: BriefcaseBusiness },
+      { title: "Campaign Management", url: "/campaigns", icon: Megaphone },
       { title: "Financial Operations", url: "/financial-operations", icon: BadgeDollarSign },
       { title: "Compliance & Regulatory", url: "/compliance", icon: ShieldCheck },
     ],

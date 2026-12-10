@@ -1,0 +1,148 @@
+"use client"
+
+import { useMemo, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
+import { ArrowLeft, CheckCircle2, FileText, MoreHorizontal, X } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import { ChangeReviewerDialog } from "@/components/fundraiser-management/molecules/ChangeReviewerDialog"
+import { DecisionDialog } from "@/components/fundraiser-management/molecules/DecisionDialog"
+import { DocumentPreviewDialog } from "@/components/fundraiser-management/molecules/DocumentPreviewDialog"
+import { DueDiligenceStageToolbar } from "@/components/fundraiser-management/molecules/DueDiligenceStageToolbar"
+import { FundraiserApplicationOverview } from "@/components/fundraiser-management/molecules/FundraiserApplicationOverview"
+import { FundraiserCompanyDetails } from "@/components/fundraiser-management/molecules/FundraiserCompanyDetails"
+import { FundraiserDocumentActionMenu } from "@/components/fundraiser-management/molecules/FundraiserDocumentActionMenu"
+import { FundraiserRepresentativeKyc } from "@/components/fundraiser-management/molecules/FundraiserRepresentativeKyc"
+import { FundraiserRequestMoreDocumentsButton, FundraiserStageRequestsPanel } from "@/components/fundraiser-management/molecules/FundraiserStageRequestsPanel"
+import { FundraiserStageAuditTrail, FundraiserStageInvestmentMemo, FundraiserStageReviewNotes } from "@/components/fundraiser-management/molecules/FundraiserStageRightColumn"
+import { FundraiserStageDocumentTableHeader, FundraiserStageDocumentsPanel } from "@/components/fundraiser-management/molecules/FundraiserStageDocumentsPanel"
+import { FundraiserStatusBadge } from "@/components/fundraiser-management/molecules/FundraiserDetailPrimitives"
+import { ApproveLegalReviewDialog } from "@/components/fundraiser-management/molecules/ApproveLegalReviewDialog"
+import { InvestmentMemoDialog } from "@/components/fundraiser-management/molecules/InvestmentMemoDialog"
+import { MANAGEMENT_REVIEW_MOCK, type ManagementMockDocument } from "@/components/fundraiser-management/data/managementMock"
+import type { FundraiserDocument } from "@/components/fundraiser-management/types"
+import { useAdminFundraiserApplication } from "@/hooks/use-admin-fundraiser-applications"
+import { adminFundraiserApplicationsService, toFundraiserApplication } from "@/services/adminFundraiserApplicationsService"
+
+type Tab = "management" | "supporting" | "requests"
+type Action = "preview" | "download" | "approve" | "reject" | "replace" | "note"
+
+const toDocument = (document: ManagementMockDocument): FundraiserDocument => ({
+  id: document.id,
+  name: document.name,
+  fileName: `${document.id}.pdf`,
+  previewUrl: document.previewUrl,
+  fileType: "pdf",
+  size: "1.2 MB",
+  uploadedAt: "Nov 01, 2026",
+  kind: "pdf",
+  reviewStatus: document.status === "Approved" ? "Reviewed" : document.status === "Rejected" ? "Rejected" : document.status === "Changes Requested" ? "Replacement Requested" : "Pending Review",
+  reviewerName: MANAGEMENT_REVIEW_MOCK.reviewer,
+})
+
+function DocumentRow({ document, menuOpen, onMenu, onAction }: { document: ManagementMockDocument; menuOpen: boolean; onMenu: () => void; onAction: (action: Action) => void }) {
+  const actionButtonRef = useRef<HTMLButtonElement>(null)
+  const actions = [
+    { action: "preview" as const, label: "Preview", icon: "preview" as const },
+    { action: "download" as const, label: "Download", icon: "download" as const },
+    { action: "approve" as const, label: "Approve Document", icon: "approve" as const },
+    { action: "reject" as const, label: "Reject Document", icon: "reject" as const },
+    { action: "replace" as const, label: "Request Replacement", icon: "replace" as const },
+    { action: "note" as const, label: "Add Internal note", icon: "note" as const },
+  ]
+  return <div className="relative flex items-center gap-3 border-b border-[#E7E7E7] px-4 py-4 last:border-b-0">
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E7E7E7] text-[#858585]"><FileText className="h-5 w-5" /></span>
+    <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{document.name}</p><p className="mt-1 text-xs text-[#858585]">PDF <span aria-hidden="true">•</span> v1 <span aria-hidden="true">•</span> Uploaded Nov 01, 2026</p></div>
+    <FundraiserStatusBadge status={document.status} />
+    <span className="hidden w-28 text-xs text-[#858585] md:block">{document.requestedBy ?? "—"}</span>
+    <button ref={actionButtonRef} type="button" aria-expanded={menuOpen} aria-label={`Actions for ${document.name}`} onClick={onMenu} className="flex h-8 w-8 items-center justify-center rounded-full border border-[#EEEEEE] text-[#858585] hover:bg-[#F5F7F1]"><MoreHorizontal className="h-4 w-4" /></button>
+    {menuOpen && <FundraiserDocumentActionMenu anchorRef={actionButtonRef} actions={actions} onAction={onAction} onClose={onMenu} />}
+  </div>
+}
+
+export function FundraiserManagementReviewPage({ applicationId }: { applicationId: string }) {
+  const router = useRouter()
+  const detailQuery = useAdminFundraiserApplication(applicationId)
+  const [documents, setDocuments] = useState<ManagementMockDocument[]>(MANAGEMENT_REVIEW_MOCK.managementDocuments)
+  const [tab, setTab] = useState<Tab>("management")
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [selectedDocument, setSelectedDocument] = useState<FundraiserDocument | null>(null)
+  const [previewMode, setPreviewMode] = useState<"preview" | "review">("preview")
+  const [initialDecision, setInitialDecision] = useState<"approve" | "reject" | undefined>()
+  const [initialStep, setInitialStep] = useState<1 | 2 | 3>(1)
+  const [decisionType, setDecisionType] = useState<"replacement" | "information" | null>(null)
+  const [feedback, setFeedback] = useState<string | null>(null)
+  const [notes, setNotes] = useState("")
+  const [memoStatus, setMemoStatus] = useState<"Not Started" | "In-progress" | "Submitted">("Not Started")
+  const [memoOpen, setMemoOpen] = useState(false)
+  const [stageApproved, setStageApproved] = useState(false)
+  const [approvalNoticeDismissed, setApprovalNoticeDismissed] = useState(false)
+  const [approveReviewOpen, setApproveReviewOpen] = useState(false)
+  const [changeReviewerOpen, setChangeReviewerOpen] = useState(false)
+  const [reviewer, setReviewer] = useState(MANAGEMENT_REVIEW_MOCK.reviewer)
+  const application = useMemo(() => detailQuery.data ? toFundraiserApplication(detailQuery.data) : null, [detailQuery.data])
+  const supportingDocuments = MANAGEMENT_REVIEW_MOCK.supportingDocuments
+  const visibleDocuments = tab === "management" ? documents : supportingDocuments
+  const allDocuments = useMemo(() => [...documents, ...supportingDocuments].map(toDocument), [documents, supportingDocuments])
+  const companySocials = application ? [
+    { kind: "linkedin" as const, value: application.company.linkedin },
+    { kind: "x" as const, value: application.company.xHandle },
+    { kind: "instagram" as const, value: application.company.instagram },
+  ].filter((social) => Boolean(social.value)) : []
+  const reviewedCount = documents.filter((document) => document.status === "Approved").length
+  const stageReady = reviewedCount === documents.length && memoStatus === "Submitted" && !stageApproved
+
+  const updateStatus = (id: string, status: ManagementMockDocument["status"], message: string, closeDialog = true) => {
+    setDocuments((current) => current.map((document) => document.id === id ? { ...document, status } : document))
+    setFeedback(message)
+    if (closeDialog) setSelectedDocument(null)
+  }
+
+  const openAction = (document: ManagementMockDocument, action: Action) => {
+    setOpenMenuId(null)
+    if (action === "download") return setFeedback(`Download opened for ${document.name}.`)
+    if (action === "note") return setFeedback(`Internal note opened for ${document.name}.`)
+    const reviewDocument = toDocument(document)
+    if (action === "preview" || action === "approve" || action === "reject") {
+      setSelectedDocument(reviewDocument)
+      setPreviewMode(action === "preview" && (document.status === "Approved" || document.status === "Rejected") ? "preview" : "review")
+      setInitialDecision(action === "approve" ? "approve" : action === "reject" ? "reject" : undefined)
+      setInitialStep(action === "preview" ? 1 : 2)
+    } else {
+      setSelectedDocument(reviewDocument)
+      setDecisionType("replacement")
+    }
+  }
+
+  const openKycDocument = async (document: FundraiserDocument) => {
+    const access = await adminFundraiserApplicationsService.accessDocument(applicationId, document.id)
+    setSelectedDocument(access.url ? { ...document, previewUrl: access.url } : document)
+    setPreviewMode("preview")
+    setInitialDecision(undefined)
+    setInitialStep(1)
+  }
+
+  if (detailQuery.isLoading) return <main className="min-h-screen bg-[#F8F9F9] px-4 py-6 text-[#171717] md:px-8"><div className="mx-auto max-w-[1440px] rounded-xl border border-[#E0E7ED] bg-white p-8 text-sm text-[#858585]">Loading application…</div></main>
+  if (detailQuery.isError || !application) return <main className="min-h-screen bg-[#F8F9F9] px-4 py-6 text-[#171717] md:px-8"><div className="mx-auto max-w-[1440px] rounded-xl border border-[#E0E7ED] bg-white p-8 text-sm text-[#D11313]" role="alert">Unable to load the Management Review stage.</div></main>
+
+  return <main className="min-h-screen bg-[#F8F9F9] px-4 py-6 text-[#171717] md:px-8">
+    <div className="mx-auto max-w-[1440px]">
+      <button type="button" onClick={() => router.push(`/fundraiser-management/due-diligence/${applicationId}`)} className="mb-5 inline-flex items-center gap-2 text-sm text-[#858585] hover:text-[#064338]"><ArrowLeft className="h-4 w-4" />Back to Applications</button>
+      <section className="overflow-hidden rounded-xl border border-[#E0E7ED] bg-white">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E7E7E7] px-6 py-6"><div><p className="text-sm text-[#858585]">Stage 3 of 5</p><div className="mt-2 flex items-center gap-3"><h1 className="text-2xl font-semibold">Management Review</h1><FundraiserStatusBadge status={stageApproved ? "Approved" : "In Review"} /></div>{stageApproved && <p className="mt-2 text-xs text-[#858585]">{reviewer} • Nov 10, 2026</p>}</div><Button type="button" disabled={!stageApproved && !stageReady} onClick={() => { if (stageApproved) router.push(`/fundraiser-management/due-diligence/${applicationId}`); else setApproveReviewOpen(true) }} className={stageApproved || stageReady ? "bg-[#003C34] text-white" : "bg-[#DDE3E1] text-white"}>{stageApproved ? "Continue to Stage 4" : <><CheckCircle2 className="h-4 w-4" />Approve</>}</Button></div>
+        {!stageApproved && <DueDiligenceStageToolbar reviewer={reviewer} reviewers={["Olise Pietro", "Daniel Okafor"]} onReviewerChange={setReviewer} onChangeReviewer={() => setChangeReviewerOpen(true)} onPreviousStage={() => router.push(`/fundraiser-management/due-diligence/${applicationId}/business-financial`)} />}
+      </section>
+      {stageApproved && !approvalNoticeDismissed && <div role="status" className="mt-4 flex items-center gap-4 rounded-lg border border-[#5DBA4D] bg-white px-4 py-4 text-sm text-[#23851A]"><span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#C8F2BA] text-[#36A72E]"><CheckCircle2 className="h-6 w-6" /></span><div className="min-w-0 flex-1"><p className="font-medium">Management Review approved.</p><p className="mt-1 text-xs text-[#858585]">Stage 4 (Investment Committee Approval) is now available.</p></div><button type="button" aria-label="Dismiss approval message" onClick={() => setApprovalNoticeDismissed(true)} className="text-[#252525]"><X className="h-5 w-5" /></button></div>}
+      {feedback && <div role="status" className="mt-4 flex items-center justify-between rounded-lg border border-[#BCE8B7] bg-[#F5FFF3] px-4 py-3 text-sm text-[#2F8A29]">{feedback}<button type="button" aria-label="Dismiss message" onClick={() => setFeedback(null)}><X className="h-4 w-4" /></button></div>}
+      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(350px,0.78fr)_minmax(600px,1.22fr)]">
+        <div className="space-y-5"><FundraiserApplicationOverview companyName={application.companyName} registrationNumber={application.registrationNumber} businessSector={application.businessSector} businessSize={application.businessSize} fundingTarget={application.fundingTarget} investmentType={application.instrumentType} investmentRound={application.investmentRound} submissionDate={application.submissionDate} businessDescription={application.businessDescription} currentStatus="Pending Screening" /><FundraiserCompanyDetails logoUrl={application.company.logoUrl ?? "/icons/antital-single.png"} initials="TS" legalName={application.company.legalName} brandName={application.company.brandName} registrationNumber={application.company.registrationNumber} industry="Technology" dateOfRegistration={application.company.dateOfRegistration} registeredBusinessAddress={application.company.registeredBusinessAddress} companyEmail={application.company.companyEmail} companyPhone={application.company.companyPhone} website={application.company.website} socials={companySocials} /><FundraiserRepresentativeKyc status="Approved" representativeName={application.representative.name} role={application.representative.role} email={application.representative.email} phone={application.representative.phone} identificationType={application.representative.identificationType} identificationNumber={application.representative.identificationNumber} documents={[application.representative.identityDocument, application.representative.proofOfAddress].map((document) => ({ id: document.id, name: document.name, fileName: document.fileName, size: document.id === "identityDocument" ? "820 KB" : "410 KB", onView: () => void openKycDocument(document) }))} /></div>
+        <div className="space-y-5"><FundraiserStageDocumentsPanel tabs={[{ key: "management", label: "Management Documents" }, { key: "supporting", label: "Supporting Documents" }, { key: "requests", label: "Requests" }]} activeTab={tab} onTabChange={setTab} summary={tab === "requests" ? "2 Requests" : tab === "supporting" ? "4 documents" : `${reviewedCount} of ${documents.length} reviewed`}>{tab !== "requests" ? <><FundraiserStageDocumentTableHeader />{visibleDocuments.map((document) => <DocumentRow key={document.id} document={document} menuOpen={openMenuId === document.id} onMenu={() => setOpenMenuId(openMenuId === document.id ? null : document.id)} onAction={(action) => openAction(document, action)} />)}<div className="px-4 pb-4"><FundraiserRequestMoreDocumentsButton onClick={() => setDecisionType("information")} /></div></> : <FundraiserStageRequestsPanel documentRequestCount={1} changeRequestCount={1} documentContent={<div className="space-y-3 text-sm"><div className="rounded-lg border border-[#E7E7E7] p-3"><p className="font-medium">Updated management structure</p><p className="mt-1 text-xs text-[#858585]">Requested by Olise Pietro • Open</p></div></div>} changeContent={<div className="rounded-lg border border-[#E7E7E7] p-3 text-sm"><p className="font-medium">Directors and Founders</p><p className="mt-1 text-xs text-[#858585]">Changes requested • View</p></div>} onRequestMoreDocuments={() => setDecisionType("information")} />}</FundraiserStageDocumentsPanel><FundraiserStageInvestmentMemo title={`${application.companyName} — management review memo`} status={memoStatus} reviewer={memoStatus === "Not Started" ? undefined : "Sarah Jenkins"} actionLabel={memoStatus === "Submitted" ? "View" : memoStatus === "In-progress" ? "Continue" : "Start"} onAction={() => { if (memoStatus === "Not Started") setMemoStatus("In-progress"); setMemoOpen(true) }} /><FundraiserStageReviewNotes value={notes} onChange={setNotes} onSave={() => setFeedback("Review note saved.")} disabled={!notes.trim()} /><FundraiserStageAuditTrail events={MANAGEMENT_REVIEW_MOCK.auditTrail} /></div>
+      </div>
+    </div>
+    <DocumentPreviewDialog document={selectedDocument} mode={previewMode} workflow="legal" initialDecision={initialDecision} initialStep={initialStep} companyName={application.companyName} registrationNumber={application.registrationNumber} reviewerName={reviewer} onClose={() => { setSelectedDocument(null); setInitialDecision(undefined) }} onReviewed={async (document) => updateStatus(document.id, "Approved", `${document.name} approved.`, false)} onRejected={async (document) => updateStatus(document.id, "Rejected", `${document.name} rejected.`, false)} onRequestReplacement={() => { setSelectedDocument(null); setDecisionType("replacement") }} />
+    <DecisionDialog type={decisionType} companyName={application.companyName} registrationNumber={application.registrationNumber} documents={allDocuments} onClose={() => setDecisionType(null)} onConfirm={async (note) => { const target = selectedDocument; if (decisionType === "replacement" && target) updateStatus(target.id, "Changes Requested", `Changes requested for ${target.name}.`); else setFeedback("Additional information request sent."); setDecisionType(null); void note }} />
+    <InvestmentMemoDialog open={memoOpen} defaultTitle={`${application.companyName} — management review memo`} reviewers={["Sarah Jenkins", "Olise Pietro"]} onClose={() => setMemoOpen(false)} onSaveDraft={() => { setMemoOpen(false); setFeedback("Investment memo saved as draft.") }} onSubmit={(nextReviewer) => { setMemoStatus("Submitted"); setReviewer(nextReviewer); setMemoOpen(false); setFeedback(`Investment memo submitted to ${nextReviewer}.`) }} />
+    <ApproveLegalReviewDialog open={approveReviewOpen} companyName={application.companyName} reviewName="Management Review" onClose={() => setApproveReviewOpen(false)} onConfirm={() => { setStageApproved(true); setApprovalNoticeDismissed(false); setFeedback("Management Review approved.") }} />
+    <ChangeReviewerDialog open={changeReviewerOpen} stageName="Management Review" companyName={application.companyName} currentReviewer={reviewer} reviewers={["Olise Pietro", "Daniel Okafor"]} onClose={() => setChangeReviewerOpen(false)} onConfirm={(nextReviewer) => { setReviewer(nextReviewer); setChangeReviewerOpen(false); setFeedback(`Reviewer changed to ${nextReviewer}.`) }} />
+  </main>
+}
