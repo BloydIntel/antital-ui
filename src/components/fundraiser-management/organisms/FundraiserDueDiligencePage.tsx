@@ -72,7 +72,7 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
             ? { ...stage, status: "Completed" as const, decision: "Approved", canStart: false }
             : stage.key === "Management"
               ? { ...stage, status: "NotStarted" as const, canStart: true }
-              : { ...stage, status: "Locked" as const, canStart: false },
+              : { ...stage, status: "NotStarted" as const, canStart: false },
         ),
       }
     : mockBusinessStageAccess
@@ -84,7 +84,7 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
             ? { ...stage, status: "Completed" as const, decision: "Approved", canStart: false }
             : stage.key === "BusinessFinancial"
               ? { ...stage, status: "NotStarted" as const, canStart: true }
-              : { ...stage, status: "Locked" as const, canStart: false },
+              : { ...stage, status: "NotStarted" as const, canStart: false },
         ),
       }
     : query.data
