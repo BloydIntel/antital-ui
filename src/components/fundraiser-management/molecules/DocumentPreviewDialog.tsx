@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { CheckCircle2, FileText, LockKeyhole, X } from "lucide-react";
+import { CheckCircle2, FileText, LockKeyhole, X, XCircle } from "lucide-react";
 
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
 import { Textarea } from "@/components/ui/textarea";
@@ -169,6 +169,7 @@ export function DocumentPreviewDialog({
   const [step, setStep] = useState(1);
   const [note, setNote] = useState("");
   const [replacementRequested, setReplacementRequested] = useState(false);
+  const [documentRejected, setDocumentRejected] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [legalDecision, setLegalDecision] = useState<"approve" | "reject" | null>(null);
@@ -181,6 +182,7 @@ export function DocumentPreviewDialog({
       setStep(initialStep);
       setNote("");
       setReplacementRequested(false);
+      setDocumentRejected(false);
       setSuccess(false);
       setError(null);
       setLegalDecision(initialDecision ?? null);
@@ -206,23 +208,32 @@ export function DocumentPreviewDialog({
   });
   if (!document) return null;
 
-  const isReview = mode === "review";
+ const isReview = mode === "review";
   const isLegalReview = workflow === "legal";
-  const isRejecting = isLegalReview && legalDecision === "reject";
+  const isRejecting = (isLegalReview && legalDecision === "reject") || documentRejected;
   const isIdentityPreview = !isReview && document.kind === "identity";
   const isReviewedPreview = !isReview && document.reviewStatus === "Reviewed";
   const isRejectedPreview = !isReview && document.reviewStatus === "Rejected";
+  const isReplacementRequested = document.reviewStatus === "Replacement Requested";
+  const hasNewUploadSinceRequest = Boolean(
+    (document.revisions && document.revisions.length > 0) &&
+    (!document.reviewedAt ||
+      !document.uploadedAt ||
+      new Date(document.uploadedAt).getTime() > new Date(document.reviewedAt).getTime()),
+  );
+  const awaitingReplacementUpload =
+    isReplacementRequested && !hasNewUploadSinceRequest;
   const isReadOnlyReviewPreview =
     isReviewedPreview ||
     isRejectedPreview ||
     document.reviewStatus === "Reviewed" ||
     document.reviewStatus === "Rejected";
-  const title = isLegalReview && step === 3 ? "Confirm Review" : isLegalReview ? document.name : replacementRequested ? "Request Replacement" : document.name;
+  const title = isLegalReview && step === 3 ? "Confirm Review" : isLegalReview ? document.name : isRejecting ? "Reject Document" : replacementRequested ? "Request Replacement" : document.name;
   const metadata = isIdentityPreview
     ? [representativeName, "restricted KYC document", "access logged"].filter(Boolean).join(" · ")
     : isLegalReview && step === 3
       ? "Check the summary below before finalizing your decision"
-    : [companyName, registrationNumber, document.fileType, document.size, document.uploadedAt ? `${isLegalReview ? "Submitted" : "Uploaded"} ${document.uploadedAt}` : undefined].filter(Boolean).join(" · ");
+      : [companyName, registrationNumber, document.fileType, document.size, document.uploadedAt ? `${isLegalReview ? "Submitted" : "Uploaded"} ${document.uploadedAt}` : undefined].filter(Boolean).join(" · ");
   const completeReview = async () => {
     if (!note.trim()) return;
     setError(null);
@@ -273,11 +284,15 @@ export function DocumentPreviewDialog({
       : "max-w-[720px]";
   const successTitle = isLegalReview
     ? isRejecting ? "Document rejected successfully" : "Document approved successfully"
-    : replacementRequested
-      ? "Replacement Requested successfully"
-      : "Document Marked as Reviewed successfully";
+    : isRejecting
+      ? "Document Rejected successfully"
+      : replacementRequested
+        ? "Replacement Requested successfully"
+        : "Document Marked as Reviewed successfully";
   const successDescription = isLegalReview ? (
     <>You&apos;ve successfully {isRejecting ? "rejected" : "approved"} “{document.name}” document</>
+  ) : isRejecting ? (
+    <>You&apos;ve successfully rejected “{document.name}” document</>
   ) : replacementRequested ? (
     <>A replacement has been requested for “{document.name}” document</>
   ) : (
@@ -325,7 +340,7 @@ export function DocumentPreviewDialog({
                       <span className="rounded border border-[#B7E3B1] px-2 py-1 text-[10px] text-[#35A32D]">Reviewed</span>
                     ) : isRejectedPreview ? (
                       <span className="rounded border border-[#F1C6C6] px-2 py-1 text-[10px] text-[#D11313]">Rejected</span>
-                    ) : isReview && step === 1 && !replacementRequested ? (
+                    ) : isReview && step === 1 && !replacementRequested && !documentRejected ? (
                       <span className="rounded border border-[#F0B53B] px-2 py-1 text-[10px] text-[#EAA72C]">Pending Review</span>
                     ) : null}
                   </div>
@@ -357,7 +372,7 @@ export function DocumentPreviewDialog({
                   }
                 />
               )}
-              {isReadOnlyReviewPreview ? (
+             {isReadOnlyReviewPreview ? (
                 <div>
                   {revisionPreview ? (
                     <>
@@ -412,14 +427,66 @@ export function DocumentPreviewDialog({
                 </div>
               ) : !isReview || step === 1 ? (
                 <>
-                  {isReview && (
-                    <p className="mb-3 text-sm font-medium text-[#171717]">
-                      {document.kind === "video"
-                        ? "Demo_MP4 Preview"
-                        : "PDF Preview"}
-                    </p>
+                  {revisionPreview ? (
+                    <>
+                      <button type="button" onClick={() => setRevisionPreview(null)} className="mb-4 text-sm font-medium text-[#35645C] hover:underline">
+                        Back to current document
+                      </button>
+                      <p className="mb-3 text-sm font-medium text-[#171717]">
+                        PDF Review · Revision {document.revisions?.find((revision) => `${document.id}-revision-${revision.id}` === revisionPreview.id)?.version ?? ""}
+                      </p>
+                      <DocumentCanvas document={revisionPreview} />
+                    </>
+                  ) : (
+                    <>
+                      {isReview && (
+                        <p className="mb-3 text-sm font-medium text-[#171717]">
+                          {document.kind === "video"
+                            ? "Demo_MP4 Preview"
+                            : "PDF Preview"}
+                        </p>
+                      )}
+                      <DocumentCanvas document={document} />
+                      {isReplacementRequested && (
+                        <div className="mt-5">
+                          <p className="text-sm font-medium">Internal Notes</p>
+                          <p className="mt-2 rounded-xl border border-[#E7E7E7] bg-[#FCFCFC] p-4 text-sm leading-6 text-[#5D5D5D]">
+                            {document.internalNotes || "No internal notes were added."}
+                          </p>
+                          {(document.reviewerName || document.reviewedAt) && (
+                            <div className="mt-4 flex items-center gap-2 text-xs text-[#858585]">
+                              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E7E7E7] font-medium text-[#5D5D5D]">
+                                {(document.reviewerName ?? "Reviewer").split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase()}
+                              </span>
+                              <span>Added by {document.reviewerName ?? "Current reviewer"} <span aria-hidden="true">•</span> {document.reviewedAt ? `Reviewed ${document.reviewedAt}` : "Reviewed"}</span>
+                            </div>
+                          )}
+                          {document.revisions && document.revisions.length > 0 && (
+                            <div className="mt-6">
+                              <p className="text-sm font-medium">Previous Revisions</p>
+                              <div className="mt-3 space-y-3">
+                                {document.revisions.map((revision) => (
+                                  <div key={revision.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#E7E7E7] p-3">
+                                    <div className="flex min-w-0 items-center gap-3">
+                                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E7E7E7] text-[#858585]"><FileText className="h-4 w-4" /></span>
+                                      <div className="min-w-0">
+                                        <p className="truncate text-sm font-medium">{revision.name}{revision.uploadedAt ? ` ${new Date(revision.uploadedAt).getFullYear()}` : ""}</p>
+                                        <p className="mt-1 text-xs text-[#858585]">v{revision.version}{revision.uploadedAt ? ` • ${revision.uploadedAt}` : ""}</p>
+                                      </div>
+                                    </div>
+                                    <button type="button" aria-label={`View revision ${revision.version}`} onClick={() => void viewRevision(revision)} disabled={loadingRevisionId === revision.id || !onAccessDocumentRevision} className="shrink-0 text-sm font-medium text-[#4282D5] disabled:opacity-50">
+                                      {loadingRevisionId === revision.id ? "Loading..." : "View"}
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                              {revisionError && <p className="mt-2 text-xs text-[#D11313]">{revisionError}</p>}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </>
                   )}
-                  <DocumentCanvas document={document} />
                 </>
               ) : step === 2 ? (
                 <div>
@@ -503,7 +570,7 @@ export function DocumentPreviewDialog({
               <OnboardingButton
                 variant="plain"
                 label={
-                    isIdentityPreview || isReadOnlyReviewPreview
+                  isIdentityPreview || isReadOnlyReviewPreview
                     ? "Close"
                     : step === 1
                       ? "Cancel"
@@ -516,25 +583,45 @@ export function DocumentPreviewDialog({
                     : "my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal"
                 }
               />
-              {isReview && step === 1 && !isLegalReview && (
+              {isReview && step === 1 && !isLegalReview && onRejected && (
+                <OnboardingButton
+                  variant="plain"
+                  label="Reject"
+                  icon={<XCircle className="h-4 w-4 text-[#D11313]" />}
+                  onClick={() => {
+                    setReplacementRequested(false);
+                    setDocumentRejected(true);
+                    setStep(2);
+                  }}
+                  className="my-0 !h-10 !w-fit !border-[#F1C6C6] !px-4 !py-2 !text-sm !font-normal !text-[#D11313] sm:ml-auto"
+                />
+              )}
+             {isReview && step === 1 && !isLegalReview && (
                 <OnboardingButton
                   variant="plain"
                   label="Request Replacement"
+                  disabled={!awaitingReplacementUpload}
                   onClick={() => {
                     if (onRequestReplacement) onRequestReplacement(document);
                     else {
+                      setDocumentRejected(false);
                       setReplacementRequested(true);
                       setStep(2);
                     }
                   }}
-                  className="my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal sm:ml-auto"
+                  className={`my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal ${onRejected ? "" : "sm:ml-auto"}`}
                 />
               )}
               {isReview && step === 1 && !isLegalReview && (
                 <OnboardingButton
                   label="Mark as Reviewed"
                   icon={<CheckCircle2 className="h-4 w-4" />}
-                  onClick={() => setStep(2)}
+                  disabled={!awaitingReplacementUpload}
+                  onClick={() => {
+                    setReplacementRequested(false);
+                    setDocumentRejected(false);
+                    setStep(2);
+                  }}
                   className="my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal"
                 />
               )}
@@ -572,12 +659,14 @@ export function DocumentPreviewDialog({
                   label={
                     isLegalReview
                       ? isRejecting ? "Confirm Rejection" : "Confirm Approval"
-                      : replacementRequested
-                        ? "Confirm Replacement Request"
-                        : "Confirm Review"
+                      : isRejecting
+                        ? "Confirm Rejection"
+                        : replacementRequested
+                          ? "Confirm Replacement Request"
+                          : "Confirm Review"
                   }
                   onClick={completeReview}
-                  variant={isLegalReview && isRejecting ? "danger" : "solid"}
+                  variant={(isLegalReview && isRejecting) || (!isLegalReview && isRejecting) ? "danger" : "solid"}
                   className="my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal"
                 />
               )}

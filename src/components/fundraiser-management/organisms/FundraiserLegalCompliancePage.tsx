@@ -950,11 +950,13 @@ export function FundraiserLegalCompliancePage({
           setReplacementDocument(null);
         }}
         onConfirm={async (value) => {
+          const note = typeof value === "string" ? value : value.note;
+
           if (decisionType === "replacement") {
             const documentId = replacementDocument?.id ?? "";
             await mutations.requestReplacement.mutateAsync({
               documentKey: documentId,
-              internalNotes: value,
+              internalNotes: note,
             });
             if (MOCK_DOCUMENT_REVIEW && documentId) {
               setReplacementDocumentIds((current) =>
@@ -975,11 +977,33 @@ export function FundraiserLegalCompliancePage({
               `Changes requested for ${replacementDocument?.name ?? "document"}.`,
             );
           } else {
+            const lines = note.split("\n");
+            const documentName =
+              lines
+                .find((line) => line.startsWith("Document:"))
+                ?.replace("Document:", "")
+                .trim() ?? "";
+            const selectedDocument =
+              legalDocuments.find((doc) => doc.name === documentName) ??
+              legalDocuments[0];
+
             await mutations.requestInformation.mutateAsync({
-              documentKey: legalDocuments[0]?.id ?? "",
-              request: value,
-              instructions: value,
-              internalNotes: value,
+              documentKey: selectedDocument?.id ?? "",
+              request:
+                lines
+                  .find((line) => line.startsWith("Reason:"))
+                  ?.replace("Reason:", "")
+                  .trim() ?? note,
+              instructions:
+                lines
+                  .find((line) => line.startsWith("Instruction:"))
+                  ?.replace("Instruction:", "")
+                  .trim() ?? note,
+              internalNotes:
+                lines
+                  .find((line) => line.startsWith("Internal notes:"))
+                  ?.replace("Internal notes:", "")
+                  .trim() ?? note,
             });
             setFeedback("Request sent to fundraiser.");
           }

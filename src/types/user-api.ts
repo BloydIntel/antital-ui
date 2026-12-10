@@ -42,4 +42,5 @@ export interface UserProfile {
   residentialAddress?: string | null;
   hasAgreedToTerms?: boolean;
   company?: UserCompanyProfile | null;
+  role?: string;
 }
