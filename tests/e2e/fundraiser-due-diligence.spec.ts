@@ -171,7 +171,7 @@ test.describe("fundraiser due-diligence pipeline", () => {
       page
         .getByRole("row")
         .filter({ hasText: "Legal & Compliance Review" })
-        .getByText("Completed", { exact: true })
+        .getByText("Approved", { exact: true })
         .first(),
     ).toBeVisible();
     await expect(
@@ -208,7 +208,7 @@ test.describe("fundraiser due-diligence pipeline", () => {
       page
         .getByRole("row")
         .filter({ hasText: "Business & Financial Review" })
-        .getByText("Completed", { exact: true })
+        .getByText("Approved", { exact: true })
         .first(),
     ).toBeVisible();
     await expect(

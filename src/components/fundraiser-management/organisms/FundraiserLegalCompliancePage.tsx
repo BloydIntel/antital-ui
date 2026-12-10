@@ -525,7 +525,7 @@ export function FundraiserLegalCompliancePage({
     : stage.status === "InReview"
       ? "In Review"
       : stage.status === "Completed"
-        ? "Completed"
+        ? "Approved"
         : "Not Started";
   const documents = tab === "legal" ? legalDocuments : supportingDocuments;
   const companySocials = [

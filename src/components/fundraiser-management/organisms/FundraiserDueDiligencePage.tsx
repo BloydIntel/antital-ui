@@ -16,7 +16,7 @@ interface FundraiserDueDiligencePageProps {
 const statusLabels: Record<DueDiligenceStageStatus, string> = {
   NotStarted: "Not Started",
   InReview: "In Review",
-  Completed: "Completed",
+  Completed: "Approved",
   Rejected: "Rejected",
   Locked: "Locked",
 }
@@ -122,7 +122,7 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
       </div>
     </section>
     <section className="overflow-hidden rounded-xl border border-[#DCE5F0] bg-white shadow-sm" aria-labelledby="due-diligence-pipeline-title">
-      <div className="flex items-center justify-between border-b border-[#E7E7E7] px-5 py-5"><h2 id="due-diligence-pipeline-title" className="text-lg font-medium text-[#063C34]">Due Diligence Pipeline</h2><span className="text-sm text-[#858585]">{currentStage?.status === "Completed" ? "Complete" : `Stage ${Math.max(1, pipeline.stages.findIndex((stage) => stage.key === currentStage?.key) + 1)} of ${pipeline.stages.length}`}</span></div>
+      <div className="flex items-center justify-between border-b border-[#E7E7E7] px-5 py-5"><h2 id="due-diligence-pipeline-title" className="text-lg font-medium text-[#063C34]">Due Diligence Pipeline</h2><span className="text-sm text-[#36A72E]">{currentStage?.status === "Completed" ? "Complete" : `Stage ${Math.max(1, pipeline.stages.findIndex((stage) => stage.key === currentStage?.key) + 1)} of ${pipeline.stages.length}`}</span></div>
       <div className="overflow-x-auto"><table className="w-full min-w-[850px] border-collapse text-sm"><thead><tr className="border-b border-[#E7E7E7] text-left text-xs text-[#525252]"><th className="px-5 py-4 font-medium">Stage</th><th className="px-5 py-4 font-medium">Status</th><th className="px-5 py-4 font-medium">Assigned Reviewer</th><th className="px-5 py-4 font-medium">Review Date</th><th className="px-5 py-4 font-medium">Decision</th><th className="w-[15%] px-5 py-4 text-center font-medium">Action</th></tr></thead><tbody>{pipeline.stages.map((stage, index) => <tr key={stage.key} className={`border-b border-[#E7E7E7] last:border-b-0 ${stage.key === currentStage?.key ? "bg-[#FCFDF9]" : ""}`}><td className="px-5 py-5"><span className="font-medium text-[#252525]">{index + 1}. {stage.name}</span></td><td className="px-5 py-5"><Badge variant="outline" className={`rounded-md px-2 py-1 text-xs font-normal ${statusClass(stage.status)}`}>{statusLabels[stage.status]}</Badge></td><td className="px-5 py-5 text-[#525252]">{stage.assignedReviewer ?? "—"}</td><td className="px-5 py-5 text-[#525252]">{stage.reviewDate ? formatDate(stage.reviewDate) : "—"}</td><td className="px-5 py-5 text-[#525252]">{stage.decision ?? "—"}</td><td className="w-[15%] px-5 py-5 text-center align-middle"><div className="flex w-full items-center justify-center"><StageAction stage={stage} isPending={isStarting} onStart={() => startStage(stage.key)} onContinue={continueCurrentStage} onView={() => openStage(stage.key)} /></div></td></tr>)}</tbody></table></div>
       {startMutation.isError && <p className="border-t border-[#F1C6C6] bg-[#FFF9F9] px-5 py-3 text-sm text-[#D11313]" role="alert">Unable to start this review stage. Please reload and try again.</p>}
     </section>
