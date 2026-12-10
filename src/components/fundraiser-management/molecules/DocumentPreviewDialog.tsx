@@ -600,7 +600,7 @@ export function DocumentPreviewDialog({
                 <OnboardingButton
                   variant="plain"
                   label="Request Replacement"
-                  disabled={!awaitingReplacementUpload}
+                  disabled={awaitingReplacementUpload}
                   onClick={() => {
                     if (onRequestReplacement) onRequestReplacement(document);
                     else {
@@ -616,7 +616,7 @@ export function DocumentPreviewDialog({
                 <OnboardingButton
                   label="Mark as Reviewed"
                   icon={<CheckCircle2 className="h-4 w-4" />}
-                  disabled={!awaitingReplacementUpload}
+                  disabled={awaitingReplacementUpload}
                   onClick={() => {
                     setReplacementRequested(false);
                     setDocumentRejected(false);
@@ -625,7 +625,7 @@ export function DocumentPreviewDialog({
                   className="my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal"
                 />
               )}
-              {isLegalReview && step === 1 && !isReadOnlyReviewPreview && (
+              {isLegalReview && isReview && step === 1 && !isReadOnlyReviewPreview && (
                 <>
                   <OnboardingButton
                     variant="danger"
