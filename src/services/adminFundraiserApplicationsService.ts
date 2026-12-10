@@ -17,9 +17,20 @@ export function markMockLegalStageApproved(applicationId: string) {
   }
 }
 
+export function markMockBusinessStageApproved(applicationId: string) {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(mockDueDiligenceTransitionKey(applicationId), "Management")
+  }
+}
+
 export function hasMockBusinessStageAccess(applicationId: string) {
   return typeof window !== "undefined" &&
     window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) === "BusinessFinancial"
+}
+
+export function hasMockManagementStageAccess(applicationId: string) {
+  return typeof window !== "undefined" &&
+    window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) === "Management"
 }
 
 export interface AdminApplicationListItem {

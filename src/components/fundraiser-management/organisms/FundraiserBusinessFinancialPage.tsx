@@ -23,7 +23,7 @@ import { FundraiserStageAuditTrail, FundraiserStageInvestmentMemo, FundraiserSta
 import { FundraiserStatusBadge } from "@/components/fundraiser-management/molecules/FundraiserDetailPrimitives"
 import type { FundraiserDocument } from "@/components/fundraiser-management/types"
 import { useAdminFundraiserApplication } from "@/hooks/use-admin-fundraiser-applications"
-import { adminFundraiserApplicationsService, toFundraiserApplication } from "@/services/adminFundraiserApplicationsService"
+import { adminFundraiserApplicationsService, markMockBusinessStageApproved, toFundraiserApplication } from "@/services/adminFundraiserApplicationsService"
 
 type Tab = "financial" | "supporting" | "requests"
 type Action = "preview" | "download" | "approve" | "reject" | "replace"
@@ -160,7 +160,7 @@ export function FundraiserBusinessFinancialPage({ applicationId }: { application
     <DecisionDialog type={decisionType} companyName={application.companyName} registrationNumber={application.registrationNumber} documents={allDocuments.map(toDocument)} onClose={() => setDecisionType(null)} onConfirm={async (note) => { const target = selectedDocument; if (decisionType === "replacement" && target) updateStatus(target.id, "Changes Requested", `Changes requested for ${target.name}.`); else setFeedback("Additional information request sent."); setDecisionType(null); void note }} />
     <InvestmentMemoDialog open={memoOpen} defaultTitle="Techhub Solutions — business & financial review memo" reviewers={["Sarah Jenkins", "Daniel Okafor"]} onClose={() => setMemoOpen(false)} onSaveDraft={() => { setMemoOpen(false); setFeedback("Investment memo saved as draft.") }} onSubmit={(nextReviewer) => { setMemoStatus("Submitted"); setReviewer(nextReviewer); setMemoOpen(false); setFeedback(`Investment memo submitted to ${nextReviewer}.`) }} />
     <InvestmentMemoViewDialog open={memoViewOpen} companyName={application.companyName} reviewer={reviewer} memoTitle="Techhub Solutions — financial review memo" onClose={() => setMemoViewOpen(false)} />
-    <ApproveLegalReviewDialog open={approveReviewOpen} companyName={application.companyName} reviewName="Business & Financial Review" onClose={() => setApproveReviewOpen(false)} onConfirm={() => { setStageApproved(true); setApprovalNoticeDismissed(false); setFeedback("Business & Financial Review approved.") }} />
+    <ApproveLegalReviewDialog open={approveReviewOpen} companyName={application.companyName} reviewName="Business & Financial Review" onClose={() => setApproveReviewOpen(false)} onConfirm={() => { setStageApproved(true); markMockBusinessStageApproved(applicationId); setApprovalNoticeDismissed(false); setFeedback("Business & Financial Review approved.") }} />
     <ChangeReviewerDialog open={changeReviewerOpen} stageName="Business & Financial Review" companyName={application.companyName} currentReviewer={reviewer} reviewers={["Sarah Jenkins", "Daniel Okafor"]} onClose={() => setChangeReviewerOpen(false)} onConfirm={(nextReviewer) => { setReviewer(nextReviewer); setChangeReviewerOpen(false); setFeedback(`Reviewer changed to ${nextReviewer}.`) }} />
   </main>
 }

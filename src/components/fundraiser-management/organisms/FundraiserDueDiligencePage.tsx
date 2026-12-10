@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAdminFundraiserDueDiligence, useAdminFundraiserDueDiligenceMutation } from "@/hooks/use-admin-fundraiser-applications"
-import { formatDate, hasMockBusinessStageAccess, type AdminDueDiligenceStage, type DueDiligenceStageStatus } from "@/services/adminFundraiserApplicationsService"
+import { formatDate, hasMockBusinessStageAccess, hasMockManagementStageAccess, type AdminDueDiligenceStage, type DueDiligenceStageStatus } from "@/services/adminFundraiserApplicationsService"
 
 interface FundraiserDueDiligencePageProps {
   applicationId: string
@@ -51,9 +51,11 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
   const query = useAdminFundraiserDueDiligence(applicationId)
   const startMutation = useAdminFundraiserDueDiligenceMutation(applicationId)
   const [mockBusinessStageAccess, setMockBusinessStageAccess] = useState(false)
+  const [mockManagementStageAccess, setMockManagementStageAccess] = useState(false)
 
   useEffect(() => {
     setMockBusinessStageAccess(hasMockBusinessStageAccess(applicationId))
+    setMockManagementStageAccess(hasMockManagementStageAccess(applicationId))
   }, [applicationId])
 
   if (query.isLoading) return <PipelineSkeleton />
@@ -61,7 +63,19 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
     return <main className="mx-auto w-full max-w-[1440px] py-16 text-center" role="alert"><p className="text-sm text-[#D11313]">Unable to load the due-diligence pipeline.</p><Button type="button" variant="outline" className="mt-4" onClick={() => void query.refetch()}>Try again</Button></main>
   }
 
-  const pipeline = mockBusinessStageAccess
+  const pipeline = mockManagementStageAccess
+    ? {
+        ...query.data,
+        currentStage: "Management" as const,
+        stages: query.data.stages.map((stage) =>
+          stage.key === "LegalCompliance" || stage.key === "BusinessFinancial"
+            ? { ...stage, status: "Completed" as const, decision: "Approved", canStart: false }
+            : stage.key === "Management"
+              ? { ...stage, status: "NotStarted" as const, canStart: true }
+              : { ...stage, status: "Locked" as const, canStart: false },
+        ),
+      }
+    : mockBusinessStageAccess
     ? {
         ...query.data,
         currentStage: "BusinessFinancial" as const,

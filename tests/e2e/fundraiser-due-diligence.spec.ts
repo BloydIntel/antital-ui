@@ -192,4 +192,38 @@ test.describe("fundraiser due-diligence pipeline", () => {
       /\/fundraiser-management\/due-diligence\/101\/business-financial$/,
     );
   });
+
+  test("shows Business & Financial completed and Management available after mock Stage 2 approval", async ({ page }) => {
+    await mockAdminSession(page);
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "mock-due-diligence-transition:101",
+        "Management",
+      );
+    });
+
+    await page.goto(`/fundraiser-management/due-diligence/${applicationId}`);
+
+    await expect(
+      page
+        .getByRole("row")
+        .filter({ hasText: "Business & Financial Review" })
+        .getByText("Completed", { exact: true })
+        .first(),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("row")
+        .filter({ hasText: "Business & Financial Review" })
+        .getByRole("button", { name: "View", exact: true }),
+    ).toBeVisible();
+
+    const managementRow = page
+      .getByRole("row")
+      .filter({ hasText: "Management Review" });
+    await expect(managementRow.getByText("Not Started", { exact: true })).toBeVisible();
+    await expect(
+      managementRow.getByRole("button", { name: "Review", exact: true }),
+    ).toBeVisible();
+  });
 });
