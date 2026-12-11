@@ -17,13 +17,14 @@ import { FundraiserApplicationOverview } from "@/components/fundraiser-managemen
 import { FundraiserCompanyDetails } from "@/components/fundraiser-management/molecules/FundraiserCompanyDetails"
 import { FundraiserRepresentativeKyc } from "@/components/fundraiser-management/molecules/FundraiserRepresentativeKyc"
 import { FundraiserStageDocumentTableHeader, FundraiserStageDocumentsPanel } from "@/components/fundraiser-management/molecules/FundraiserStageDocumentsPanel"
+import { FundraiserStageApprovalBanner } from "@/components/fundraiser-management/molecules/FundraiserStageApprovalBanner"
 import { FundraiserRequestMoreDocumentsButton, FundraiserStageRequestsPanel } from "@/components/fundraiser-management/molecules/FundraiserStageRequestsPanel"
 import { FundraiserDocumentActionMenu } from "@/components/fundraiser-management/molecules/FundraiserDocumentActionMenu"
 import { FundraiserStageAuditTrail, FundraiserStageInvestmentMemo, FundraiserStageReviewNotes } from "@/components/fundraiser-management/molecules/FundraiserStageRightColumn"
 import { FundraiserStatusBadge } from "@/components/fundraiser-management/molecules/FundraiserDetailPrimitives"
 import type { FundraiserDocument } from "@/components/fundraiser-management/types"
 import { useAdminFundraiserApplication } from "@/hooks/use-admin-fundraiser-applications"
-import { adminFundraiserApplicationsService, toFundraiserApplication } from "@/services/adminFundraiserApplicationsService"
+import { adminFundraiserApplicationsService, markMockBusinessStageApproved, toFundraiserApplication } from "@/services/adminFundraiserApplicationsService"
 
 type Tab = "financial" | "supporting" | "requests"
 type Action = "preview" | "download" | "approve" | "reject" | "replace"
@@ -45,12 +46,11 @@ const toDocument = (document: BusinessFinancialMockDocument): FundraiserDocument
 function DocumentRow({ document, menuOpen, onMenu, onAction }: { document: BusinessFinancialMockDocument; menuOpen: boolean; onMenu: () => void; onAction: (action: Action) => void }) {
   const actionButtonRef = useRef<HTMLButtonElement>(null)
   const actions = [{ action: "preview" as const, label: "Preview", icon: "preview" as const }, { action: "download" as const, label: "Download", icon: "download" as const }, { action: "approve" as const, label: "Approve Document", icon: "approve" as const }, { action: "reject" as const, label: "Reject Document", icon: "reject" as const }, { action: "replace" as const, label: "Request Replacement", icon: "replace" as const }]
-  return <div className="relative flex items-center gap-3 border-b border-[#E7E7E7] px-4 py-4 last:border-b-0">
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E7E7E7] text-[#858585]"><FileText className="h-5 w-5" /></span>
-    <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{document.name}</p><p className="mt-1 text-xs text-[#858585]">PDF <span aria-hidden="true">•</span> v1 <span aria-hidden="true">•</span> Uploaded Nov 01, 2026</p></div>
+  return <div className="relative grid grid-cols-[minmax(0,1fr)_110px_110px_90px] items-center gap-3 border-t border-[#EEEEEE] px-4 py-4 first:border-t-0">
+    <div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E7E7E7] text-[#858585]"><FileText className="h-5 w-5" /></span><div className="min-w-0"><p className="truncate text-sm font-medium text-[#252525]">{document.name}</p><p className="mt-1 text-xs text-[#858585]">PDF <span aria-hidden="true">•</span> v1 <span aria-hidden="true">•</span> Uploaded Nov 01, 2026</p></div></div>
     <FundraiserStatusBadge status={document.status} />
-    <span className="hidden w-28 text-xs text-[#858585] md:block">{document.requestedBy ?? "—"}</span>
-    <button ref={actionButtonRef} type="button" aria-expanded={menuOpen} aria-label={`Actions for ${document.name}`} onClick={onMenu} className="flex h-8 w-8 items-center justify-center rounded-full border border-[#EEEEEE] text-[#858585] hover:bg-[#F5F7F1]"><MoreHorizontal className="h-4 w-4" /></button>
+    <span className="text-xs text-[#858585]">{document.requestedBy ?? "—"}</span>
+    <button ref={actionButtonRef} type="button" aria-expanded={menuOpen} aria-label={`Actions for ${document.name}`} onClick={onMenu} className="flex h-8 w-8 justify-self-center items-center justify-center rounded-full border border-[#EEEEEE] text-[#858585] hover:bg-[#F5F7F1]"><MoreHorizontal className="h-4 w-4" /></button>
     {menuOpen && <FundraiserDocumentActionMenu anchorRef={actionButtonRef} actions={actions} onAction={onAction} onClose={onMenu} />}
   </div>
 }
@@ -62,6 +62,7 @@ export function FundraiserBusinessFinancialPage({ applicationId }: { application
   const [tab, setTab] = useState<Tab>("financial")
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [selectedDocument, setSelectedDocument] = useState<FundraiserDocument | null>(null)
+  const [replacementDocument, setReplacementDocument] = useState<FundraiserDocument | null>(null)
   const [previewMode, setPreviewMode] = useState<"preview" | "review">("preview")
   const [initialDecision, setInitialDecision] = useState<"approve" | "reject" | undefined>()
   const [initialStep, setInitialStep] = useState<1 | 2 | 3>(1)
@@ -104,7 +105,8 @@ export function FundraiserBusinessFinancialPage({ applicationId }: { application
       setInitialDecision(action === "approve" ? "approve" : action === "reject" ? "reject" : undefined)
       setInitialStep(action === "preview" ? 1 : 2)
     } else if (action === "replace") {
-      setSelectedDocument(reviewDocument)
+      setReplacementDocument(reviewDocument)
+      setSelectedDocument(null)
       setDecisionType("replacement")
     }
   }
@@ -123,11 +125,11 @@ export function FundraiserBusinessFinancialPage({ applicationId }: { application
   return <main className="min-h-screen bg-[#F8F9F9] px-4 py-6 text-[#171717] md:px-8">
     <div className="mx-auto max-w-[1440px]">
       <a href={`/fundraiser-management/due-diligence/${applicationId}`} className="mb-5 inline-flex items-center gap-2 text-sm text-[#858585] hover:text-[#064338]"><ArrowLeft className="h-4 w-4" />Back to Applications</a>
+      {stageApproved && !approvalNoticeDismissed && <FundraiserStageApprovalBanner className="my-5" stageName="Business & Financial Review" nextStageLabel="Stage 3 (Management Review)" onDismiss={() => setApprovalNoticeDismissed(true)} />}
       <section className="overflow-hidden rounded-xl border border-[#E0E7ED] bg-white">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E7E7E7] px-6 py-6"><div><p className="text-sm text-[#858585]">Stage 2 of 5</p><div className="mt-2 flex items-center gap-3"><h1 className="text-2xl font-semibold">Business &amp; Financial Review</h1><FundraiserStatusBadge status={stageApproved ? "Approved" : "In Review"} /></div>{stageApproved && <p className="mt-2 text-xs text-[#858585]">{reviewer} • Nov 10, 2026</p>}</div><Button type="button" disabled={!stageApproved && !stageReady} onClick={() => { if (stageApproved) router.push(`/fundraiser-management/due-diligence/${applicationId}`); else setApproveReviewOpen(true) }} className={stageApproved || stageReady ? "bg-[#003C34] text-white" : "bg-[#DDE3E1] text-white"}>{stageApproved ? "Continue to Stage 3" : <><CheckCircle2 className="h-4 w-4" />Approve</>}</Button></div>
         {!stageApproved && <DueDiligenceStageToolbar reviewer={reviewer} reviewers={["Sarah Jenkins", "Daniel Okafor"]} onReviewerChange={setReviewer} onChangeReviewer={() => setChangeReviewerOpen(true)} onPreviousStage={() => window.history.back()} />}
       </section>
-      {stageApproved && !approvalNoticeDismissed && <div role="status" className="flex items-center gap-4 rounded-lg border border-[#5DBA4D] bg-white px-4 py-4 text-sm text-[#23851A]"><span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#C8F2BA] text-[#36A72E]"><CheckCircle2 className="h-6 w-6" /></span><div className="min-w-0 flex-1"><p className="font-medium">Business &amp; Financial Review approved.</p><p className="mt-1 text-xs text-[#858585]">Stage 3 (Management Review) is now available.</p></div><button type="button" aria-label="Dismiss approval message" onClick={() => setApprovalNoticeDismissed(true)} className="text-[#252525]"><X className="h-5 w-5" /></button></div>}
       {feedback && <div role="status" className="mt-4 flex items-center justify-between rounded-lg border border-[#BCE8B7] bg-[#F5FFF3] px-4 py-3 text-sm text-[#2F8A29]">{feedback}<button type="button" aria-label="Dismiss message" onClick={() => setFeedback(null)}><X className="h-4 w-4" /></button></div>}
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(350px,0.78fr)_minmax(600px,1.22fr)]">
         <div className="space-y-5">
@@ -156,11 +158,11 @@ export function FundraiserBusinessFinancialPage({ applicationId }: { application
         </div>
       </div>
     </div>
-    <DocumentPreviewDialog document={selectedDocument} mode={previewMode} workflow="legal" initialDecision={initialDecision} initialStep={initialStep} companyName={application.companyName} registrationNumber={application.registrationNumber} reviewerName={reviewer} onClose={() => { setSelectedDocument(null); setInitialDecision(undefined) }} onReviewed={async (document) => updateStatus(document.id, "Approved", `${document.name} approved.`, false)} onRejected={async (document) => updateStatus(document.id, "Rejected", `${document.name} rejected.`, false)} onRequestReplacement={() => { setSelectedDocument(null); setDecisionType("replacement") }} />
-    <DecisionDialog type={decisionType} companyName={application.companyName} registrationNumber={application.registrationNumber} documents={allDocuments.map(toDocument)} onClose={() => setDecisionType(null)} onConfirm={async (note) => { const target = selectedDocument; if (decisionType === "replacement" && target) updateStatus(target.id, "Changes Requested", `Changes requested for ${target.name}.`); else setFeedback("Additional information request sent."); setDecisionType(null); void note }} />
+    <DocumentPreviewDialog document={selectedDocument} mode={previewMode} workflow={selectedDocument?.id === "identityDocument" || selectedDocument?.id === "proofOfAddress" ? "preApproval" : "legal"} initialDecision={initialDecision} initialStep={initialStep} companyName={application.companyName} registrationNumber={application.registrationNumber} reviewerName={reviewer} onClose={() => { setSelectedDocument(null); setInitialDecision(undefined) }} onReviewed={async (document) => updateStatus(document.id, "Approved", `${document.name} approved.`, false)} onRejected={async (document) => updateStatus(document.id, "Rejected", `${document.name} rejected.`, false)} onRequestReplacement={(document) => { setReplacementDocument(document); setSelectedDocument(null); setDecisionType("replacement") }} />
+    <DecisionDialog type={decisionType} companyName={application.companyName} registrationNumber={application.registrationNumber} documents={decisionType === "replacement" && replacementDocument ? [replacementDocument] : allDocuments.map(toDocument)} successActionLabel="Back to Applicant page" onClose={() => { setDecisionType(null); setReplacementDocument(null) }} onConfirm={async (note) => { const target = replacementDocument; if (decisionType === "replacement" && target) { updateStatus(target.id, "Changes Requested", `Changes requested for ${target.name}.`); return } setFeedback("Additional information request sent."); setDecisionType(null); setReplacementDocument(null); void note }} />
     <InvestmentMemoDialog open={memoOpen} defaultTitle="Techhub Solutions — business & financial review memo" reviewers={["Sarah Jenkins", "Daniel Okafor"]} onClose={() => setMemoOpen(false)} onSaveDraft={() => { setMemoOpen(false); setFeedback("Investment memo saved as draft.") }} onSubmit={(nextReviewer) => { setMemoStatus("Submitted"); setReviewer(nextReviewer); setMemoOpen(false); setFeedback(`Investment memo submitted to ${nextReviewer}.`) }} />
     <InvestmentMemoViewDialog open={memoViewOpen} companyName={application.companyName} reviewer={reviewer} memoTitle="Techhub Solutions — financial review memo" onClose={() => setMemoViewOpen(false)} />
-    <ApproveLegalReviewDialog open={approveReviewOpen} companyName={application.companyName} reviewName="Business & Financial Review" onClose={() => setApproveReviewOpen(false)} onConfirm={() => { setStageApproved(true); setApprovalNoticeDismissed(false); setFeedback("Business & Financial Review approved.") }} />
+    <ApproveLegalReviewDialog open={approveReviewOpen} companyName={application.companyName} reviewName="Business & Financial Review" onClose={() => setApproveReviewOpen(false)} onConfirm={() => { setStageApproved(true); markMockBusinessStageApproved(applicationId); setApprovalNoticeDismissed(false); setFeedback("Business & Financial Review approved.") }} />
     <ChangeReviewerDialog open={changeReviewerOpen} stageName="Business & Financial Review" companyName={application.companyName} currentReviewer={reviewer} reviewers={["Sarah Jenkins", "Daniel Okafor"]} onClose={() => setChangeReviewerOpen(false)} onConfirm={(nextReviewer) => { setReviewer(nextReviewer); setChangeReviewerOpen(false); setFeedback(`Reviewer changed to ${nextReviewer}.`) }} />
   </main>
 }

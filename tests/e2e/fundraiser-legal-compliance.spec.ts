@@ -1156,7 +1156,7 @@ test.describe("Legal & Compliance Review stage", () => {
       page
         .getByRole("row")
         .filter({ hasText: "Legal & Compliance Review" })
-        .getByText("Completed", { exact: true }),
+        .getByText("Approved", { exact: true }),
     ).toBeVisible();
     const businessRow = page
       .getByRole("row")

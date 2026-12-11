@@ -17,9 +17,57 @@ export function markMockLegalStageApproved(applicationId: string) {
   }
 }
 
+export function markMockBusinessStageApproved(applicationId: string) {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(mockDueDiligenceTransitionKey(applicationId), "Management")
+  }
+}
+
 export function hasMockBusinessStageAccess(applicationId: string) {
   return typeof window !== "undefined" &&
-    window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) === "BusinessFinancial"
+    ["BusinessFinancial", "BusinessFinancialInReview"].includes(
+      window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) ?? "",
+    )
+}
+
+export function markMockBusinessStageInReview(applicationId: string) {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(mockDueDiligenceTransitionKey(applicationId), "BusinessFinancialInReview")
+  }
+}
+
+export function hasMockBusinessStageInReview(applicationId: string) {
+  return typeof window !== "undefined" &&
+    window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) === "BusinessFinancialInReview"
+}
+
+export function hasMockManagementStageAccess(applicationId: string) {
+  return typeof window !== "undefined" &&
+    ["Management", "ManagementInReview", "InvestmentCommittee"].includes(
+      window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) ?? "",
+    )
+}
+
+export function markMockManagementStageInReview(applicationId: string) {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(mockDueDiligenceTransitionKey(applicationId), "ManagementInReview")
+  }
+}
+
+export function hasMockManagementStageInReview(applicationId: string) {
+  return typeof window !== "undefined" &&
+    window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) === "ManagementInReview"
+}
+
+export function markMockManagementStageApproved(applicationId: string) {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(mockDueDiligenceTransitionKey(applicationId), "InvestmentCommittee")
+  }
+}
+
+export function hasMockManagementStageApproved(applicationId: string) {
+  return typeof window !== "undefined" &&
+    window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) === "InvestmentCommittee"
 }
 
 export interface AdminApplicationListItem {

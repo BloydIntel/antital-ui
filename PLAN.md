@@ -47,6 +47,117 @@ Convert the Fundraiser Management due-diligence pipeline experience from a stati
 | 3 | Wire Review/start-stage interactions and add focused tests | completed |
 | 4 | Verify the flow in the browser and run type-check/build | completed |
 | 5 | Mirror Legal stage approval flow in Business & Financial Review | completed |
+| 6 | Persist Business & Financial stage In Review state in the mock pipeline | completed |
+| 7 | Align shared stage document rows with the pre-approval panel | completed |
+| 8 | Persist Management approval and synchronize supporting/KYC actions | completed |
+
+## Checkpoint 8: Persist Management approval and synchronize supporting/KYC actions
+
+- [x] Status: completed
+
+UI trigger or entry point: Management Review → supporting-document action, KYC View, or stage-level Approve.
+
+API contract: no new API calls. Use the existing mock due-diligence transition key for the Management stage and the existing document-access service for KYC. Supporting-document actions must update the local mutable collection.
+
+Exact files to change:
+
+- `src/services/adminFundraiserApplicationsService.ts`
+- `src/components/fundraiser-management/organisms/FundraiserManagementReviewPage.tsx`
+- `tests/e2e/fundraiser-due-diligence.spec.ts`, if coverage needs extension
+- `PLAN.md`
+
+Function-level code plan:
+
+- Add Management approval marker/read helper matching the Legal and Business mock transition helpers.
+- Initialize Management Review from the persisted marker and mark the stage approved before displaying the success state.
+- Keep supporting documents in React state and update the matching collection when document actions complete.
+- Catch KYC document-access failures and show the existing feedback status.
+
+Observable done criteria:
+
+- Approving Management Review remains approved after returning to the pipeline or refreshing.
+- Supporting-document actions update the visible supporting row.
+- KYC access failures produce visible feedback without an unhandled rejection.
+- Existing legal/business behavior remains unchanged.
+
+Readiness checklist:
+
+- [x] Scope limited to the four actionable review findings.
+- [x] No backend/API contract changes required.
+- [x] Type-check, diff-check, production build, and focused browser tests pass.
+
+Verification record:
+
+- `pnpm type-check` passed.
+- `git diff --check` passed.
+- `pnpm build` passed.
+- `pnpm exec playwright test tests/e2e/fundraiser-management-review.spec.ts --project=chromium --workers=1 --reporter=line` passed: 3 tests.
+
+## Checkpoint 7: Align shared stage document rows with the pre-approval panel
+
+- [x] Status: completed
+
+UI trigger or entry point: Legal, Business & Financial, and Management Review → document panels.
+
+API contract: none. This is a presentation-only spacing correction.
+
+Exact files to change:
+
+- `src/components/fundraiser-management/organisms/FundraiserLegalCompliancePage.tsx`
+- `src/components/fundraiser-management/organisms/FundraiserBusinessFinancialPage.tsx`
+- `src/components/fundraiser-management/organisms/FundraiserManagementReviewPage.tsx`
+- `PLAN.md`
+
+Function-level code plan:
+
+- Apply the same horizontal inset used by the shared stage-panel header to each stage document row.
+- Preserve each stage’s existing status, requested-by, and action-menu behavior.
+
+Observable done criteria:
+
+- Document icons and row content no longer touch or overlap the panel border.
+- Legal, Business & Financial, and Management rows share consistent left/right alignment.
+- Existing document actions and review flows remain unchanged.
+
+Verification record:
+
+- `git diff --check` passed.
+
+## Checkpoint 6: Persist Business & Financial stage In Review state in the mock pipeline
+
+- [x] Status: completed
+
+UI trigger or entry point: Due Diligence Pipeline → Stage 2 Business & Financial Review → Review.
+
+API contract: no new API calls. The current mock fallback stores the stage transition in `localStorage` under the existing application-scoped transition key.
+
+Exact files to change:
+
+- `src/services/adminFundraiserApplicationsService.ts`
+- `src/components/fundraiser-management/organisms/FundraiserDueDiligencePage.tsx`
+- `tests/e2e/fundraiser-due-diligence.spec.ts`
+- `PLAN.md`
+
+Function-level code plan:
+
+- Add mock helpers to mark and read Business & Financial as in review without changing the existing approved transition marker.
+- Set the marker when the Stage 2 Review action is started through the mock path.
+- Render Stage 2 as `In Review` with a `Continue` action after the marker is present, matching the Stage 3 behavior.
+- Add focused browser coverage for Stage 2 Review → In Review/Continue and preserve the later-stage locked state.
+
+Observable done criteria:
+
+- Starting Stage 2 changes its pipeline badge from `Not Started` to `In Review`.
+- Returning to or refreshing the pipeline keeps Stage 2 in `In Review` and shows `Continue`.
+- Stage 3 and later stages remain unchanged and locked until Stage 2 is approved.
+
+Current observed behavior before integration: Stage 2 opens its detail page, but the pipeline remains `Not Started` because the mock path stores access only and does not persist an in-review marker.
+
+Verification record:
+
+- `pnpm type-check` passed.
+- Focused Playwright test passed: `activates Business & Financial Review after the mock legal approval`.
+- Full due-diligence suite had 3 passing tests; the unrelated Management route test remains blocked by a local Turbopack `app-build-manifest.json` runtime error.
 
 ## Checkpoint 5: Mirror Legal stage approval flow in Business & Financial Review
 
