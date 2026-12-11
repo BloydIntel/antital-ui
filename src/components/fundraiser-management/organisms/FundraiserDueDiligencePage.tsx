@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAdminFundraiserDueDiligence, useAdminFundraiserDueDiligenceMutation } from "@/hooks/use-admin-fundraiser-applications"
-import { formatDate, hasMockBusinessStageAccess, hasMockBusinessStageInReview, hasMockManagementStageAccess, hasMockManagementStageInReview, markMockBusinessStageInReview, markMockManagementStageInReview, type AdminDueDiligenceStage, type DueDiligenceStageStatus } from "@/services/adminFundraiserApplicationsService"
+import { formatDate, hasMockBusinessStageAccess, hasMockBusinessStageInReview, hasMockManagementStageAccess, hasMockManagementStageApproved, hasMockManagementStageInReview, markMockBusinessStageInReview, markMockManagementStageInReview, type AdminDueDiligenceStage, type DueDiligenceStageStatus } from "@/services/adminFundraiserApplicationsService"
 
 interface FundraiserDueDiligencePageProps {
   applicationId: string
@@ -54,6 +54,7 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
   const [mockBusinessStageInReview, setMockBusinessStageInReview] = useState(false)
   const [mockManagementStageAccess, setMockManagementStageAccess] = useState(false)
   const [mockManagementStageInReview, setMockManagementStageInReview] = useState(false)
+  const [mockManagementStageApproved, setMockManagementStageApproved] = useState(false)
 
   useEffect(() => {
     const syncMockStageState = () => {
@@ -61,6 +62,7 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
       setMockBusinessStageInReview(hasMockBusinessStageInReview(applicationId))
       setMockManagementStageAccess(hasMockManagementStageAccess(applicationId))
       setMockManagementStageInReview(hasMockManagementStageInReview(applicationId))
+      setMockManagementStageApproved(hasMockManagementStageApproved(applicationId))
     }
     syncMockStageState()
     window.addEventListener("pageshow", syncMockStageState)
@@ -72,7 +74,19 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
     return <main className="mx-auto w-full max-w-[1440px] py-16 text-center" role="alert"><p className="text-sm text-[#D11313]">Unable to load the due-diligence pipeline.</p><Button type="button" variant="outline" className="mt-4" onClick={() => void query.refetch()}>Try again</Button></main>
   }
 
-  const pipeline = mockManagementStageAccess
+  const pipeline = mockManagementStageApproved
+    ? {
+        ...query.data,
+        currentStage: "InvestmentCommittee" as const,
+        stages: query.data.stages.map((stage) =>
+          stage.key === "LegalCompliance" || stage.key === "BusinessFinancial" || stage.key === "Management"
+            ? { ...stage, status: "Completed" as const, decision: "Approved", canStart: false }
+            : stage.key === "InvestmentCommittee"
+              ? { ...stage, status: "NotStarted" as const, canStart: true }
+              : { ...stage, status: "NotStarted" as const, canStart: false },
+        ),
+      }
+    : mockManagementStageAccess
     ? {
         ...query.data,
         currentStage: "Management" as const,

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, CheckCircle2, FileText, MoreHorizontal, X } from "lucide-react"
 
@@ -23,7 +23,7 @@ import { InvestmentMemoDialog } from "@/components/fundraiser-management/molecul
 import { MANAGEMENT_REVIEW_MOCK, type ManagementMockDocument } from "@/components/fundraiser-management/data/managementMock"
 import type { FundraiserDocument } from "@/components/fundraiser-management/types"
 import { useAdminFundraiserApplication } from "@/hooks/use-admin-fundraiser-applications"
-import { adminFundraiserApplicationsService, toFundraiserApplication } from "@/services/adminFundraiserApplicationsService"
+import { adminFundraiserApplicationsService, hasMockManagementStageApproved, markMockManagementStageApproved, toFundraiserApplication } from "@/services/adminFundraiserApplicationsService"
 
 type Tab = "management" | "supporting" | "requests"
 type Action = "preview" | "download" | "approve" | "reject" | "replace" | "note"
@@ -64,6 +64,7 @@ export function FundraiserManagementReviewPage({ applicationId }: { applicationI
   const router = useRouter()
   const detailQuery = useAdminFundraiserApplication(applicationId)
   const [documents, setDocuments] = useState<ManagementMockDocument[]>(MANAGEMENT_REVIEW_MOCK.managementDocuments)
+  const [supportingDocuments, setSupportingDocuments] = useState<ManagementMockDocument[]>(MANAGEMENT_REVIEW_MOCK.supportingDocuments)
   const [tab, setTab] = useState<Tab>("management")
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [selectedDocument, setSelectedDocument] = useState<FundraiserDocument | null>(null)
@@ -81,8 +82,10 @@ export function FundraiserManagementReviewPage({ applicationId }: { applicationI
   const [approveReviewOpen, setApproveReviewOpen] = useState(false)
   const [changeReviewerOpen, setChangeReviewerOpen] = useState(false)
   const [reviewer, setReviewer] = useState(MANAGEMENT_REVIEW_MOCK.reviewer)
+  useEffect(() => {
+    setStageApproved(hasMockManagementStageApproved(applicationId))
+  }, [applicationId])
   const application = useMemo(() => detailQuery.data ? toFundraiserApplication(detailQuery.data) : null, [detailQuery.data])
-  const supportingDocuments = MANAGEMENT_REVIEW_MOCK.supportingDocuments
   const visibleDocuments = tab === "management" ? documents : supportingDocuments
   const allDocuments = useMemo(() => [...documents, ...supportingDocuments].map(toDocument), [documents, supportingDocuments])
   const companySocials = application ? [
@@ -95,6 +98,7 @@ export function FundraiserManagementReviewPage({ applicationId }: { applicationI
 
   const updateStatus = (id: string, status: ManagementMockDocument["status"], message: string, closeDialog = true) => {
     setDocuments((current) => current.map((document) => document.id === id ? { ...document, status } : document))
+    setSupportingDocuments((current) => current.map((document) => document.id === id ? { ...document, status } : document))
     setFeedback(message)
     if (closeDialog) setSelectedDocument(null)
   }
@@ -117,11 +121,15 @@ export function FundraiserManagementReviewPage({ applicationId }: { applicationI
   }
 
   const openKycDocument = async (document: FundraiserDocument) => {
-    const access = await adminFundraiserApplicationsService.accessDocument(applicationId, document.id)
-    setSelectedDocument(access.url ? { ...document, previewUrl: access.url } : document)
-    setPreviewMode("preview")
-    setInitialDecision(undefined)
-    setInitialStep(1)
+    try {
+      const access = await adminFundraiserApplicationsService.accessDocument(applicationId, document.id)
+      setSelectedDocument(access.url ? { ...document, previewUrl: access.url } : document)
+      setPreviewMode("preview")
+      setInitialDecision(undefined)
+      setInitialStep(1)
+    } catch {
+      setFeedback(`Unable to open ${document.name}.`)
+    }
   }
 
   if (detailQuery.isLoading) return <main className="min-h-screen bg-[#F8F9F9] px-4 py-6 text-[#171717] md:px-8"><div className="mx-auto max-w-[1440px] rounded-xl border border-[#E0E7ED] bg-white p-8 text-sm text-[#858585]">Loading application…</div></main>
@@ -144,7 +152,7 @@ export function FundraiserManagementReviewPage({ applicationId }: { applicationI
     <DocumentPreviewDialog document={selectedDocument} mode={previewMode} workflow={selectedDocument?.id === "identityDocument" || selectedDocument?.id === "proofOfAddress" ? "preApproval" : "legal"} initialDecision={initialDecision} initialStep={initialStep} companyName={application.companyName} registrationNumber={application.registrationNumber} reviewerName={reviewer} onClose={() => { setSelectedDocument(null); setInitialDecision(undefined) }} onReviewed={async (document) => updateStatus(document.id, "Approved", `${document.name} approved.`, false)} onRejected={async (document) => updateStatus(document.id, "Rejected", `${document.name} rejected.`, false)} onRequestReplacement={(document) => { setReplacementDocument(document); setSelectedDocument(null); setDecisionType("replacement") }} />
     <DecisionDialog type={decisionType} companyName={application.companyName} registrationNumber={application.registrationNumber} documents={decisionType === "replacement" && replacementDocument ? [replacementDocument] : allDocuments} successActionLabel="Back to Applicant page" onClose={() => { setDecisionType(null); setReplacementDocument(null) }} onConfirm={async (note) => { const target = replacementDocument; if (decisionType === "replacement" && target) { updateStatus(target.id, "Changes Requested", `Changes requested for ${target.name}.`); return } setFeedback("Additional information request sent."); setDecisionType(null); setReplacementDocument(null); void note }} />
     <InvestmentMemoDialog open={memoOpen} defaultTitle={`${application.companyName} — management review memo`} reviewers={["Sarah Jenkins", "Olise Pietro"]} onClose={() => setMemoOpen(false)} onSaveDraft={() => { setMemoOpen(false); setFeedback("Investment memo saved as draft.") }} onSubmit={(nextReviewer) => { setMemoStatus("Submitted"); setReviewer(nextReviewer); setMemoOpen(false); setFeedback(`Investment memo submitted to ${nextReviewer}.`) }} />
-    <ApproveLegalReviewDialog open={approveReviewOpen} companyName={application.companyName} reviewName="Management Review" onClose={() => setApproveReviewOpen(false)} onConfirm={() => { setStageApproved(true); setApprovalNoticeDismissed(false); setFeedback("Management Review approved.") }} />
+    <ApproveLegalReviewDialog open={approveReviewOpen} companyName={application.companyName} reviewName="Management Review" onClose={() => setApproveReviewOpen(false)} onConfirm={() => { markMockManagementStageApproved(applicationId); setStageApproved(true); setApprovalNoticeDismissed(false); setFeedback("Management Review approved.") }} />
     <ChangeReviewerDialog open={changeReviewerOpen} stageName="Management Review" companyName={application.companyName} currentReviewer={reviewer} reviewers={["Olise Pietro", "Daniel Okafor"]} onClose={() => setChangeReviewerOpen(false)} onConfirm={(nextReviewer) => { setReviewer(nextReviewer); setChangeReviewerOpen(false); setFeedback(`Reviewer changed to ${nextReviewer}.`) }} />
   </main>
 }

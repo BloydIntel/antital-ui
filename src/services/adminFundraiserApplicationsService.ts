@@ -43,7 +43,7 @@ export function hasMockBusinessStageInReview(applicationId: string) {
 
 export function hasMockManagementStageAccess(applicationId: string) {
   return typeof window !== "undefined" &&
-    ["Management", "ManagementInReview"].includes(
+    ["Management", "ManagementInReview", "InvestmentCommittee"].includes(
       window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) ?? "",
     )
 }
@@ -57,6 +57,17 @@ export function markMockManagementStageInReview(applicationId: string) {
 export function hasMockManagementStageInReview(applicationId: string) {
   return typeof window !== "undefined" &&
     window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) === "ManagementInReview"
+}
+
+export function markMockManagementStageApproved(applicationId: string) {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(mockDueDiligenceTransitionKey(applicationId), "InvestmentCommittee")
+  }
+}
+
+export function hasMockManagementStageApproved(applicationId: string) {
+  return typeof window !== "undefined" &&
+    window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) === "InvestmentCommittee"
 }
 
 export interface AdminApplicationListItem {
