@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAdminFundraiserDueDiligence, useAdminFundraiserDueDiligenceMutation } from "@/hooks/use-admin-fundraiser-applications"
-import { formatDate, hasMockBusinessStageAccess, hasMockManagementStageAccess, type AdminDueDiligenceStage, type DueDiligenceStageStatus } from "@/services/adminFundraiserApplicationsService"
+import { formatDate, hasMockBusinessStageAccess, hasMockBusinessStageInReview, hasMockManagementStageAccess, hasMockManagementStageInReview, markMockBusinessStageInReview, markMockManagementStageInReview, type AdminDueDiligenceStage, type DueDiligenceStageStatus } from "@/services/adminFundraiserApplicationsService"
 
 interface FundraiserDueDiligencePageProps {
   applicationId: string
@@ -51,11 +51,20 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
   const query = useAdminFundraiserDueDiligence(applicationId)
   const startMutation = useAdminFundraiserDueDiligenceMutation(applicationId)
   const [mockBusinessStageAccess, setMockBusinessStageAccess] = useState(false)
+  const [mockBusinessStageInReview, setMockBusinessStageInReview] = useState(false)
   const [mockManagementStageAccess, setMockManagementStageAccess] = useState(false)
+  const [mockManagementStageInReview, setMockManagementStageInReview] = useState(false)
 
   useEffect(() => {
-    setMockBusinessStageAccess(hasMockBusinessStageAccess(applicationId))
-    setMockManagementStageAccess(hasMockManagementStageAccess(applicationId))
+    const syncMockStageState = () => {
+      setMockBusinessStageAccess(hasMockBusinessStageAccess(applicationId))
+      setMockBusinessStageInReview(hasMockBusinessStageInReview(applicationId))
+      setMockManagementStageAccess(hasMockManagementStageAccess(applicationId))
+      setMockManagementStageInReview(hasMockManagementStageInReview(applicationId))
+    }
+    syncMockStageState()
+    window.addEventListener("pageshow", syncMockStageState)
+    return () => window.removeEventListener("pageshow", syncMockStageState)
   }, [applicationId])
 
   if (query.isLoading) return <PipelineSkeleton />
@@ -71,7 +80,7 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
           stage.key === "LegalCompliance" || stage.key === "BusinessFinancial"
             ? { ...stage, status: "Completed" as const, decision: "Approved", canStart: false }
             : stage.key === "Management"
-              ? { ...stage, status: "NotStarted" as const, canStart: true }
+              ? { ...stage, status: mockManagementStageInReview ? "InReview" as const : "NotStarted" as const, canStart: !mockManagementStageInReview }
               : { ...stage, status: "NotStarted" as const, canStart: false },
         ),
       }
@@ -83,7 +92,7 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
           stage.key === "LegalCompliance"
             ? { ...stage, status: "Completed" as const, decision: "Approved", canStart: false }
             : stage.key === "BusinessFinancial"
-              ? { ...stage, status: "NotStarted" as const, canStart: true }
+              ? { ...stage, status: mockBusinessStageInReview ? "InReview" as const : "NotStarted" as const, canStart: !mockBusinessStageInReview }
               : { ...stage, status: "NotStarted" as const, canStart: false },
         ),
       }
@@ -104,7 +113,18 @@ export function FundraiserDueDiligencePage({ applicationId }: FundraiserDueDilig
   }
 
   const startStage = (stageKey: AdminDueDiligenceStage["key"]) => {
-    if (mockBusinessStageAccess && stageKey === "BusinessFinancial") {
+    if (
+      (mockBusinessStageAccess && stageKey === "BusinessFinancial") ||
+      (mockManagementStageAccess && stageKey === "Management")
+    ) {
+      if (stageKey === "Management") {
+        markMockManagementStageInReview(applicationId)
+        setMockManagementStageInReview(true)
+      }
+      if (stageKey === "BusinessFinancial") {
+        markMockBusinessStageInReview(applicationId)
+        setMockBusinessStageInReview(true)
+      }
       openStage(stageKey)
       return
     }

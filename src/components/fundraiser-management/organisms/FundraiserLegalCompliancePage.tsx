@@ -35,6 +35,7 @@ import { FundraiserApplicationOverview } from "@/components/fundraiser-managemen
 import { FundraiserCompanyDetails } from "@/components/fundraiser-management/molecules/FundraiserCompanyDetails";
 import { FundraiserRepresentativeKyc } from "@/components/fundraiser-management/molecules/FundraiserRepresentativeKyc";
 import { FundraiserStageDocumentTableHeader, FundraiserStageDocumentsPanel } from "@/components/fundraiser-management/molecules/FundraiserStageDocumentsPanel";
+import { FundraiserStageApprovalBanner } from "@/components/fundraiser-management/molecules/FundraiserStageApprovalBanner";
 import { FundraiserRequestMoreDocumentsButton, FundraiserStageRequestsPanel } from "@/components/fundraiser-management/molecules/FundraiserStageRequestsPanel";
 import { FundraiserDocumentActionMenu } from "@/components/fundraiser-management/molecules/FundraiserDocumentActionMenu";
 import { FundraiserStageAuditTrail, FundraiserStageInvestmentMemo, FundraiserStageReviewNotes } from "@/components/fundraiser-management/molecules/FundraiserStageRightColumn";
@@ -256,7 +257,7 @@ function LegalDocumentRow({
           ? "Changes Requested"
           : "Not Started";
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_110px_110px_90px] items-center gap-3 border-t border-[#EEEEEE] py-4 first:border-t-0">
+    <div className="grid grid-cols-[minmax(0,1fr)_110px_110px_90px] items-center gap-3 border-t border-[#EEEEEE] px-4 py-4 first:border-t-0">
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E7E7E7] text-[#858585]">
           <FileText className="h-5 w-5" />
@@ -707,13 +708,7 @@ export function FundraiserLegalCompliancePage({
         <ArrowLeft className="h-4 w-4" />
         Back to Applications
       </button>
-      {stageApproved && !approvalNoticeDismissed && (
-        <div role="status" className="flex items-center gap-4 rounded-lg border border-[#5DBA4D] bg-white px-4 py-4 text-sm text-[#23851A]">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#C8F2BA] text-[#36A72E]"><CheckCircle2 className="h-6 w-6" /></span>
-          <div className="min-w-0 flex-1"><p className="font-medium">Legal &amp; Compliance Review approved.</p><p className="mt-1 text-xs text-[#858585]">Stage 2 (Business &amp; Financial Review) is now available.</p></div>
-          <button type="button" aria-label="Dismiss approval message" onClick={() => setApprovalNoticeDismissed(true)} className="text-[#252525]"><X className="h-5 w-5" /></button>
-        </div>
-      )}
+      {stageApproved && !approvalNoticeDismissed && <FundraiserStageApprovalBanner stageName="Legal & Compliance Review" nextStageLabel="Stage 2 (Business & Financial Review)" onDismiss={() => setApprovalNoticeDismissed(true)} />}
       <section className="overflow-hidden rounded-xl border border-[#E0E7ED] bg-white">
         <div className="flex flex-col gap-4 px-4 py-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -835,7 +830,7 @@ export function FundraiserLegalCompliancePage({
       <DocumentPreviewDialog
         document={selectedDocument}
         mode={documentMode}
-        workflow="legal"
+        workflow={selectedDocument?.id === "identityDocument" || selectedDocument?.id === "proofOfAddress" ? "preApproval" : "legal"}
         initialDecision={legalDecision}
         initialStep={documentInitialStep}
         companyName={application.companyName}

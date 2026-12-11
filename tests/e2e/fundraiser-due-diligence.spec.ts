@@ -82,6 +82,28 @@ async function mockAdminSession(page: Page) {
       return;
     }
 
+    if (url.includes(`/api/admin/fundraiser-applications/${applicationId}`) && method === "GET") {
+      await route.fulfill({
+        json: apiResponse({
+          id: applicationId,
+          applicationReference: "RC-37638",
+          status: "PreApproved",
+          submittedAtUtc: "2026-10-30T00:00:00Z",
+          statusChangedAtUtc: "2026-10-30T00:00:00Z",
+          canCreateFundraise: true,
+          companyName: "Techhub Solutions",
+          registrationNumber: "RC-37638",
+          documents: [],
+          representativeKycDocuments: [],
+          reviewNotes: [],
+          informationRequests: [],
+          statusHistory: [],
+          auditTrail: [],
+        }),
+      });
+      return;
+    }
+
     if (url.includes("/api/admin/fundraisers") && method === "GET") {
       await route.fulfill({
         json: apiResponse({
@@ -149,7 +171,7 @@ test.describe("fundraiser due-diligence pipeline", () => {
 
     await expect(page).toHaveURL(/\/fundraiser-management\/due-diligence\/101\/legal$/);
 
-    await page.goBack();
+    await page.getByRole("button", { name: "Back to Applications", exact: true }).click();
     await expect(page).toHaveURL(/\/fundraiser-management\/due-diligence\/101$/);
     await page.reload();
     await expect(page.getByText("In Review", { exact: true }).first()).toBeVisible();
@@ -160,10 +182,9 @@ test.describe("fundraiser due-diligence pipeline", () => {
   test("activates Business & Financial Review after the mock legal approval", async ({ page }) => {
     await mockAdminSession(page);
     await page.addInitScript(() => {
-      localStorage.setItem(
-        "mock-due-diligence-transition:101",
-        "BusinessFinancial",
-      );
+      if (!localStorage.getItem("mock-due-diligence-transition:101")) {
+        localStorage.setItem("mock-due-diligence-transition:101", "BusinessFinancial");
+      }
     });
 
     await page.goto(`/fundraiser-management/due-diligence/${applicationId}`);
@@ -191,6 +212,26 @@ test.describe("fundraiser due-diligence pipeline", () => {
     await expect(page).toHaveURL(
       /\/fundraiser-management\/due-diligence\/101\/business-financial$/,
     );
+    await page.getByRole("link", { name: "Back to Applications", exact: true }).click();
+    await expect(
+      page
+        .getByRole("row")
+        .filter({ hasText: "Business & Financial Review" })
+        .getByText("In Review", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("row")
+        .filter({ hasText: "Business & Financial Review" })
+        .getByRole("button", { name: "Continue", exact: true }),
+    ).toBeVisible();
+    await page.reload();
+    await expect(
+      page
+        .getByRole("row")
+        .filter({ hasText: "Business & Financial Review" })
+        .getByText("In Review", { exact: true }),
+    ).toBeVisible();
   });
 
   test("shows Business & Financial completed and Management available after mock Stage 2 approval", async ({ page }) => {
@@ -224,6 +265,23 @@ test.describe("fundraiser due-diligence pipeline", () => {
     await expect(managementRow.getByText("Not Started", { exact: true })).toBeVisible();
     await expect(
       managementRow.getByRole("button", { name: "Review", exact: true }),
+    ).toBeVisible();
+    await managementRow.getByRole("button", { name: "Review", exact: true }).click();
+    await expect(page).toHaveURL(
+      /\/fundraiser-management\/due-diligence\/101\/management$/,
+    );
+    await page.getByRole("button", { name: "Back to Applications", exact: true }).click();
+    await expect(
+      page
+        .getByRole("row")
+        .filter({ hasText: "Management Review" })
+        .getByText("In Review", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole("row")
+        .filter({ hasText: "Management Review" })
+        .getByRole("button", { name: "Continue", exact: true }),
     ).toBeVisible();
   });
 });
