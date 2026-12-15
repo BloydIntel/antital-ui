@@ -161,42 +161,42 @@ export function ConfirmCommitteeOutcomeDialog({
 
   if (success) {
     return (
-      <ModalShell
-        open
-        title={
-          isReject
-            ? "Rejection Confirmed successfully"
-            : "Approval Confirmed successfully"
-        }
-        closeLabel="Close committee outcome confirmation"
-        maxWidthClassName="max-w-[480px]"
-        onClose={onClose}
+      <div
+        className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55 p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="committee-outcome-success-title"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
       >
-        <SuccessDialogContent
-          title={
-            isReject
-              ? "Rejection Confirmed successfully"
-              : "Approval Confirmed successfully"
-          }
-          titleId="committee-outcome-success-title"
-          description={
-            isReject ? (
-              <>
-                You&apos;ve successfully confirmed rejection for the investment
-                committee for {companyName}
-              </>
-            ) : (
-              <>
-                You&apos;ve successfully confirmed approval for the investment
-                committee for {companyName}
-              </>
-            )
-          }
-          closeLabel="Close committee outcome confirmation"
-          actionLabel={successActionLabel ?? "Back to Applicant page"}
-          onClose={onClose}
-        />
-      </ModalShell>
+        <div className="w-full max-w-[480px] overflow-hidden rounded-2xl bg-white shadow-2xl">
+          <SuccessDialogContent
+            title={
+              isReject
+                ? "Rejection Confirmed successfully"
+                : "Approval Confirmed successfully"
+            }
+            titleId="committee-outcome-success-title"
+            description={
+              isReject ? (
+                <>
+                  You&apos;ve successfully confirmed rejection for the
+                  investment committee for {companyName}
+                </>
+              ) : (
+                <>
+                  You&apos;ve successfully confirmed approval for the investment
+                  committee for {companyName}
+                </>
+              )
+            }
+            closeLabel="Close committee outcome confirmation"
+            actionLabel={successActionLabel ?? "Back to Applicant page"}
+            onClose={onClose}
+          />
+        </div>
+      </div>
     );
   }
 
@@ -281,13 +281,27 @@ export function ConfirmCommitteeOutcomeDialog({
     </>
   );
 
+  const hasUnsavedChanges =
+    !success &&
+    Boolean(applicantReason.trim() || reviewNote.trim() || Boolean(attachment));
+
+  const handleRequestClose = () => {
+    if (
+      hasUnsavedChanges &&
+      !window.confirm("Discard your unsaved committee outcome details?")
+    ) {
+      return;
+    }
+    onClose();
+  };
+
   return (
     <ModalShell
       open
       title={modalTitle}
       closeLabel={`Close ${modalTitle}`}
       maxWidthClassName="max-w-[724px]"
-      onClose={onClose}
+      onClose={handleRequestClose}
       footer={footer}
     >
       <div className="space-y-6">

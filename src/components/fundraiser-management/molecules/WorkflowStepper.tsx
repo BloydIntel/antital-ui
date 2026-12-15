@@ -55,7 +55,7 @@ export function WorkflowStepper({
 
             {idx < steps.length - 1 && (
               <div
-                className={`-mx-4 mb-[30px] h-[1px] flex-1 ${
+                className={`-mx-9 mb-[30px] h-[1px] flex-1 ${
                   isCompleted ? "bg-[#365852]" : "bg-[#EAEAEA]"
                 }`}
               />

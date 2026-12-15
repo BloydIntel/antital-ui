@@ -19,6 +19,7 @@ interface ModalShellProps {
   closeLabel?: string;
   maxWidthClassName?: string;
   zIndexClassName?: string;
+  closeOnBackdropClick?: boolean;
   onClose: () => void;
   footer?: ReactNode;
   children: ReactNode;
@@ -35,6 +36,7 @@ export function ModalShell({
   onClose,
   footer,
   children,
+  closeOnBackdropClick = true,
 }: ModalShellProps) {
   const headingId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -100,7 +102,7 @@ export function ModalShell({
   if (!open) return null;
 
   const handleBackdropClick = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) {
+    if (closeOnBackdropClick && event.target === event.currentTarget) {
       onClose();
     }
   };

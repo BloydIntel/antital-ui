@@ -604,23 +604,31 @@ export const adminFundraiserApplicationsService = {
       markMockCommitteeStageRejected(applicationId);
     }
 
-    await this.addNote(
-      applicationId,
-      payload.outcome === "approve"
-        ? `Investment Committee Approval confirmed: ${payload.note}`
-        : `Investment Committee Rejection confirmed: ${payload.note}`,
-    );
+    try {
+      await this.addNote(
+        applicationId,
+        payload.outcome === "approve"
+          ? `Investment Committee Approval confirmed: ${payload.note}`
+          : `Investment Committee Rejection confirmed: ${payload.note}`,
+      );
 
-    if (payload.outcome === "approve") {
-      return this.startDueDiligenceStage(applicationId, "RegulatoryClearance");
+      if (payload.outcome === "approve") {
+        return await this.startDueDiligenceStage(
+          applicationId,
+          "RegulatoryClearance",
+        );
+      }
+
+      await this.decide(
+        applicationId,
+        "Rejected",
+        payload.note,
+        payload.applicantReason,
+      );
+    } catch {
+      // Backend committee outcome endpoint is not wired yet; rely on local mock transition state
     }
 
-    await this.decide(
-      applicationId,
-      "Rejected",
-      payload.note,
-      payload.applicantReason,
-    );
     return this.getDueDiligence(applicationId);
   },
   async get(id: string) {

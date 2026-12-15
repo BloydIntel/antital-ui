@@ -2,18 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-  FileText,
-  X,
-} from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, X } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
 import { DueDiligenceStageToolbar } from "@/components/fundraiser-management/molecules/DueDiligenceStageToolbar";
 import {
@@ -38,7 +30,7 @@ import {
   hasMockCommitteeStageApproved,
   hasMockCommitteeStageRejected,
   toFundraiserApplication,
-  type AdminDueDiligenceStage,
+  type DueDiligenceStageKey,
 } from "@/services/adminFundraiserApplicationsService";
 import { TYPOGRAPHY } from "@/constants/styles";
 import { UserAvatar } from "@/components/investor-management/organisms/UserAvatar";
@@ -50,12 +42,15 @@ import {
   ConfirmCommitteeOutcomeDialog,
   type CommitteeOutcomeType,
 } from "@/components/fundraiser-management/molecules/ConfirmCommitteeOutcomeDialog";
+import {
+  FundraiserStageInvestmentMemo,
+  FundraiserStageReviewNotes,
+} from "../molecules/FundraiserStageRightColumn";
 
 interface FundraiserInvestmentCommitteePageProps {
   applicationId: string;
 }
 
-type MemberDecisionStatus = CommitteeMemberDecisionItem["status"];
 type CommitteeStageOutcome = "approved" | "rejected" | null;
 
 interface CommitteeMember extends CommitteeMemberDecisionItem {
@@ -115,16 +110,6 @@ const INITIAL_DISCUSSIONS: DiscussionEntry[] = [
   },
 ];
 
-function memberStatusBadgeClass(status: MemberDecisionStatus) {
-  if (status === "Approved") {
-    return "border-[#EAEAEA] bg-[#FCFCFC] text-[#45B424]";
-  }
-  if (status === "Rejected") {
-    return "border-[#EAEAEA] bg-[#FFF9F9] text-[#D11313]";
-  }
-  return "border-[#EAEAEA] bg-[#FCFCFC] text-[#F4B942]";
-}
-
 function CommitteePageSkeleton() {
   return (
     <main className="mx-auto w-full max-w-[1440px] space-y-5">
@@ -158,7 +143,9 @@ export function FundraiserInvestmentCommitteePage({
   const [activeChangeRequest, setActiveChangeRequest] =
     useState<ChangeRequestDialogRequest | null>(null);
   const [createChangeRequestOpen, setCreateChangeRequestOpen] = useState(false);
-  const [decisionsSummaryOpen, setDecisionsSummaryOpen] = useState(false);
+  const [viewingMember, setViewingMember] = useState<CommitteeMember | null>(
+    null,
+  );
   const [memoViewOpen, setMemoViewOpen] = useState(false);
   const [selectedMemoTitle, setSelectedMemoTitle] = useState(
     "Financial review memo",
@@ -183,7 +170,6 @@ export function FundraiserInvestmentCommitteePage({
   const rejectedCount = members.filter((m) => m.status === "Rejected").length;
   const pendingCount = members.filter((m) => m.status === "Pending").length;
   const decisionsSubmittedCount = members.length - pendingCount;
-  const allMembersVoted = members.length > 0 && pendingCount === 0;
 
   const application = useMemo(
     () => (detailQuery.data ? toFundraiserApplication(detailQuery.data) : null),
@@ -222,7 +208,10 @@ export function FundraiserInvestmentCommitteePage({
     return process.env.NODE_ENV !== "production" ? "member-aisha" : null;
   }, [currentUserEmail, currentUserFullName, members]);
 
-  if (detailQuery.isLoading || pipelineQuery.isLoading) {
+  if (
+    (detailQuery.isLoading && !detailQuery.data) ||
+    (pipelineQuery.isLoading && !pipelineQuery.data)
+  ) {
     return <CommitteePageSkeleton />;
   }
 
@@ -282,7 +271,7 @@ export function FundraiserInvestmentCommitteePage({
   const decisionAuthorName =
     currentUserFullName || activeDecisionMember?.name || reviewer;
 
-  const openStageRoute = (stageKey: AdminDueDiligenceStage["key"]) => {
+  const openStageRoute = (stageKey: DueDiligenceStageKey) => {
     router.push(dueDiligenceStageRoute(applicationId, stageKey));
   };
 
@@ -437,12 +426,7 @@ export function FundraiserInvestmentCommitteePage({
                     <h3 className="text-[16px] font-medium text-[#252525]">
                       {item.name}
                     </h3>
-                    <Badge
-                      variant="outline"
-                      className="border-[#EAEAEA] bg-[#FCFCFC] text-xs font-normal text-[#45B424]"
-                    >
-                      Approved
-                    </Badge>
+                    <StatusBadge status="Approved" variant="stage" />
                   </div>
                   <p className="mt-1.5 text-xs text-[#858585]">
                     {[
@@ -485,40 +469,42 @@ export function FundraiserInvestmentCommitteePage({
 
               return (
                 <div key={member.id} className="py-4 first:pt-0 last:pb-0">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <UserAvatar
-                        size={44}
-                        className="border border-[#A8A8A8] !bg-[#FCFCFC] text-[24px] !text-[#505050]"
-                        name={member.name}
-                      />
+                  <div className="flex gap-3">
+                    <UserAvatar
+                      size={44}
+                      className="border border-[#A8A8A8] !bg-[#FCFCFC] text-[24px] !text-[#505050]"
+                      name={member.name}
+                    />
 
-                      <div>
+                    <div className="w-full">
+                      <div className="flex items-center justify-between gap-2">
                         <p className="text-[18px] font-medium text-[#252525]">
                           {member.name}
                         </p>
-                        <p className="text-[14px] text-[#858585]">
-                          {member.role}
-                          {isLoggedInMember ? " • You" : ""}
-                        </p>
+                        <StatusBadge status={member.status} variant="stage" />
                       </div>
+                      <p className="text-[14px] text-[#858585]">
+                        {member.role}
+                        {isLoggedInMember ? " • You" : ""}
+                      </p>
+                      {isLoggedInMember ? (
+                        <OnboardingButton
+                          label={
+                            hasVoted ? "Change Decision" : "Record Decision"
+                          }
+                          onClick={() => openDecisionForMember(member.id)}
+                          className="mt-2 mb-0 !h-[33px] bg-[#365852] !text-[14px]"
+                        />
+                      ) : (
+                        <OnboardingButton
+                          variant="plain"
+                          label="View Decision"
+                          onClick={() => setViewingMember(member)}
+                          className="mt-2 mb-0 !h-[33px] border-[#EAEAEA] !text-[14px]"
+                        />
+                      )}
                     </div>
-
-                    <Badge
-                      variant="outline"
-                      className={`text-xs font-normal ${memberStatusBadgeClass(member.status)}`}
-                    >
-                      {member.status}
-                    </Badge>
                   </div>
-
-                  {isLoggedInMember && (
-                    <OnboardingButton
-                      label={hasVoted ? "Change Decision" : "Record Decision"}
-                      onClick={() => openDecisionForMember(member.id)}
-                      className="mb-0 !h-[33px] bg-[#365852] !text-[14px]"
-                    />
-                  )}
                 </div>
               );
             })}
@@ -560,17 +546,6 @@ export function FundraiserInvestmentCommitteePage({
                 </p>
               </div>
             </div>
-
-            {allMembersVoted && (
-              <div className="mt-4 flex justify-end">
-                <OnboardingButton
-                  variant="plain"
-                  label="View Member Decisions"
-                  onClick={() => setDecisionsSummaryOpen(true)}
-                  className="my-0 !h-[36px] !w-fit border-[#EAEAEA] !px-4 text-[14px]"
-                />
-              </div>
-            )}
           </FundraiserDetailCard>
 
           {/* Change Requests */}
@@ -742,90 +717,30 @@ export function FundraiserInvestmentCommitteePage({
           </FundraiserDetailCard>
 
           {/* Investment Memo */}
-          <FundraiserDetailCard
-            title="Investment Memo"
-            action={
-              <span className="text-sm text-[#858585]">
-                {memos.length} submitted
-              </span>
-            }
-            className="border-[#DCE5F0]"
-          >
-            <div className="divide-y divide-[#EEEEEE]">
-              {memos.map((memo) => (
-                <div
-                  key={memo.id}
-                  className="flex items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E7E7E7] text-[#858585]">
-                      <FileText className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0 space-y-1">
-                      <p className="truncate text-[18px] font-medium text-[#252525]">
-                        {memo.title}
-                      </p>
-                      <p className="text-[14px] text-[#858585]">
-                        {memo.subtitle}
-                      </p>
-                    </div>
-                  </div>
-
-                  <OnboardingButton
-                    variant="plain"
-                    label="View"
-                    onClick={() => {
-                      setSelectedMemoTitle(memo.title);
-                      setMemoViewOpen(true);
-                    }}
-                    className="my-0 !h-[33px] max-w-[101px] border-[#EAEAEA] text-[14px]"
-                  />
-                </div>
-              ))}
-            </div>
-          </FundraiserDetailCard>
+          <FundraiserStageInvestmentMemo
+            items={memos.map((memo) => ({
+              id: memo.id,
+              title: memo.title,
+              subtitle: memo.subtitle,
+              onAction: () => {
+                setSelectedMemoTitle(memo.title);
+                setMemoViewOpen(true);
+              },
+            }))}
+          />
 
           {/* Confidential Committee Discussion */}
-          <FundraiserDetailCard title="Confidential Committee Discussion">
-            <div className="space-y-3">
-              {discussions.map((entry) => (
-                <div
-                  key={entry.id}
-                  className="rounded-sm border border-[#EEEEEE] p-4"
-                >
-                  <div className="flex flex-col items-start gap-2 text-[14px] text-[#858585] md:flex-row md:items-center md:justify-between">
-                    <span>
-                      {entry.author} ({entry.role})
-                    </span>
-                    <span>{entry.timestamp}</span>
-                  </div>
-                  <p className="mt-2 text-[16px] font-medium text-[#252525]">
-                    {entry.body}
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-4">
-              <Textarea
-                value={noteInput}
-                onChange={(event) => setNoteInput(event.target.value)}
-                placeholder="Add notes for this screening..."
-                className="min-h-[96px] resize-none rounded-sm bg-[#F8F9FA] p-4 text-[14px]"
-              />
-              <div className="mt-3 flex justify-end">
-                <OnboardingButton
-                  variant="plain"
-                  label="Save Note"
-                  disabled={!noteInput.trim()}
-                  onClick={() => {
-                    void handleSaveDiscussionNote();
-                  }}
-                  className="my-0 !h-9 !w-fit !px-4 !py-1.5 !text-xs !font-normal"
-                />
-              </div>
-            </div>
-          </FundraiserDetailCard>
+          <FundraiserStageReviewNotes
+            title="Confidential Committee Discussion"
+            entries={discussions}
+            value={noteInput}
+            onChange={setNoteInput}
+            disabled={!noteInput.trim()}
+            buttonVariant="onboarding"
+            onSave={() => {
+              void handleSaveDiscussionNote();
+            }}
+          />
         </div>
       </div>
 
@@ -850,51 +765,51 @@ export function FundraiserInvestmentCommitteePage({
                 : member,
             ),
           );
-          setMemberNote(recordedNote);
-          const memberName =
-            members.find((m) => m.id === decisionMemberId)?.name ?? "Member";
           setFeedback(
-            `Recorded ${decision.toLowerCase()} decision for ${memberName}.`,
+            `Recorded ${decision.toLowerCase()} decision for ${decisionAuthorName}.`,
           );
         }}
       />
 
-      {/* Create Change Request Modal */}
+      {/* Read-Only Single Member Decision Modal */}
       <CommitteeDecisionDialog
-        mode={createChangeRequestOpen ? "change-request" : null}
+        mode={viewingMember ? "view-decision" : null}
         companyName={application.companyName}
-        reviewerName={currentUserFullName || reviewer}
-        reviewStages={priorStages.map((item) => item.name)}
-        onClose={() => setCreateChangeRequestOpen(false)}
-        onChangeRequestConfirm={({
-          requestType,
-          reviewStage,
-          requestDetails,
-          note: internalNote,
-        }) => {
-          const newId = `ICR-${Math.floor(100000 + Math.random() * 900000)}`;
-          const submitted: ChangeRequestDialogRequest = {
-            id: newId,
-            type: requestType,
-            date: formatDate(new Date().toISOString()),
-            time: "Now",
-            status: "Open",
-            detailStatus: "Pending",
-            requestedBy: currentUserFullName || reviewer,
-            stage: reviewStage,
-            details: `${requestDetails} — ${internalNote}`,
-          };
-          setChangeRequests((prev) => [submitted, ...prev]);
-          setFeedback(`Change request ${submitted.id} created.`);
-        }}
+        member={viewingMember}
+        onClose={() => setViewingMember(null)}
       />
 
-      {/* All Member Decisions Summary Modal */}
-      <CommitteeDecisionDialog
-        mode={decisionsSummaryOpen ? "summary" : null}
+      {/* Create Change Request Modal */}
+      <ChangeRequestDialog
+        open={createChangeRequestOpen}
+        mode="create"
+        request={null}
         companyName={application.companyName}
-        members={members}
-        onClose={() => setDecisionsSummaryOpen(false)}
+        reviewerName={currentUserFullName || reviewer}
+        onClose={() => setCreateChangeRequestOpen(false)}
+        onCreateSubmit={(payload) => {
+          const now = new Date();
+          const newRequest: ChangeRequestDialogRequest = {
+            id: `CR-${Date.now().toString().slice(-4)}`,
+            stage: payload.reviewStage || "Investment Committee Approval",
+            type: payload.requestType || "Clarification",
+            date: now.toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            }),
+            time: now.toLocaleTimeString("en-US", {
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+            status: "Open",
+            requestedBy: currentUserFullName || reviewer,
+            details: payload.requestDetails,
+            internalNotes: payload.note,
+          };
+          setChangeRequests((prev) => [...prev, newRequest]);
+          setFeedback("Change request created.");
+        }}
       />
 
       <InvestmentMemoViewDialog
@@ -940,8 +855,6 @@ export function FundraiserInvestmentCommitteePage({
             attachment,
           });
 
-          await Promise.all([pipelineQuery.refetch(), detailQuery.refetch()]);
-
           const nextOutcome: CommitteeStageOutcome =
             outcome === "approve" ? "approved" : "rejected";
           setOutcomeBannerDismissed(false);
@@ -951,6 +864,11 @@ export function FundraiserInvestmentCommitteePage({
               ? "Investment Committee approval confirmed."
               : "Investment Committee rejection confirmed.",
           );
+
+          void Promise.allSettled([
+            pipelineQuery.refetch(),
+            detailQuery.refetch(),
+          ]);
         }}
       />
     </main>
