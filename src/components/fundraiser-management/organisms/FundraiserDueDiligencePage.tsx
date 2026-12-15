@@ -11,9 +11,12 @@ import {
   useAdminFundraiserDueDiligenceMutation,
 } from "@/hooks/use-admin-fundraiser-applications";
 import {
+  dueDiligenceStageRoute,
   formatDate,
   hasMockBusinessStageAccess,
   hasMockBusinessStageInReview,
+  hasMockCommitteeStageApproved,
+  hasMockCommitteeStageRejected,
   hasMockManagementStageAccess,
   hasMockManagementStageApproved,
   hasMockManagementStageInReview,
@@ -134,6 +137,10 @@ export function FundraiserDueDiligencePage({
     useState(false);
   const [mockManagementStageApproved, setMockManagementStageApproved] =
     useState(false);
+  const [mockCommitteeStageApproved, setMockCommitteeStageApproved] =
+    useState(false);
+  const [mockCommitteeStageRejected, setMockCommitteeStageRejected] =
+    useState(false);
 
   useEffect(() => {
     const syncMockStageState = () => {
@@ -145,6 +152,12 @@ export function FundraiserDueDiligencePage({
       );
       setMockManagementStageApproved(
         hasMockManagementStageApproved(applicationId),
+      );
+      setMockCommitteeStageApproved(
+        hasMockCommitteeStageApproved(applicationId),
+      );
+      setMockCommitteeStageRejected(
+        hasMockCommitteeStageRejected(applicationId),
       );
     };
     syncMockStageState();
@@ -174,68 +187,66 @@ export function FundraiserDueDiligencePage({
     );
   }
 
-  const pipeline = mockManagementStageApproved
+  const pipeline = mockCommitteeStageApproved
     ? {
         ...query.data,
-        currentStage: "InvestmentCommittee" as const,
+        currentStage: "RegulatoryClearance" as const,
         stages: query.data.stages.map((stage) =>
           stage.key === "LegalCompliance" ||
           stage.key === "BusinessFinancial" ||
-          stage.key === "Management"
+          stage.key === "Management" ||
+          stage.key === "InvestmentCommittee"
             ? {
                 ...stage,
                 status: "Completed" as const,
                 decision: "Approved",
                 canStart: false,
               }
-            : stage.key === "InvestmentCommittee"
+            : stage.key === "RegulatoryClearance"
               ? { ...stage, status: "NotStarted" as const, canStart: true }
               : { ...stage, status: "NotStarted" as const, canStart: false },
         ),
       }
-    : mockManagementStageAccess
+    : mockCommitteeStageRejected
       ? {
           ...query.data,
-          currentStage: "Management" as const,
+          currentStage: "InvestmentCommittee" as const,
           stages: query.data.stages.map((stage) =>
-            stage.key === "LegalCompliance" || stage.key === "BusinessFinancial"
+            stage.key === "LegalCompliance" ||
+            stage.key === "BusinessFinancial" ||
+            stage.key === "Management"
               ? {
                   ...stage,
                   status: "Completed" as const,
                   decision: "Approved",
                   canStart: false,
                 }
-              : stage.key === "Management"
+              : stage.key === "InvestmentCommittee"
                 ? {
                     ...stage,
-                    status: mockManagementStageInReview
-                      ? ("InReview" as const)
-                      : ("NotStarted" as const),
-                    canStart: !mockManagementStageInReview,
+                    status: "Rejected" as const,
+                    decision: "Rejected",
+                    canStart: false,
                   }
-                : { ...stage, status: "NotStarted" as const, canStart: false },
+                : { ...stage, status: "Locked" as const, canStart: false },
           ),
         }
-      : mockBusinessStageAccess
+      : mockManagementStageApproved
         ? {
             ...query.data,
-            currentStage: "BusinessFinancial" as const,
+            currentStage: "InvestmentCommittee" as const,
             stages: query.data.stages.map((stage) =>
-              stage.key === "LegalCompliance"
+              stage.key === "LegalCompliance" ||
+              stage.key === "BusinessFinancial" ||
+              stage.key === "Management"
                 ? {
                     ...stage,
                     status: "Completed" as const,
                     decision: "Approved",
                     canStart: false,
                   }
-                : stage.key === "BusinessFinancial"
-                  ? {
-                      ...stage,
-                      status: mockBusinessStageInReview
-                        ? ("InReview" as const)
-                        : ("NotStarted" as const),
-                      canStart: !mockBusinessStageInReview,
-                    }
+                : stage.key === "InvestmentCommittee"
+                  ? { ...stage, status: "NotStarted" as const, canStart: true }
                   : {
                       ...stage,
                       status: "NotStarted" as const,
@@ -243,7 +254,63 @@ export function FundraiserDueDiligencePage({
                     },
             ),
           }
-        : query.data;
+        : mockManagementStageAccess
+          ? {
+              ...query.data,
+              currentStage: "Management" as const,
+              stages: query.data.stages.map((stage) =>
+                stage.key === "LegalCompliance" ||
+                stage.key === "BusinessFinancial"
+                  ? {
+                      ...stage,
+                      status: "Completed" as const,
+                      decision: "Approved",
+                      canStart: false,
+                    }
+                  : stage.key === "Management"
+                    ? {
+                        ...stage,
+                        status: mockManagementStageInReview
+                          ? ("InReview" as const)
+                          : ("NotStarted" as const),
+                        canStart: !mockManagementStageInReview,
+                      }
+                    : {
+                        ...stage,
+                        status: "NotStarted" as const,
+                        canStart: false,
+                      },
+              ),
+            }
+          : mockBusinessStageAccess
+            ? {
+                ...query.data,
+                currentStage: "BusinessFinancial" as const,
+                stages: query.data.stages.map((stage) =>
+                  stage.key === "LegalCompliance"
+                    ? {
+                        ...stage,
+                        status: "Completed" as const,
+                        decision: "Approved",
+                        canStart: false,
+                      }
+                    : stage.key === "BusinessFinancial"
+                      ? {
+                          ...stage,
+                          status: mockBusinessStageInReview
+                            ? ("InReview" as const)
+                            : ("NotStarted" as const),
+                          canStart: !mockBusinessStageInReview,
+                        }
+                      : {
+                          ...stage,
+                          status: "NotStarted" as const,
+                          canStart: false,
+                        },
+                ),
+              }
+            : query.data;
+
   const currentStage =
     pipeline.stages.find((stage) => stage.key === pipeline.currentStage) ??
     pipeline.stages.find((stage) => stage.canStart) ??
@@ -251,51 +318,17 @@ export function FundraiserDueDiligencePage({
   const isStarting =
     startMutation.isPending && startMutation.variables === currentStage?.key;
 
-  const continueCurrentStage = () => {
-    if (currentStage?.key === "LegalCompliance")
-      router.push(
-        `/fundraiser-management/due-diligence/${applicationId}/legal`,
-      );
-    if (currentStage?.key === "BusinessFinancial")
-      router.push(
-        `/fundraiser-management/due-diligence/${applicationId}/business-financial`,
-      );
-    if (currentStage?.key === "Management")
-      router.push(
-        `/fundraiser-management/due-diligence/${applicationId}/management`,
-      );
-    if (currentStage?.key === "InvestmentCommittee") {
-      router.push(
-        `/fundraiser-management/due-diligence/${applicationId}/investment-committee`,
-      );
-    }
-  };
-
-  const openStage = (stageKey: AdminDueDiligenceStage["key"]) => {
-    if (stageKey === "LegalCompliance")
-      router.push(
-        `/fundraiser-management/due-diligence/${applicationId}/legal`,
-      );
-    if (stageKey === "BusinessFinancial")
-      router.push(
-        `/fundraiser-management/due-diligence/${applicationId}/business-financial`,
-      );
-    if (stageKey === "Management")
-      router.push(
-        `/fundraiser-management/due-diligence/${applicationId}/management`,
-      );
-    if (stageKey === "InvestmentCommittee") {
-      router.push(
-        `/fundraiser-management/due-diligence/${applicationId}/investment-committee`,
-      );
-    }
+  const navigateToStage = (stageKey?: AdminDueDiligenceStage["key"]) => {
+    if (!stageKey) return;
+    router.push(dueDiligenceStageRoute(applicationId, stageKey));
   };
 
   const startStage = (stageKey: AdminDueDiligenceStage["key"]) => {
     if (
       (mockBusinessStageAccess && stageKey === "BusinessFinancial") ||
       (mockManagementStageAccess && stageKey === "Management") ||
-      (mockManagementStageApproved && stageKey === "InvestmentCommittee")
+      (mockManagementStageApproved && stageKey === "InvestmentCommittee") ||
+      (mockCommitteeStageApproved && stageKey === "RegulatoryClearance")
     ) {
       if (stageKey === "Management") {
         markMockManagementStageInReview(applicationId);
@@ -305,10 +338,12 @@ export function FundraiserDueDiligencePage({
         markMockBusinessStageInReview(applicationId);
         setMockBusinessStageInReview(true);
       }
-      openStage(stageKey);
+      navigateToStage(stageKey);
       return;
     }
-    startMutation.mutate(stageKey, { onSuccess: () => openStage(stageKey) });
+    startMutation.mutate(stageKey, {
+      onSuccess: () => navigateToStage(stageKey),
+    });
   };
 
   return (
@@ -420,8 +455,8 @@ export function FundraiserDueDiligencePage({
                         stage={stage}
                         isPending={isStarting}
                         onStart={() => startStage(stage.key)}
-                        onContinue={continueCurrentStage}
-                        onView={() => openStage(stage.key)}
+                        onContinue={() => navigateToStage(currentStage?.key)}
+                        onView={() => navigateToStage(stage.key)}
                       />
                     </div>
                   </td>

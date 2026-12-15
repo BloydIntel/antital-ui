@@ -16,9 +16,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
 import { DueDiligenceStageToolbar } from "@/components/fundraiser-management/molecules/DueDiligenceStageToolbar";
-import { type ChangeRequestDialogRequest } from "@/components/fundraiser-management/molecules/ChangeRequestDialog";
+import {
+  ChangeRequestDialog,
+  type ChangeRequestDialogRequest,
+} from "@/components/fundraiser-management/molecules/ChangeRequestDialog";
 import { InvestmentMemoViewDialog } from "@/components/fundraiser-management/molecules/InvestmentMemoViewDialog";
-import { FundraiserStatusBadge as StatusBadge } from "@/components/fundraiser-management/molecules/FundraiserDetailPrimitives";
+import {
+  FundraiserDetailCard,
+  FundraiserStatusBadge as StatusBadge,
+} from "@/components/fundraiser-management/molecules/FundraiserDetailPrimitives";
+import { FundraiserStageApprovalBanner } from "@/components/fundraiser-management/molecules/FundraiserStageApprovalBanner";
 import {
   useAdminFundraiserApplication,
   useAdminFundraiserApplicationMutation,
@@ -26,14 +33,19 @@ import {
 } from "@/hooks/use-admin-fundraiser-applications";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import {
+  dueDiligenceStageRoute,
   formatDate,
+  hasMockCommitteeStageApproved,
+  hasMockCommitteeStageRejected,
   toFundraiserApplication,
   type AdminDueDiligenceStage,
 } from "@/services/adminFundraiserApplicationsService";
 import { TYPOGRAPHY } from "@/constants/styles";
 import { UserAvatar } from "@/components/investor-management/organisms/UserAvatar";
-import { CommitteeDecisionDialog } from "@/components/fundraiser-management/molecules/CommitteeDecisionDialog";
-import { CommitteeChangeRequestViewDialog } from "@/components/fundraiser-management/molecules/CommitteeChangeRequestViewDialog";
+import {
+  CommitteeDecisionDialog,
+  type CommitteeMemberDecisionItem,
+} from "@/components/fundraiser-management/molecules/CommitteeDecisionDialog";
 import {
   ConfirmCommitteeOutcomeDialog,
   type CommitteeOutcomeType,
@@ -43,15 +55,11 @@ interface FundraiserInvestmentCommitteePageProps {
   applicationId: string;
 }
 
-type MemberDecisionStatus = "Pending" | "Approved" | "Rejected";
+type MemberDecisionStatus = CommitteeMemberDecisionItem["status"];
+type CommitteeStageOutcome = "approved" | "rejected" | null;
 
-interface CommitteeMember {
-  id: string;
-  name: string;
-  role: string;
+interface CommitteeMember extends CommitteeMemberDecisionItem {
   email?: string;
-  status: MemberDecisionStatus;
-  note?: string;
 }
 
 interface DiscussionEntry {
@@ -61,14 +69,6 @@ interface DiscussionEntry {
   timestamp: string;
   body: string;
 }
-
-const COMMITTEE_REVIEWERS = [
-  "Aisha Bello",
-  "Femi Adebayo",
-  "Halima Bello",
-  "Kunle Ajayi",
-  "Grace Etim",
-];
 
 const INITIAL_COMMITTEE_MEMBERS: CommitteeMember[] = [
   {
@@ -102,6 +102,8 @@ const INITIAL_COMMITTEE_MEMBERS: CommitteeMember[] = [
     status: "Pending",
   },
 ];
+
+const COMMITTEE_REVIEWERS = INITIAL_COMMITTEE_MEMBERS.map((m) => m.name);
 
 const INITIAL_DISCUSSIONS: DiscussionEntry[] = [
   {
@@ -146,7 +148,7 @@ export function FundraiserInvestmentCommitteePage({
   const pipelineQuery = useAdminFundraiserDueDiligence(applicationId);
   const mutations = useAdminFundraiserApplicationMutation(applicationId);
 
-  const [reviewer, setReviewer] = useState("Aisha Bello");
+  const [reviewer, setReviewer] = useState(COMMITTEE_REVIEWERS[0]);
   const [members, setMembers] = useState<CommitteeMember[]>(
     INITIAL_COMMITTEE_MEMBERS,
   );
@@ -156,6 +158,7 @@ export function FundraiserInvestmentCommitteePage({
   const [activeChangeRequest, setActiveChangeRequest] =
     useState<ChangeRequestDialogRequest | null>(null);
   const [createChangeRequestOpen, setCreateChangeRequestOpen] = useState(false);
+  const [decisionsSummaryOpen, setDecisionsSummaryOpen] = useState(false);
   const [memoViewOpen, setMemoViewOpen] = useState(false);
   const [selectedMemoTitle, setSelectedMemoTitle] = useState(
     "Financial review memo",
@@ -166,8 +169,8 @@ export function FundraiserInvestmentCommitteePage({
   const [memberVote, setMemberVote] = useState<"Approved" | "Rejected">(
     "Approved",
   );
-  const [stageApproved, setStageApproved] = useState(false);
-  const [stageRejected, setStageRejected] = useState(false);
+  const [memberNote, setMemberNote] = useState("");
+  const [stageOutcome, setStageOutcome] = useState<CommitteeStageOutcome>(null);
   const [noteInput, setNoteInput] = useState("");
   const [discussions, setDiscussions] =
     useState<DiscussionEntry[]>(INITIAL_DISCUSSIONS);
@@ -179,6 +182,8 @@ export function FundraiserInvestmentCommitteePage({
   const approvedCount = members.filter((m) => m.status === "Approved").length;
   const rejectedCount = members.filter((m) => m.status === "Rejected").length;
   const pendingCount = members.filter((m) => m.status === "Pending").length;
+  const decisionsSubmittedCount = members.length - pendingCount;
+  const allMembersVoted = members.length > 0 && pendingCount === 0;
 
   const application = useMemo(
     () => (detailQuery.data ? toFundraiserApplication(detailQuery.data) : null),
@@ -196,7 +201,6 @@ export function FundraiserInvestmentCommitteePage({
 
   const currentUserEmail = currentUserQuery.data?.email?.trim().toLowerCase();
 
-  // Match the currently signed-in user to their committee member entry; fall back in non-prod for testing.
   const loggedInMemberId = useMemo(() => {
     const matched = members.find((member) => {
       if (
@@ -249,12 +253,22 @@ export function FundraiserInvestmentCommitteePage({
   const stage = pipelineQuery.data?.stages.find(
     (item) => item.key === "InvestmentCommittee",
   );
-  const stageStatusLabel = stageApproved
-    ? "Approved"
-    : stageRejected
-      ? "Rejected"
-      : stage?.status === "Completed"
-        ? "Approved"
+
+  const effectiveOutcome: CommitteeStageOutcome =
+    stageOutcome ??
+    (stage?.status === "Rejected" ||
+    hasMockCommitteeStageRejected(applicationId)
+      ? "rejected"
+      : stage?.status === "Completed" ||
+          hasMockCommitteeStageApproved(applicationId)
+        ? "approved"
+        : null);
+
+  const stageStatusLabel =
+    effectiveOutcome === "approved"
+      ? "Approved"
+      : effectiveOutcome === "rejected"
+        ? "Rejected"
         : "In Review";
 
   const priorStages = (pipelineQuery.data?.stages ?? []).filter(
@@ -264,53 +278,20 @@ export function FundraiserInvestmentCommitteePage({
       item.key === "Management",
   );
 
-  const decisionsSubmittedCount = members.filter(
-    (m) => m.status !== "Pending",
-  ).length;
-  const approvalsCount = members.filter((m) => m.status === "Approved").length;
-  const rejectionsCount = members.filter((m) => m.status === "Rejected").length;
-
   const activeDecisionMember = members.find((m) => m.id === decisionMemberId);
   const decisionAuthorName =
     currentUserFullName || activeDecisionMember?.name || reviewer;
 
   const openStageRoute = (stageKey: AdminDueDiligenceStage["key"]) => {
-    if (stageKey === "LegalCompliance") {
-      router.push(
-        `/fundraiser-management/due-diligence/${applicationId}/legal`,
-      );
-      return;
-    }
-    if (stageKey === "BusinessFinancial") {
-      router.push(
-        `/fundraiser-management/due-diligence/${applicationId}/business-financial`,
-      );
-      return;
-    }
-    if (stageKey === "Management") {
-      router.push(
-        `/fundraiser-management/due-diligence/${applicationId}/management`,
-      );
-    }
+    router.push(dueDiligenceStageRoute(applicationId, stageKey));
   };
 
   const openDecisionForMember = (memberId: string) => {
     const target = members.find((m) => m.id === memberId);
     setDecisionMemberId(memberId);
     setMemberVote(target?.status === "Rejected" ? "Rejected" : "Approved");
+    setMemberNote(target?.note ?? "");
     setDecisionModalOpen(true);
-  };
-
-  const handleCloseDecisionModal = () => {
-    setDecisionModalOpen(false);
-  };
-
-  const handleConfirmCommitteeApproval = () => {
-    setCommitteeOutcomeModal("approve");
-  };
-
-  const handleRecordCommitteeRejection = () => {
-    setCommitteeOutcomeModal("reject");
   };
 
   const handleSaveDiscussionNote = async () => {
@@ -349,6 +330,10 @@ export function FundraiserInvestmentCommitteePage({
     },
   ];
 
+  const hasOpenChangeRequest = changeRequests.some(
+    (item) => item.status.toLowerCase() === "open",
+  );
+
   return (
     <main className="mx-auto w-full max-w-[1440px] space-y-5 text-[#11110F]">
       <button
@@ -356,83 +341,19 @@ export function FundraiserInvestmentCommitteePage({
         onClick={() =>
           router.push(`/fundraiser-management/due-diligence/${applicationId}`)
         }
-        className="hidden lg:inline-flex items-center gap-2 text-sm text-[#858585] transition hover:text-[#064338]"
+        className="hidden items-center gap-2 text-sm text-[#858585] transition hover:text-[#064338] lg:inline-flex"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Applications
       </button>
 
-      {!outcomeBannerDismissed &&
-        (stageApproved || stage?.status === "Completed") && (
-          <section
-            role="status"
-            className="flex items-center justify-between gap-4 rounded-xl border border-[#45B424] bg-white px-5 py-4"
-          >
-            <div className="flex items-center gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#C1F0B2] text-[#45B424]">
-                <CheckCircle2 className="h-5 w-5" />
-              </span>
-              <div>
-                <p
-                  className="text-[18px] leading-6 text-[#36861E]"
-                  style={{ ...TYPOGRAPHY.body, fontWeight: 500 }}
-                >
-                  Investment Committee Approval approved.
-                </p>
-                <p
-                  className="mt-1 text-[14px] leading-5 text-[#858585]"
-                  style={TYPOGRAPHY.body}
-                >
-                  Stage 5 (Regulatory Clearance) is now available.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              aria-label="Dismiss approval banner"
-              onClick={() => setOutcomeBannerDismissed(true)}
-              className="cursor-pointer rounded-md p-1.5 text-[#374151] transition-colors hover:bg-[#F3F4F6]"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </section>
-        )}
-
-      {!outcomeBannerDismissed && stageRejected && (
-        <section
-          role="alert"
-          className="flex items-center justify-between gap-4 rounded-xl border border-[#D4001A] bg-white px-5 py-4"
-        >
-          <div className="flex items-center gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#FFD2D3] text-[#D4001A]">
-              <X className="h-5 w-5" />
-            </span>
-            <div>
-              <p
-                className="text-[18px] leading-6 text-[#D4001A]"
-                style={{ ...TYPOGRAPHY.body, fontWeight: 500 }}
-              >
-                Investment Committee Rejection recorded.
-              </p>
-              <p
-                className="mt-1 text-[14px] leading-5 text-[#858585]"
-                style={TYPOGRAPHY.body}
-              >
-                The application has been rejected and cannot progress to Stage 5
-                (Regulatory Clearance). Confidential committee comments are
-                never shared with the fundraiser.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            aria-label="Dismiss rejection banner"
-            onClick={() => setOutcomeBannerDismissed(true)}
-            className="cursor-pointer rounded-md p-1.5 text-[#374151] transition-colors hover:bg-[#F3F4F6]"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </section>
+      {!outcomeBannerDismissed && effectiveOutcome !== null && (
+        <FundraiserStageApprovalBanner
+          stageName="Investment Committee Approval"
+          nextStageLabel="Stage 5 (Regulatory Clearance)"
+          variant={effectiveOutcome}
+          onDismiss={() => setOutcomeBannerDismissed(true)}
+        />
       )}
 
       {/* Top Stage Header */}
@@ -441,7 +362,7 @@ export function FundraiserInvestmentCommitteePage({
           <div>
             <p className="text-xs text-[#858585]">Stage 4 of 5</p>
             <div className="mt-1 flex flex-wrap items-center gap-3">
-              <h1 className="text-[20px] lg:text-2xl font-semibold text-[#252525]">
+              <h1 className="text-[20px] font-semibold text-[#252525] lg:text-2xl">
                 Investment Committee Approval
               </h1>
               <StatusBadge status={stageStatusLabel} />
@@ -453,13 +374,13 @@ export function FundraiserInvestmentCommitteePage({
               variant="plain"
               label="Record Committee Decision"
               icon={<X className="mr-1.5 h-4 w-4" />}
-              onClick={handleRecordCommitteeRejection}
-              className="my-0 text-[#D4001A] border-[#D4001A] lg:w-fit hover:text-black"
+              onClick={() => setCommitteeOutcomeModal("reject")}
+              className="my-0 border-[#D4001A] text-[#D4001A] hover:text-black lg:w-fit"
             />
             <OnboardingButton
               label="Confirm Committee Approval"
               icon={<CheckCircle2 className="mr-1.5 h-4 w-4" />}
-              onClick={handleConfirmCommitteeApproval}
+              onClick={() => setCommitteeOutcomeModal("approve")}
               className="my-0 lg:w-fit"
             />
           </div>
@@ -492,26 +413,22 @@ export function FundraiserInvestmentCommitteePage({
       )}
 
       {/* Due Diligence Summary for the Committee */}
-      <section className="rounded-xl border border-[#DCE5F0] bg-white">
-        <div className="mb-4 flex flex-col gap-2 border-b border-[#EAEAEA] px-4 py-6 md:flex-row md:items-center md:justify-between">
-          <h2
-            className="font-medium text-[#252525] text-[16px] lg:text-[18px]"
-            style={{ ...TYPOGRAPHY.body, fontWeight: 500 }}
-          >
-            Due Diligence Summary for the Committee
-          </h2>
-          <span className="flex justify-end text-[#45B424] md:justify-start text-[14px]">
+      <FundraiserDetailCard
+        title="Due Diligence Summary for the Committee"
+        action={
+          <span className="text-sm text-[#45B424]">
             Stages {priorStages.length || 3} of {priorStages.length || 3}
           </span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3 px-4 py-6">
+        }
+        className="border-[#DCE5F0]"
+      >
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
           {priorStages.map((item, index) => (
             <div
               key={item.key}
               className="flex flex-col justify-between rounded-xl border border-[#EAEAEA] p-4"
             >
-              <div className="border-b border-[#EAEAEA] -mx-4">
+              <div className="-mx-4 border-b border-[#EAEAEA]">
                 <div className="px-4 pb-4">
                   <p className="text-[14px] text-[#858585]">
                     Stage {index + 1}
@@ -547,27 +464,24 @@ export function FundraiserInvestmentCommitteePage({
             </div>
           ))}
         </div>
-      </section>
+      </FundraiserDetailCard>
 
       {/* Main Lower Grid */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[416px_minmax(0,1fr)]">
         {/* Committee Members */}
-        <section className="h-fit rounded-xl border border-[#EAEAEA] bg-white">
-          <div className="flex flex-col border-b border-[#EAEAEA] px-4 py-3 md:py-6 md:flex-row md:items-center md:justify-between">
-            <h2
-              className="font-medium text-[#252525] text-[16px] lg:text-[18px]"
-              style={{ ...TYPOGRAPHY.body, fontWeight: 500 }}
-            >
-              Committee Members
-            </h2>
-            <span className="flex justify-end text-[#858585] md:justify-start text-[14px]">
+        <FundraiserDetailCard
+          title="Committee Members"
+          action={
+            <span className="text-sm text-[#858585]">
               {decisionsSubmittedCount} of {members.length} decisions submitted
             </span>
-          </div>
-
-          <div className="divide-y divide-[#EEEEEE] px-4 py-2">
+          }
+          className="h-fit"
+        >
+          <div className="divide-y divide-[#EEEEEE]">
             {members.map((member) => {
               const isLoggedInMember = member.id === loggedInMemberId;
+              const hasVoted = member.status !== "Pending";
 
               return (
                 <div key={member.id} className="py-4 first:pt-0 last:pb-0">
@@ -575,7 +489,7 @@ export function FundraiserInvestmentCommitteePage({
                     <div className="flex items-center gap-3">
                       <UserAvatar
                         size={44}
-                        className="!bg-[#FCFCFC] border border-[#A8A8A8] !text-[#505050] text-[24px]"
+                        className="border border-[#A8A8A8] !bg-[#FCFCFC] text-[24px] !text-[#505050]"
                         name={member.name}
                       />
 
@@ -600,35 +514,31 @@ export function FundraiserInvestmentCommitteePage({
 
                   {isLoggedInMember && (
                     <OnboardingButton
-                      label="Record Decision"
+                      label={hasVoted ? "Change Decision" : "Record Decision"}
                       onClick={() => openDecisionForMember(member.id)}
-                      className="mb-0 bg-[#365852] !h-[33px] !text-[14px]"
+                      className="mb-0 !h-[33px] bg-[#365852] !text-[14px]"
                     />
                   )}
                 </div>
               );
             })}
           </div>
-        </section>
+        </FundraiserDetailCard>
 
         {/* Right Column */}
         <div className="space-y-5">
           {/* Committee Decision Summary */}
-          <section className="rounded-xl border border-[#DCE5F0] bg-white">
-            <div className="mb-4 flex flex-col gap-2 border-b border-[#EAEAEA] px-4 py-3 md:py-6 md:flex-row md:items-center md:justify-between">
-              <h2
-                className="font-medium text-[#252525] text-[16px] lg:text-[18px]"
-                style={{ ...TYPOGRAPHY.body, fontWeight: 500 }}
-              >
-                Committee Decision Summary
-              </h2>
-              <span className="flex justify-end text-[#858585] md:justify-start text-[14px]">
+          <FundraiserDetailCard
+            title="Committee Decision Summary"
+            action={
+              <span className="text-sm text-[#858585]">
                 {decisionsSubmittedCount} of {members.length} decisions
                 submitted
               </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 px-4 py-6">
+            }
+            className="border-[#DCE5F0]"
+          >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-lg border border-[#EAEAEA] px-4 py-2">
                 <p className="text-[16px] text-[#858585]">
                   Decisions submitted
@@ -640,215 +550,208 @@ export function FundraiserInvestmentCommitteePage({
               <div className="rounded-lg border border-[#EAEAEA] px-4 py-2">
                 <p className="text-[16px] text-[#858585]">Approvals</p>
                 <p className="mt-2 text-[28px] font-medium text-[#2C2C2C]">
-                  {approvalsCount}
+                  {approvedCount}
                 </p>
               </div>
               <div className="rounded-lg border border-[#EAEAEA] px-4 py-2">
                 <p className="text-[16px] text-[#858585]">Rejection</p>
                 <p className="mt-2 text-[28px] font-medium text-[#2C2C2C]">
-                  {rejectionsCount}
+                  {rejectedCount}
                 </p>
               </div>
             </div>
-          </section>
+
+            {allMembersVoted && (
+              <div className="mt-4 flex justify-end">
+                <OnboardingButton
+                  variant="plain"
+                  label="View Member Decisions"
+                  onClick={() => setDecisionsSummaryOpen(true)}
+                  className="my-0 !h-[36px] !w-fit border-[#EAEAEA] !px-4 text-[14px]"
+                />
+              </div>
+            )}
+          </FundraiserDetailCard>
 
           {/* Change Requests */}
-          <section className="rounded-xl border border-[#DCE5F0] bg-white">
-            <div className="flex items-center justify-between p-4 border-b border-[#EAEAEA]">
-              <h2
-                className="text-[16px] lg:text-[18px] font-medium text-[#252525]"
-                style={{ ...TYPOGRAPHY.body, fontWeight: 500 }}
-              >
-                Change Requests
-              </h2>
-              <span className="text-[16px] font-medium text-[#858585]">
+          <FundraiserDetailCard
+            title="Change Requests"
+            action={
+              <span className="text-base font-medium text-[#858585]">
                 {changeRequests.length} Requests
               </span>
-            </div>
-
-            <div className="border-b border-[#EAEAEA] px-4">
+            }
+            className="border-[#DCE5F0]"
+          >
+            <div className="border-b border-[#EAEAEA] pb-4">
               {changeRequests.length === 0 ? (
-                <div className="my-6 flex items-center justify-center gap-2 rounded-lg border border-[#F5E3B3] bg-[#FFFDF7] px-4 py-3 text-xs text-[#C88A1E]">
+                <div className="my-2 flex items-center justify-center gap-2 rounded-lg border border-[#F5E3B3] bg-[#FFFDF7] px-4 py-3 text-xs text-[#C88A1E]">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
                   <span>No changes has been requested yet</span>
                 </div>
               ) : (
-                <div className="overflow-x-auto -mx-2">
-                  {(() => {
-                    const hasOpenRequest = changeRequests.some(
-                      (item) => item.status.toLowerCase() === "open",
-                    );
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-[#EAEAEA] text-[14px] font-normal text-[#1F1F1F]">
+                        {hasOpenChangeRequest ? (
+                          <>
+                            <th className="py-3 pr-4 font-normal">ID</th>
+                            <th className="px-4 py-3 font-normal">
+                              Stage &amp; Type
+                            </th>
+                            <th className="px-4 py-3 font-normal">Date</th>
+                          </>
+                        ) : (
+                          <>
+                            <th className="py-3 pr-4 font-normal">Stage</th>
+                            <th className="px-4 py-3 font-normal">Type</th>
+                          </>
+                        )}
+                        <th className="px-4 py-3 text-center font-normal">
+                          Status
+                        </th>
+                        <th className="whitespace-nowrap px-4 py-3 text-center font-normal">
+                          Requested by
+                        </th>
+                        <th className="py-3 text-center font-normal">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EAEAEA]">
+                      {changeRequests.map((req, idx) => {
+                        const isOpen = req.status.toLowerCase() === "open";
+                        const actionLabel = isOpen ? "Review" : "View";
 
-                    return (
-                      <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-                        <thead>
-                          <tr className="border-b border-[#EAEAEA] text-[14px] font-normal text-[#1F1F1F]">
-                            {hasOpenRequest ? (
+                        return (
+                          <tr
+                            key={`${req.id}-${idx}`}
+                            className="text-[#252525] transition-colors hover:bg-[#FAFAFA]"
+                          >
+                            {hasOpenChangeRequest ? (
                               <>
-                                <th className="py-3 pr-4 font-normal">ID</th>
-                                <th className="px-4 py-3 font-normal">
-                                  Stage &amp; Type
-                                </th>
-                                <th className="px-4 py-3 font-normal">Date</th>
-                              </>
-                            ) : (
-                              <>
-                                <th className="py-3 pr-4 font-normal">Stage</th>
-                                <th className="px-4 py-3 font-normal">Type</th>
-                              </>
-                            )}
-                            <th className="px-4 py-3 text-center font-normal">
-                              Status
-                            </th>
-                            <th className="px-4 py-3 text-center font-normal whitespace-nowrap">
-                              Requested by
-                            </th>
-                            <th className="py-3 text-center font-normal">
-                              Action
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#EAEAEA]">
-                          {changeRequests.map((req, idx) => {
-                            const isOpen = req.status.toLowerCase() === "open";
-                            const actionLabel = isOpen ? "Review" : "View";
-
-                            return (
-                              <tr
-                                key={`${req.id}-${idx}`}
-                                className="text-[#252525] transition-colors hover:bg-[#FAFAFA]"
-                              >
-                                {hasOpenRequest ? (
-                                  <>
-                                    <td
-                                      className="py-4 pr-4 whitespace-nowrap"
-                                      style={{
-                                        ...TYPOGRAPHY.body,
-                                        fontWeight: 500,
-                                      }}
-                                    >
-                                      {req.id}
-                                    </td>
-                                    <td className="px-4 py-4 whitespace-nowrap">
-                                      <p
-                                        style={{
-                                          ...TYPOGRAPHY.body,
-                                          fontWeight: 500,
-                                        }}
-                                        className="text-[#252525]"
-                                      >
-                                        {req.stage}
-                                      </p>
-                                      <p
-                                        style={TYPOGRAPHY.body}
-                                        className="mt-0.5 text-[12px] text-[#858585]"
-                                      >
-                                        {req.type}
-                                      </p>
-                                    </td>
-                                    <td className="px-4 py-4 whitespace-nowrap">
-                                      <p
-                                        style={{
-                                          ...TYPOGRAPHY.body,
-                                          fontWeight: 500,
-                                        }}
-                                        className="text-[#252525]"
-                                      >
-                                        {req.date}
-                                      </p>
-                                      <p
-                                        style={TYPOGRAPHY.body}
-                                        className="mt-0.5 text-[12px] text-[#858585]"
-                                      >
-                                        {req.time}
-                                      </p>
-                                    </td>
-                                  </>
-                                ) : (
-                                  <>
-                                    <td
-                                      className="py-4 pr-4 whitespace-nowrap"
-                                      style={{
-                                        ...TYPOGRAPHY.body,
-                                        fontWeight: 500,
-                                      }}
-                                    >
-                                      {req.stage}
-                                    </td>
-                                    <td
-                                      className="px-4 py-4 whitespace-nowrap"
-                                      style={{
-                                        ...TYPOGRAPHY.body,
-                                        fontWeight: 500,
-                                      }}
-                                    >
-                                      {req.type}
-                                    </td>
-                                  </>
-                                )}
-                                <td className="px-4 py-4 text-center whitespace-nowrap">
-                                  <span
-                                    className={`inline-flex items-center rounded border bg-white px-2.5 py-0.5 text-xs ${
-                                      isOpen
-                                        ? "border-[#D6E6FF] text-[#2563EB]"
-                                        : "border-[#D9EFE2] text-[#45B424]"
-                                    }`}
-                                  >
-                                    {req.status}
-                                  </span>
-                                </td>
                                 <td
-                                  className="px-4 py-4 text-center whitespace-nowrap text-[#505050]"
+                                  className="whitespace-nowrap py-4 pr-4"
                                   style={{
                                     ...TYPOGRAPHY.body,
                                     fontWeight: 500,
                                   }}
                                 >
-                                  {req.requestedBy}
+                                  {req.id}
                                 </td>
-                                <td className="py-4 text-center whitespace-nowrap">
-                                  <OnboardingButton
-                                    variant="plain"
-                                    label={actionLabel}
-                                    onClick={() => setActiveChangeRequest(req)}
-                                    className="my-0 !h-[33px] max-w-[101px] border-[#EAEAEA] text-[14px]"
-                                  />
+                                <td className="whitespace-nowrap px-4 py-4">
+                                  <p
+                                    style={{
+                                      ...TYPOGRAPHY.body,
+                                      fontWeight: 500,
+                                    }}
+                                    className="text-[#252525]"
+                                  >
+                                    {req.stage}
+                                  </p>
+                                  <p
+                                    style={TYPOGRAPHY.body}
+                                    className="mt-0.5 text-[12px] text-[#858585]"
+                                  >
+                                    {req.type}
+                                  </p>
                                 </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    );
-                  })()}
+                                <td className="whitespace-nowrap px-4 py-4">
+                                  <p
+                                    style={{
+                                      ...TYPOGRAPHY.body,
+                                      fontWeight: 500,
+                                    }}
+                                    className="text-[#252525]"
+                                  >
+                                    {req.date}
+                                  </p>
+                                  <p
+                                    style={TYPOGRAPHY.body}
+                                    className="mt-0.5 text-[12px] text-[#858585]"
+                                  >
+                                    {req.time}
+                                  </p>
+                                </td>
+                              </>
+                            ) : (
+                              <>
+                                <td
+                                  className="whitespace-nowrap py-4 pr-4"
+                                  style={{
+                                    ...TYPOGRAPHY.body,
+                                    fontWeight: 500,
+                                  }}
+                                >
+                                  {req.stage}
+                                </td>
+                                <td
+                                  className="whitespace-nowrap px-4 py-4"
+                                  style={{
+                                    ...TYPOGRAPHY.body,
+                                    fontWeight: 500,
+                                  }}
+                                >
+                                  {req.type}
+                                </td>
+                              </>
+                            )}
+                            <td className="whitespace-nowrap px-4 py-4 text-center">
+                              <span
+                                className={`inline-flex items-center rounded border bg-white px-2.5 py-0.5 text-xs ${
+                                  isOpen
+                                    ? "border-[#D6E6FF] text-[#2563EB]"
+                                    : "border-[#D9EFE2] text-[#45B424]"
+                                }`}
+                              >
+                                {req.status}
+                              </span>
+                            </td>
+                            <td
+                              className="whitespace-nowrap px-4 py-4 text-center text-[#505050]"
+                              style={{
+                                ...TYPOGRAPHY.body,
+                                fontWeight: 500,
+                              }}
+                            >
+                              {req.requestedBy}
+                            </td>
+                            <td className="whitespace-nowrap py-4 text-center">
+                              <OnboardingButton
+                                variant="plain"
+                                label={actionLabel}
+                                onClick={() => setActiveChangeRequest(req)}
+                                className="my-0 !h-[33px] max-w-[101px] border-[#EAEAEA] text-[14px]"
+                              />
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>
 
-            <div className="px-4 pb-2">
+            <div className="pt-2">
               <OnboardingButton
                 label="Create Change Request"
                 onClick={() => setCreateChangeRequestOpen(true)}
                 className="bg-[#365852]"
               />
             </div>
-          </section>
+          </FundraiserDetailCard>
 
           {/* Investment Memo */}
-          <section className="rounded-xl border border-[#DCE5F0] bg-white">
-            <div className="flex items-center justify-between p-4 border-b border-[#EAEAEA]">
-              <h2
-                className="text-[16px] lg:text-[18px] font-medium text-[#252525]"
-                style={{ ...TYPOGRAPHY.body, fontWeight: 500 }}
-              >
-                Investment Memo
-              </h2>
-              <span className="text-[14px] text-[#858585]">
+          <FundraiserDetailCard
+            title="Investment Memo"
+            action={
+              <span className="text-sm text-[#858585]">
                 {memos.length} submitted
               </span>
-            </div>
-
-            <div className="divide-y divide-[#EEEEEE] px-4 py-3.5">
+            }
+            className="border-[#DCE5F0]"
+          >
+            <div className="divide-y divide-[#EEEEEE]">
               {memos.map((memo) => (
                 <div
                   key={memo.id}
@@ -880,15 +783,11 @@ export function FundraiserInvestmentCommitteePage({
                 </div>
               ))}
             </div>
-          </section>
+          </FundraiserDetailCard>
 
           {/* Confidential Committee Discussion */}
-          <section className="rounded-xl border border-[#EAEAEA] bg-white">
-            <h2 className="text-[16px] lg:text-[18px] font-medium text-[#252525] border-b border-[#EAEAEA] p-4">
-              Confidential Committee Discussion
-            </h2>
-
-            <div className="space-y-3 p-4">
+          <FundraiserDetailCard title="Confidential Committee Discussion">
+            <div className="space-y-3">
               {discussions.map((entry) => (
                 <div
                   key={entry.id}
@@ -907,12 +806,12 @@ export function FundraiserInvestmentCommitteePage({
               ))}
             </div>
 
-            <div className="px-4 pb-4">
+            <div className="mt-4">
               <Textarea
                 value={noteInput}
                 onChange={(event) => setNoteInput(event.target.value)}
                 placeholder="Add notes for this screening..."
-                className="min-h-[96px] resize-none bg-[#F8F9FA] rounded-sm p-4 text-[14px]"
+                className="min-h-[96px] resize-none rounded-sm bg-[#F8F9FA] p-4 text-[14px]"
               />
               <div className="mt-3 flex justify-end">
                 <OnboardingButton
@@ -926,7 +825,7 @@ export function FundraiserInvestmentCommitteePage({
                 />
               </div>
             </div>
-          </section>
+          </FundraiserDetailCard>
         </div>
       </div>
 
@@ -936,8 +835,9 @@ export function FundraiserInvestmentCommitteePage({
         companyName={application.companyName}
         reviewerName={decisionAuthorName}
         initialDecision={memberVote}
+        initialNote={memberNote}
         successActionLabel="Back to Applicant page"
-        onClose={handleCloseDecisionModal}
+        onClose={() => setDecisionModalOpen(false)}
         onDecisionConfirm={({ decision, note: recordedNote }) => {
           setMembers((prev) =>
             prev.map((member) =>
@@ -950,6 +850,7 @@ export function FundraiserInvestmentCommitteePage({
                 : member,
             ),
           );
+          setMemberNote(recordedNote);
           const memberName =
             members.find((m) => m.id === decisionMemberId)?.name ?? "Member";
           setFeedback(
@@ -958,6 +859,7 @@ export function FundraiserInvestmentCommitteePage({
         }}
       />
 
+      {/* Create Change Request Modal */}
       <CommitteeDecisionDialog
         mode={createChangeRequestOpen ? "change-request" : null}
         companyName={application.companyName}
@@ -977,6 +879,7 @@ export function FundraiserInvestmentCommitteePage({
             date: formatDate(new Date().toISOString()),
             time: "Now",
             status: "Open",
+            detailStatus: "Pending",
             requestedBy: currentUserFullName || reviewer,
             stage: reviewStage,
             details: `${requestDetails} — ${internalNote}`,
@@ -986,6 +889,14 @@ export function FundraiserInvestmentCommitteePage({
         }}
       />
 
+      {/* All Member Decisions Summary Modal */}
+      <CommitteeDecisionDialog
+        mode={decisionsSummaryOpen ? "summary" : null}
+        companyName={application.companyName}
+        members={members}
+        onClose={() => setDecisionsSummaryOpen(false)}
+      />
+
       <InvestmentMemoViewDialog
         open={memoViewOpen}
         companyName={selectedMemoTitle || application.companyName}
@@ -993,10 +904,13 @@ export function FundraiserInvestmentCommitteePage({
         onClose={() => setMemoViewOpen(false)}
       />
 
-      <CommitteeChangeRequestViewDialog
+      <ChangeRequestDialog
+        open={Boolean(activeChangeRequest)}
         request={activeChangeRequest}
-        reviewerName={currentUserFullName || reviewer}
+        companyName={application.companyName}
+        readOnly
         onClose={() => setActiveChangeRequest(null)}
+        onSubmit={() => {}}
       />
 
       <ConfirmCommitteeOutcomeDialog
@@ -1018,17 +932,25 @@ export function FundraiserInvestmentCommitteePage({
               }
         }
         onClose={() => setCommitteeOutcomeModal(null)}
-        onConfirm={({ outcome }) => {
+        onConfirm={async ({ outcome, note, applicantReason, attachment }) => {
+          await mutations.recordCommitteeOutcome.mutateAsync({
+            outcome,
+            note,
+            applicantReason,
+            attachment,
+          });
+
+          await Promise.all([pipelineQuery.refetch(), detailQuery.refetch()]);
+
+          const nextOutcome: CommitteeStageOutcome =
+            outcome === "approve" ? "approved" : "rejected";
           setOutcomeBannerDismissed(false);
-          if (outcome === "approve") {
-            setStageApproved(true);
-            setStageRejected(false);
-            setFeedback("Investment Committee approval confirmed.");
-          } else {
-            setStageRejected(true);
-            setStageApproved(false);
-            setFeedback("Investment Committee rejection confirmed.");
-          }
+          setStageOutcome(nextOutcome);
+          setFeedback(
+            outcome === "approve"
+              ? "Investment Committee approval confirmed."
+              : "Investment Committee rejection confirmed.",
+          );
         }}
       />
     </main>

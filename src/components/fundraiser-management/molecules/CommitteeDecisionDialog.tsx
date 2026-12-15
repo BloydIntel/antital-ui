@@ -1,17 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AtSign, ChevronDown, Plus, X } from "lucide-react";
+import { AtSign, Plus } from "lucide-react";
 
 import { SuccessDialogContent } from "@/components/fundraiser-management/molecules/SuccessDialogContent";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
 import { Textarea } from "@/components/ui/textarea";
-import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
-import { TYPOGRAPHY } from "@/constants/styles";
+import { ModalShell } from "@/components/fundraiser-management/molecules/ModalShell";
+import {
+  WorkflowStepper,
+  type WorkflowStepItem,
+} from "@/components/fundraiser-management/molecules/WorkflowStepper";
+import { ReviewerAttribution } from "@/components/fundraiser-management/molecules/ReviewerAttribution";
+import { SelectField } from "@/components/fundraiser-management/molecules/SelectField";
+import { FundraiserStatusBadge as StatusBadge } from "@/components/fundraiser-management/molecules/FundraiserDetailPrimitives";
 import { UserAvatar } from "@/components/investor-management/organisms/UserAvatar";
 
-export type CommitteeDialogMode = "decision" | "change-request";
+export type CommitteeDialogMode = "decision" | "change-request" | "summary";
 export type CommitteeVoteDecision = "Approved" | "Rejected";
+
+export interface CommitteeMemberDecisionItem {
+  id: string;
+  name: string;
+  role: string;
+  status: "Pending" | "Approved" | "Rejected";
+  note?: string;
+}
 
 export interface CommitteeDecisionPayload {
   decision: CommitteeVoteDecision;
@@ -30,6 +44,8 @@ interface CommitteeDecisionDialogProps {
   companyName: string;
   reviewerName?: string;
   initialDecision?: CommitteeVoteDecision;
+  initialNote?: string;
+  members?: CommitteeMemberDecisionItem[];
   changeRequestTypes?: string[];
   reviewStages?: string[];
   successActionLabel?: string;
@@ -42,18 +58,13 @@ interface CommitteeDecisionDialogProps {
   ) => void | Promise<void>;
 }
 
-interface StepItem {
-  step: 1 | 2 | 3;
-  label: string;
-}
-
-const DECISION_STEPS: StepItem[] = [
+const DECISION_STEPS: WorkflowStepItem[] = [
   { step: 1, label: "Decision" },
   { step: 2, label: "Comments" },
   { step: 3, label: "Confirm" },
 ];
 
-const CHANGE_REQUEST_STEPS: StepItem[] = [
+const CHANGE_REQUEST_STEPS: WorkflowStepItem[] = [
   { step: 1, label: "Request Details" },
   { step: 2, label: "Comment" },
   { step: 3, label: "Confirm" },
@@ -71,85 +82,23 @@ const DEFAULT_REVIEW_STAGES = [
   "Management Review",
 ];
 
-function CommitteeStepper({
-  steps,
-  currentStep,
-}: {
-  steps: StepItem[];
-  currentStep: 1 | 2 | 3;
-}) {
-  return (
-    <div className="mx-auto flex w-full max-w-[520px] items-start justify-between">
-      {steps.map((item, idx) => {
-        const isActive = currentStep === item.step;
-        const isCompleted = currentStep > item.step;
-        const isHighlighted = isActive || isCompleted;
+const DECISION_OPTIONS = [
+  { value: "Approved", label: "Approved" },
+  { value: "Rejected", label: "Rejected" },
+];
 
-        return (
-          <div
-            key={item.step}
-            className={`flex items-center ${
-              idx < steps.length - 1 ? "flex-1" : "shrink-0"
-            }`}
-          >
-            <div className="flex flex-col items-center">
-              <div className="flex h-9 items-center">
-                <span
-                  className={`relative z-10 flex h-9 w-9 items-center justify-center rounded-full text-[15px] font-normal ${
-                    isHighlighted
-                      ? "bg-[#365852] text-white"
-                      : "border border-[#EAEAEA] bg-[#FCFCFC] text-[#858585]"
-                  }`}
-                >
-                  {item.step}
-                </span>
-              </div>
-              <span
-                className={`mt-2.5 text-[15px] font-normal ${
-                  isHighlighted ? "text-[#365852]" : "text-[#858585]"
-                }`}
-              >
-                {item.label}
-              </span>
-            </div>
-
-            {idx < steps.length - 1 && (
-              <div
-                className={`-mx-4 mb-[30px] h-[1px] flex-1 ${
-                  isCompleted ? "bg-[#365852]" : "bg-[#EAEAEA]"
-                }`}
-              />
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function ReviewerAttribution({ reviewerName }: { reviewerName?: string }) {
-  const authorLabel = reviewerName || "Reviewer";
-
-  return (
-    <div
-      className="mt-3 flex items-center gap-2 text-[14px] text-[#858585]"
-      style={TYPOGRAPHY.body}
-    >
-      <UserAvatar
-        size={26}
-        name={authorLabel}
-        className="bg-[#EAEAEA] !text-[#505050]"
-      />
-      <span>Added by {authorLabel} • Just Now</span>
-    </div>
-  );
-}
+const CONFIRM_DECISION_OPTIONS = [
+  { value: "Approved", label: "Approve" },
+  { value: "Rejected", label: "Reject" },
+];
 
 export function CommitteeDecisionDialog({
   mode,
   companyName,
   reviewerName,
   initialDecision = "Approved",
+  initialNote = "",
+  members = [],
   changeRequestTypes,
   reviewStages,
   successActionLabel,
@@ -172,7 +121,7 @@ export function CommitteeDecisionDialog({
   const [requestType, setRequestType] = useState(requestTypeOptions[0]);
   const [reviewStage, setReviewStage] = useState("");
   const [requestDetails, setRequestDetails] = useState("");
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(initialNote);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -186,10 +135,100 @@ export function CommitteeDecisionDialog({
     setRequestType(requestTypeOptions[0]);
     setReviewStage("");
     setRequestDetails("");
-    setNote("");
+    setNote(initialNote);
     setSuccess(false);
     setError(null);
-  }, [initialDecision, mode, requestTypeOptions]);
+  }, [initialDecision, initialNote, mode, requestTypeOptions]);
+
+  if (!mode) return null;
+
+  if (mode === "summary") {
+    const totalMembers = members.length;
+    const submittedCount = members.filter((m) => m.status !== "Pending").length;
+    const approvedCount = members.filter((m) => m.status === "Approved").length;
+    const rejectedCount = members.filter((m) => m.status === "Rejected").length;
+
+    return (
+      <ModalShell
+        open
+        title="Committee Decisions Summary"
+        subtitle={`${companyName} • ${submittedCount} of ${totalMembers} decisions submitted`}
+        closeLabel="Close committee decisions summary"
+        maxWidthClassName="max-w-[640px]"
+        onClose={onClose}
+        footer={
+          <OnboardingButton
+            variant="plain"
+            label="Close"
+            onClick={onClose}
+            className="my-0 !h-10 !w-full border-[#EAEAEA] !px-6 !text-sm !font-normal"
+          />
+        }
+      >
+        <div className="space-y-5">
+          <div className="grid grid-cols-3 gap-3">
+            <div className="rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] px-4 py-3">
+              <p className="text-xs text-[#858585]">Submitted</p>
+              <p className="mt-1 text-xl font-semibold text-[#252525]">
+                {submittedCount}/{totalMembers}
+              </p>
+            </div>
+            <div className="rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] px-4 py-3">
+              <p className="text-xs text-[#858585]">Approvals</p>
+              <p className="mt-1 text-xl font-semibold text-[#45B424]">
+                {approvedCount}
+              </p>
+            </div>
+            <div className="rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] px-4 py-3">
+              <p className="text-xs text-[#858585]">Rejections</p>
+              <p className="mt-1 text-xl font-semibold text-[#D4001A]">
+                {rejectedCount}
+              </p>
+            </div>
+          </div>
+
+          <div className="divide-y divide-[#EEEEEE] rounded-xl border border-[#EAEAEA]">
+            {members.map((member) => (
+              <div key={member.id} className="space-y-2.5 p-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <UserAvatar
+                      size={38}
+                      className="border border-[#A8A8A8] !bg-[#FCFCFC] text-base !text-[#505050]"
+                      name={member.name}
+                    />
+                    <div>
+                      <p className="text-[15px] font-medium text-[#252525]">
+                        {member.name}
+                      </p>
+                      <p className="text-xs text-[#858585]">{member.role}</p>
+                    </div>
+                  </div>
+
+                  <StatusBadge status={member.status} variant="stage" />
+                </div>
+
+                <div className="rounded-lg border border-[#EEEEEE] bg-[#F8F9FA] px-3.5 py-2.5 text-sm text-[#252525]">
+                  <p className="text-xs font-medium text-[#858585]">
+                    Committee Note
+                  </p>
+                  <p className="mt-1 whitespace-pre-wrap text-[#252525]">
+                    {member.note?.trim()
+                      ? member.note
+                      : "No note recorded for this decision."}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </ModalShell>
+    );
+  }
+
+  const isChangeRequest = mode === "change-request";
+  const isConfirmStep = step === 3;
+  const steps = isChangeRequest ? CHANGE_REQUEST_STEPS : DECISION_STEPS;
 
   const hasUnsavedChanges =
     !success &&
@@ -201,17 +240,6 @@ export function CommitteeDecisionDialog({
     }
     onClose();
   };
-
-  const { handleBackdropClick } = useDialogDismiss({
-    open: Boolean(mode),
-    onDismiss: dismiss,
-  });
-
-  if (!mode) return null;
-
-  const isChangeRequest = mode === "change-request";
-  const isConfirmStep = step === 3;
-  const steps = isChangeRequest ? CHANGE_REQUEST_STEPS : DECISION_STEPS;
 
   const title = isChangeRequest
     ? isConfirmStep
@@ -303,24 +331,22 @@ export function CommitteeDecisionDialog({
     );
 
     return (
-      <div
-        className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55 p-4"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="committee-success-title"
-        onClick={handleBackdropClick}
+      <ModalShell
+        open
+        title={successTitle}
+        closeLabel="Close committee confirmation"
+        maxWidthClassName="max-w-[480px]"
+        onClose={onClose}
       >
-        <div className="w-full max-w-[480px] overflow-hidden rounded-2xl bg-white shadow-2xl">
-          <SuccessDialogContent
-            title={successTitle}
-            titleId="committee-success-title"
-            description={successDescription}
-            closeLabel="Close committee confirmation"
-            actionLabel={successActionLabel ?? "Back to Applicant page"}
-            onClose={onClose}
-          />
-        </div>
-      </div>
+        <SuccessDialogContent
+          title={successTitle}
+          titleId="committee-success-title"
+          description={successDescription}
+          closeLabel="Close committee confirmation"
+          actionLabel={successActionLabel ?? "Back to Applicant page"}
+          onClose={onClose}
+        />
+      </ModalShell>
     );
   }
 
@@ -330,405 +356,304 @@ export function CommitteeDecisionDialog({
       ? "Confirm Rejection"
       : "Confirm Approval";
 
+  const typeSelectOptions = requestTypeOptions.map((option) => ({
+    value: option,
+    label: option,
+  }));
+
+  const stageSelectOptions = stageOptions.map((stageOption) => ({
+    value: stageOption,
+    label: stageOption,
+  }));
+
+  const footer = (
+    <>
+      <OnboardingButton
+        variant="plain"
+        label={step === 1 ? "Cancel" : "Previous"}
+        onClick={
+          step === 1
+            ? dismiss
+            : () => {
+                setError(null);
+                setStep(step === 3 ? 2 : 1);
+              }
+        }
+        className="my-0 !h-10 w-fit !px-4 !py-2 !text-sm !font-normal"
+      />
+      {step === 1 ? (
+        <OnboardingButton
+          variant="solid"
+          label="Submit"
+          onClick={handleStep1Next}
+          className="my-0 !h-10 w-fit !px-6 !py-2 !text-sm !font-normal"
+        />
+      ) : step === 2 ? (
+        <OnboardingButton
+          variant="solid"
+          label="Next"
+          onClick={handleStep2Next}
+          className="my-0 !h-10 w-fit !px-6 !py-2 !text-sm !font-normal"
+        />
+      ) : (
+        <OnboardingButton
+          variant="solid"
+          label={confirmLabel}
+          disabled={!canSubmit}
+          onClick={handleConfirm}
+          className="my-0 !h-10 w-fit !px-5 !py-2 !text-sm !font-normal"
+        />
+      )}
+    </>
+  );
+
   return (
-    <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="committee-dialog-title"
-      onClick={handleBackdropClick}
+    <ModalShell
+      open
+      title={title}
+      subtitle={subtitle}
+      closeLabel={`Close ${title}`}
+      maxWidthClassName="max-w-[640px]"
+      onClose={dismiss}
+      footer={footer}
     >
-      <div className="flex max-h-[calc(100vh-2rem)] w-full max-w-[640px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <div className="flex shrink-0 items-center justify-between border-b border-[#ECECEC] px-6 py-5">
-          <div>
-            <h2
-              id="committee-dialog-title"
-              className="text-lg font-medium text-[#252525]"
-              style={{ ...TYPOGRAPHY.body, fontWeight: 500 }}
-            >
-              {title}
-            </h2>
-            {subtitle && (
-              <p className="mt-1 text-[14px] text-[#858585]">{subtitle}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            aria-label={`Close ${title}`}
-            onClick={dismiss}
-            className="cursor-pointer rounded-full p-1 text-[#81918E] hover:bg-[#F4F5F5]"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+      <div className="space-y-6">
+        <WorkflowStepper steps={steps} currentStep={step} />
 
-        <div className="min-h-0 space-y-6 overflow-y-auto px-6 py-6">
-          <CommitteeStepper steps={steps} currentStep={step} />
+        {step === 1 && !isChangeRequest && (
+          <SelectField
+            label="Decision"
+            required
+            value={decision}
+            options={DECISION_OPTIONS}
+            onChange={(value) => {
+              setError(null);
+              setDecision(value === "Rejected" ? "Rejected" : "Approved");
+            }}
+          />
+        )}
 
-          {step === 1 && !isChangeRequest && (
+        {step === 1 && isChangeRequest && (
+          <div className="space-y-4">
+            <SelectField
+              label="Change Request Type"
+              required
+              value={requestType}
+              options={typeSelectOptions}
+              onChange={(value) => {
+                setError(null);
+                setRequestType(value);
+              }}
+            />
+
+            <SelectField
+              label="Review Stage"
+              required
+              value={reviewStage}
+              placeholder="Select Stage"
+              options={stageSelectOptions}
+              onChange={(value) => {
+                setError(null);
+                setReviewStage(value);
+              }}
+              labelClassName="text-[16px] font-medium text-[#252525]"
+              selectClassName="text-[16px]"
+            />
+
             <div>
               <label
-                htmlFor="committee-decision-select"
-                className="text-sm font-medium text-[#252525]"
-              >
-                Decision<span className="text-[#D4001A]">*</span>
-              </label>
-              <div className="relative mt-2">
-                <select
-                  id="committee-decision-select"
-                  value={decision}
-                  onChange={(event) => {
-                    setError(null);
-                    setDecision(
-                      event.target.value === "Rejected"
-                        ? "Rejected"
-                        : "Approved",
-                    );
-                  }}
-                  className="h-11 w-full appearance-none rounded-lg border border-[#E2E8F0] bg-white px-3.5 pr-10 text-sm text-[#252525] outline-none focus:border-[#30534C]"
-                >
-                  <option value="Approved">Approved</option>
-                  <option value="Rejected">Rejected</option>
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#525252]" />
-              </div>
-            </div>
-          )}
-
-          {step === 1 && isChangeRequest && (
-            <div className="space-y-4">
-              <div>
-                <label
-                  htmlFor="change-request-type"
-                  className="text-sm font-medium text-[#252525]"
-                >
-                  Change Request Type<span className="text-[#D4001A]">*</span>
-                </label>
-                <div className="relative mt-2">
-                  <select
-                    id="change-request-type"
-                    value={requestType}
-                    onChange={(event) => {
-                      setError(null);
-                      setRequestType(event.target.value);
-                    }}
-                    className="h-11 w-full appearance-none rounded-lg border border-[#E2E8F0] bg-white px-3.5 pr-10 text-sm text-[#252525] outline-none focus:border-[#30534C]"
-                  >
-                    {requestTypeOptions.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#525252]" />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="change-request-stage"
-                  className="text-[16px] font-medium text-[#252525]"
-                >
-                  Review Stage<span className="text-[#D4001A]">*</span>
-                </label>
-                <div className="relative mt-2">
-                  <select
-                    id="change-request-stage"
-                    value={reviewStage}
-                    onChange={(event) => {
-                      setError(null);
-                      setReviewStage(event.target.value);
-                    }}
-                    className="h-11 w-full appearance-none rounded-lg border border-[#E2E8F0] bg-white px-3.5 pr-10 text-[16px] text-[#252525] outline-none focus:border-[#30534C]"
-                  >
-                    <option value="">Select Stage</option>
-                    {stageOptions.map((stageOption) => (
-                      <option key={stageOption} value={stageOption}>
-                        {stageOption}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#525252]" />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="change-request-details"
-                  className="text-[16px] font-medium text-[#252525]"
-                >
-                  Request Details<span className="text-[#D4001A]">*</span>
-                </label>
-                <Textarea
-                  id="change-request-details"
-                  value={requestDetails}
-                  onChange={(event) => {
-                    setError(null);
-                    setRequestDetails(event.target.value);
-                  }}
-                  placeholder="Add request details"
-                  className="mt-2 min-h-[112px] resize-none rounded-lg border-[#E2E8F0] bg-white text-[16px] text-[#252525]"
-                />
-              </div>
-            </div>
-          )}
-
-          {step === 2 && (
-            <div>
-              <label
-                htmlFor="committee-note"
+                htmlFor="change-request-details"
                 className="text-[16px] font-medium text-[#252525]"
               >
-                Internal Notes (Visible to committee only)
-                <span className="text-[#D4001A]">*</span>
+                Request Details<span className="text-[#D4001A]">*</span>
               </label>
-              <div className="mt-2 rounded-lg border border-[#E2E8F0] bg-white p-4">
-                <Textarea
-                  id="committee-note"
-                  value={note}
-                  onChange={(event) => {
+              <Textarea
+                id="change-request-details"
+                value={requestDetails}
+                onChange={(event) => {
+                  setError(null);
+                  setRequestDetails(event.target.value);
+                }}
+                placeholder="Add request details"
+                className="mt-2 min-h-[112px] resize-none rounded-lg border-[#E2E8F0] bg-white text-[16px] text-[#252525]"
+              />
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div>
+            <label
+              htmlFor="committee-note"
+              className="text-[16px] font-medium text-[#252525]"
+            >
+              Internal Notes (Visible to committee only)
+              <span className="text-[#D4001A]">*</span>
+            </label>
+            <div className="mt-2 rounded-lg border border-[#E2E8F0] bg-white p-4">
+              <Textarea
+                id="committee-note"
+                value={note}
+                onChange={(event) => {
+                  setError(null);
+                  setNote(event.target.value);
+                }}
+                placeholder="Visible only to authorized administrators and reviewers"
+                className="min-h-[96px] resize-none border-0 bg-transparent p-0 text-sm text-[#252525] shadow-none focus-visible:ring-0"
+              />
+              {!isChangeRequest && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNote((prev) => (prev ? `${prev} @` : "@"))
+                    }
+                    className="inline-flex items-center gap-1 rounded bg-[#FCFCFC] px-2.5 py-1 text-[14px] text-[#858585] hover:bg-[#F4F5F5]"
+                  >
+                    <AtSign className="h-3.5 w-3.5" />
+                    Mention someone
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNote((prev) => (prev ? `${prev}\n- [ ] ` : "- [ ] "))
+                    }
+                    className="inline-flex items-center gap-1 rounded bg-[#FCFCFC] px-2.5 py-1 text-[14px] text-[#858585] hover:bg-[#F4F5F5]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add a subtask
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {isConfirmStep && !isChangeRequest && (
+          <div className="space-y-4">
+            <SelectField
+              label="Decision"
+              required
+              value={decision}
+              options={CONFIRM_DECISION_OPTIONS}
+              onChange={(value) => {
+                setError(null);
+                setDecision(value === "Rejected" ? "Rejected" : "Approved");
+              }}
+              labelClassName="text-[16px] font-medium text-[#252525]"
+              selectClassName="border-[#EAEAEA]"
+            />
+
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-[16px] font-medium text-[#252525]">
+                  Internal Notes
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
                     setError(null);
-                    setNote(event.target.value);
+                    setStep(2);
                   }}
-                  placeholder="Visible only to authorized administrators and reviewers"
-                  className="min-h-[96px] resize-none border-0 bg-transparent p-0 text-sm text-[#252525] shadow-none focus-visible:ring-0"
-                />
-                {!isChangeRequest && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setNote((prev) => (prev ? `${prev} @` : "@"))
-                      }
-                      className="inline-flex items-center gap-1 rounded bg-[#FCFCFC] px-2.5 py-1 text-[14px] text-[#858585] hover:bg-[#F4F5F5]"
-                    >
-                      <AtSign className="h-3.5 w-3.5" />
-                      Mention someone
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setNote((prev) => (prev ? `${prev}\n- [ ] ` : "- [ ] "))
-                      }
-                      className="inline-flex items-center gap-1 rounded bg-[#FCFCFC] px-2.5 py-1 text-[14px] text-[#858585] hover:bg-[#F4F5F5]"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      Add a subtask
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {isConfirmStep && !isChangeRequest && (
-            <div className="space-y-4">
-              <div>
-                <label
-                  htmlFor="committee-confirm-decision"
-                  className="text-[16px] font-medium text-[#252525]"
+                  className="cursor-pointer text-[16px] font-medium text-[#A7B832] hover:underline"
                 >
-                  Decision<span className="text-[#D4001A]">*</span>
-                </label>
-                <div className="relative mt-2">
-                  <select
-                    id="committee-confirm-decision"
-                    value={decision}
-                    onChange={(event) => {
-                      setError(null);
-                      setDecision(
-                        event.target.value === "Rejected"
-                          ? "Rejected"
-                          : "Approved",
-                      );
-                    }}
-                    className="h-11 w-full appearance-none rounded-lg border border-[#EAEAEA] bg-white px-3.5 pr-10 text-sm text-[#252525] outline-none focus:border-[#30534C]"
-                  >
-                    <option value="Approved">Approve</option>
-                    <option value="Rejected">Reject</option>
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#525252]" />
-                </div>
+                  Edit
+                </button>
               </div>
-
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[16px] font-medium text-[#252525]">
-                    Internal Notes
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setError(null);
-                      setStep(2);
-                    }}
-                    className="cursor-pointer text-[16px] font-medium text-[#A7B832] hover:underline"
-                  >
-                    Edit
-                  </button>
-                </div>
-                <div className="mt-2 rounded-lg border border-[#EAEAEA] bg-[#FBFBFB] p-4">
-                  <p className="whitespace-pre-wrap text-sm leading-6 text-[#525252]">
-                    {note.trim()}
-                  </p>
-                </div>
-                <ReviewerAttribution reviewerName={reviewerName} />
+              <div className="mt-2 rounded-lg border border-[#EAEAEA] bg-[#FBFBFB] p-4">
+                <p className="whitespace-pre-wrap text-sm leading-6 text-[#525252]">
+                  {note.trim()}
+                </p>
               </div>
+              <ReviewerAttribution reviewerName={reviewerName} />
             </div>
-          )}
+          </div>
+        )}
 
-          {isConfirmStep && isChangeRequest && (
-            <div className="space-y-4">
-              <div>
-                <label
-                  htmlFor="confirm-change-request-type"
-                  className="text-[16px] font-medium text-[#252525]"
-                >
-                  Change Request Type<span className="text-[#D4001A]">*</span>
-                </label>
-                <div className="relative mt-2">
-                  <select
-                    id="confirm-change-request-type"
-                    value={requestType}
-                    onChange={(event) => {
-                      setError(null);
-                      setRequestType(event.target.value);
-                    }}
-                    className="h-11 w-full appearance-none rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] px-3.5 pr-10 text-sm text-[#252525] outline-none focus:border-[#30534C]"
-                  >
-                    {requestTypeOptions.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#525252]" />
-                </div>
-              </div>
+        {isConfirmStep && isChangeRequest && (
+          <div className="space-y-4">
+            <SelectField
+              label="Change Request Type"
+              required
+              value={requestType}
+              options={typeSelectOptions}
+              onChange={(value) => {
+                setError(null);
+                setRequestType(value);
+              }}
+              labelClassName="text-[16px] font-medium text-[#252525]"
+              selectClassName="border-[#EAEAEA] bg-[#FCFCFC]"
+            />
 
-              <div>
-                <label
-                  htmlFor="confirm-change-request-stage"
-                  className="text-[16px] font-medium text-[#252525]"
-                >
-                  Review Stage<span className="text-[#D4001A]">*</span>
-                </label>
-                <div className="relative mt-2">
-                  <select
-                    id="confirm-change-request-stage"
-                    value={reviewStage}
-                    onChange={(event) => {
-                      setError(null);
-                      setReviewStage(event.target.value);
-                    }}
-                    className="h-11 w-full appearance-none rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] px-3.5 pr-10 text-sm text-[#252525] outline-none focus:border-[#30534C]"
-                  >
-                    <option value="">Select Stage</option>
-                    {stageOptions.map((stageOption) => (
-                      <option key={stageOption} value={stageOption}>
-                        {stageOption}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#525252]" />
-                </div>
-              </div>
+            <SelectField
+              label="Review Stage"
+              required
+              value={reviewStage}
+              placeholder="Select Stage"
+              options={stageSelectOptions}
+              onChange={(value) => {
+                setError(null);
+                setReviewStage(value);
+              }}
+              labelClassName="text-[16px] font-medium text-[#252525]"
+              selectClassName="border-[#EAEAEA] bg-[#FCFCFC]"
+            />
 
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[16px] font-medium text-[#252525]">
-                    Request Details
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setError(null);
-                      setStep(1);
-                    }}
-                    className="cursor-pointer text-[16px] font-medium text-[#A7B832] hover:underline"
-                  >
-                    Edit
-                  </button>
-                </div>
-                <div className="mt-2 rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] p-4">
-                  <p className="whitespace-pre-wrap text-sm leading-6 text-[#525252]">
-                    {requestDetails.trim()}
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[16px] font-medium text-[#252525]">
-                    Internal Notes
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setError(null);
-                      setStep(2);
-                    }}
-                    className="cursor-pointer text-[16px] font-medium text-[#A7B832] hover:underline"
-                  >
-                    Edit
-                  </button>
-                </div>
-                <div className="mt-2 rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] p-4">
-                  <p className="whitespace-pre-wrap text-sm leading-6 text-[#525252]">
-                    {note.trim()}
-                  </p>
-                </div>
-                <ReviewerAttribution reviewerName={reviewerName} />
-              </div>
-            </div>
-          )}
-
-          {error && (
-            <p role="alert" className="text-xs text-[#D4001A]">
-              {error}
-            </p>
-          )}
-        </div>
-
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#ECECEC] px-6 py-4">
-          <OnboardingButton
-            variant="plain"
-            label={step === 1 ? "Cancel" : "Previous"}
-            onClick={
-              step === 1
-                ? dismiss
-                : () => {
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-[16px] font-medium text-[#252525]">
+                  Request Details
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
                     setError(null);
-                    setStep(step === 3 ? 2 : 1);
-                  }
-            }
-            className="my-0 !h-10 w-fit !px-4 !py-2 !text-sm !font-normal"
-          />
-          {step === 1 ? (
-            <OnboardingButton
-              variant="solid"
-              label="Submit"
-              onClick={handleStep1Next}
-              className="my-0 !h-10 w-fit !px-6 !py-2 !text-sm !font-normal"
-            />
-          ) : step === 2 ? (
-            <OnboardingButton
-              variant="solid"
-              label="Next"
-              onClick={handleStep2Next}
-              className="my-0 !h-10 w-fit !px-6 !py-2 !text-sm !font-normal"
-            />
-          ) : (
-            <OnboardingButton
-              variant="solid"
-              label={confirmLabel}
-              disabled={!canSubmit}
-              onClick={handleConfirm}
-              className="my-0 !h-10 w-fit !px-5 !py-2 !text-sm !font-normal"
-            />
-          )}
-        </div>
+                    setStep(1);
+                  }}
+                  className="cursor-pointer text-[16px] font-medium text-[#A7B832] hover:underline"
+                >
+                  Edit
+                </button>
+              </div>
+              <div className="mt-2 rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] p-4">
+                <p className="whitespace-pre-wrap text-sm leading-6 text-[#525252]">
+                  {requestDetails.trim()}
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-[16px] font-medium text-[#252525]">
+                  Internal Notes
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setStep(2);
+                  }}
+                  className="cursor-pointer text-[16px] font-medium text-[#A7B832] hover:underline"
+                >
+                  Edit
+                </button>
+              </div>
+              <div className="mt-2 rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] p-4">
+                <p className="whitespace-pre-wrap text-sm leading-6 text-[#525252]">
+                  {note.trim()}
+                </p>
+              </div>
+              <ReviewerAttribution reviewerName={reviewerName} />
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <p role="alert" className="text-xs text-[#D4001A]">
+            {error}
+          </p>
+        )}
       </div>
-    </div>
+    </ModalShell>
   );
 }
