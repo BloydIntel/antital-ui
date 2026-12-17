@@ -1,16 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AtSign, Plus } from "lucide-react";
 
-import { SuccessDialogContent } from "@/components/fundraiser-management/molecules/SuccessDialogContent";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
 import { Textarea } from "@/components/ui/textarea";
 import { ModalShell } from "@/components/fundraiser-management/molecules/ModalShell";
-import {
-  WorkflowStepper,
-  type WorkflowStepItem,
-} from "@/components/fundraiser-management/molecules/WorkflowStepper";
+import { MultiStepWorkflowDialog } from "@/components/fundraiser-management/molecules/MultiStepWorkflowDialog";
+import { type WorkflowStepItem } from "@/components/fundraiser-management/molecules/WorkflowStepper";
 import { ReviewerAttribution } from "@/components/fundraiser-management/molecules/ReviewerAttribution";
 import { SelectField } from "@/components/fundraiser-management/molecules/SelectField";
 
@@ -96,6 +93,18 @@ export function CommitteeDecisionDialog({
     setError(null);
   }, [initialDecision, initialNote, mode]);
 
+  const hasUnsavedChanges = !success && Boolean(note.trim());
+
+  const handleRequestCancel = useCallback(() => {
+    if (
+      hasUnsavedChanges &&
+      !window.confirm("Discard your unsaved decision?")
+    ) {
+      return;
+    }
+    onClose();
+  }, [hasUnsavedChanges, onClose]);
+
   if (!mode) return null;
 
   if (mode === "view-decision" && member) {
@@ -149,18 +158,6 @@ export function CommitteeDecisionDialog({
   }
 
   const isConfirmStep = step === 3;
-  const hasUnsavedChanges = !success && Boolean(note.trim());
-
-  const dismiss = () => {
-    if (
-      hasUnsavedChanges &&
-      !window.confirm("Discard your unsaved decision?")
-    ) {
-      return;
-    }
-    onClose();
-  };
-
   const title = isConfirmStep ? "Confirm Review" : "Record Committee Decision";
   const subtitle = isConfirmStep
     ? "Check the summary below before finalizing your decision"
@@ -193,42 +190,7 @@ export function CommitteeDecisionDialog({
     }
   };
 
-  if (success) {
-    const isApproved = decision === "Approved";
-    const successTitle = isApproved
-      ? "Approval Submitted Successfully"
-      : "Rejection Submitted Successfully";
-
-    const successDescription = isApproved ? (
-      <>You&apos;ve successfully submitted your approval for “{companyName}”</>
-    ) : (
-      <>You&apos;ve successfully submitted your rejection for “{companyName}”</>
-    );
-
-    return (
-      <div
-        className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55 p-4"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="committee-success-title"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) onClose();
-        }}
-      >
-        <div className="w-full max-w-[480px] overflow-hidden rounded-2xl bg-white shadow-2xl">
-          <SuccessDialogContent
-            title={successTitle}
-            titleId="committee-success-title"
-            description={successDescription}
-            closeLabel="Close committee confirmation"
-            actionLabel={successActionLabel ?? "Back to Applicant page"}
-            onClose={onClose}
-          />
-        </div>
-      </div>
-    );
-  }
-
+  const isApproved = decision === "Approved";
   const confirmLabel =
     decision === "Rejected" ? "Confirm Rejection" : "Confirm Approval";
 
@@ -239,7 +201,7 @@ export function CommitteeDecisionDialog({
         label={step === 1 ? "Cancel" : "Previous"}
         onClick={
           step === 1
-            ? dismiss
+            ? handleRequestCancel
             : () => {
                 setError(null);
                 setStep(step === 3 ? 2 : 1);
@@ -277,122 +239,136 @@ export function CommitteeDecisionDialog({
   );
 
   return (
-    <ModalShell
+    <MultiStepWorkflowDialog
       open
       title={title}
       subtitle={subtitle}
       closeLabel={`Close ${title}`}
       maxWidthClassName="max-w-[640px]"
-      onClose={dismiss}
+      steps={DECISION_STEPS}
+      currentStep={step}
+      hasUnsavedChanges={hasUnsavedChanges}
+      confirmDiscardMessage="Discard your unsaved decision?"
+      error={error}
+      success={success}
+      successConfig={{
+        title: isApproved
+          ? "Approval Submitted Successfully"
+          : "Rejection Submitted Successfully",
+        titleId: "committee-success-title",
+        description: isApproved ? (
+          <>
+            You&apos;ve successfully submitted your approval for “{companyName}”
+          </>
+        ) : (
+          <>
+            You&apos;ve successfully submitted your rejection for “{companyName}
+            ”
+          </>
+        ),
+        closeLabel: "Close committee confirmation",
+        actionLabel: successActionLabel ?? "Back to Applicant page",
+      }}
+      onClose={onClose}
       footer={footer}
     >
-      <div className="space-y-6">
-        <WorkflowStepper steps={DECISION_STEPS} currentStep={step} />
+      {step === 1 && (
+        <SelectField
+          label="Decision"
+          required
+          value={decision}
+          options={DECISION_OPTIONS}
+          onChange={(value) => {
+            setError(null);
+            setDecision(value === "Rejected" ? "Rejected" : "Approved");
+          }}
+        />
+      )}
 
-        {step === 1 && (
+      {step === 2 && (
+        <div>
+          <label
+            htmlFor="committee-note"
+            className="text-[16px] font-medium text-[#252525]"
+          >
+            Internal Notes (Visible to committee only)
+            <span className="text-[#D4001A]">*</span>
+          </label>
+          <div className="mt-2 rounded-lg border border-[#E2E8F0] bg-white p-4 transition-colors focus-within:border-[#A7B832] focus-within:ring-1 focus-within:ring-[#A7B832]">
+            <Textarea
+              id="committee-note"
+              value={note}
+              onChange={(event) => {
+                setError(null);
+                setNote(event.target.value);
+              }}
+              placeholder="Visible only to authorized administrators and reviewers"
+              className="min-h-[96px] resize-none border-0 bg-transparent p-0 text-sm text-[#252525] shadow-none focus-visible:ring-0"
+            />
+            <div className="mt-3 flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setNote((prev) => (prev ? `${prev} @` : "@"))}
+                className="inline-flex items-center gap-1 rounded bg-[#FCFCFC] px-2.5 py-1 text-[14px] text-[#858585] hover:bg-[#F4F5F5]"
+              >
+                <AtSign className="h-3.5 w-3.5" />
+                Mention someone
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setNote((prev) => (prev ? `${prev}\n- [ ] ` : "- [ ] "))
+                }
+                className="inline-flex items-center gap-1 rounded bg-[#FCFCFC] px-2.5 py-1 text-[14px] text-[#858585] hover:bg-[#F4F5F5]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add a subtask
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isConfirmStep && (
+        <div className="space-y-4">
           <SelectField
             label="Decision"
             required
             value={decision}
-            options={DECISION_OPTIONS}
+            options={CONFIRM_DECISION_OPTIONS}
             onChange={(value) => {
               setError(null);
               setDecision(value === "Rejected" ? "Rejected" : "Approved");
             }}
+            labelClassName="text-[16px] font-medium text-[#252525]"
+            selectClassName="border-[#EAEAEA]"
           />
-        )}
 
-        {step === 2 && (
           <div>
-            <label
-              htmlFor="committee-note"
-              className="text-[16px] font-medium text-[#252525]"
-            >
-              Internal Notes (Visible to committee only)
-              <span className="text-[#D4001A]">*</span>
-            </label>
-            <div className="mt-2 rounded-lg border border-[#E2E8F0] bg-white p-4">
-              <Textarea
-                id="committee-note"
-                value={note}
-                onChange={(event) => {
+            <div className="flex items-center justify-between">
+              <span className="text-[16px] font-medium text-[#252525]">
+                Internal Notes
+              </span>
+              <button
+                type="button"
+                onClick={() => {
                   setError(null);
-                  setNote(event.target.value);
+                  setStep(2);
                 }}
-                placeholder="Visible only to authorized administrators and reviewers"
-                className="min-h-[96px] resize-none border-0 bg-transparent p-0 text-sm text-[#252525] shadow-none focus-visible:ring-0"
-              />
-              <div className="mt-3 flex flex-wrap items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setNote((prev) => (prev ? `${prev} @` : "@"))}
-                  className="inline-flex items-center gap-1 rounded bg-[#FCFCFC] px-2.5 py-1 text-[14px] text-[#858585] hover:bg-[#F4F5F5]"
-                >
-                  <AtSign className="h-3.5 w-3.5" />
-                  Mention someone
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setNote((prev) => (prev ? `${prev}\n- [ ] ` : "- [ ] "))
-                  }
-                  className="inline-flex items-center gap-1 rounded bg-[#FCFCFC] px-2.5 py-1 text-[14px] text-[#858585] hover:bg-[#F4F5F5]"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Add a subtask
-                </button>
-              </div>
+                className="cursor-pointer text-[16px] font-medium text-[#A7B832] hover:underline"
+              >
+                Edit
+              </button>
             </div>
-          </div>
-        )}
-
-        {isConfirmStep && (
-          <div className="space-y-4">
-            <SelectField
-              label="Decision"
-              required
-              value={decision}
-              options={CONFIRM_DECISION_OPTIONS}
-              onChange={(value) => {
-                setError(null);
-                setDecision(value === "Rejected" ? "Rejected" : "Approved");
-              }}
-              labelClassName="text-[16px] font-medium text-[#252525]"
-              selectClassName="border-[#EAEAEA]"
-            />
-
-            <div>
-              <div className="flex items-center justify-between">
-                <span className="text-[16px] font-medium text-[#252525]">
-                  Internal Notes
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError(null);
-                    setStep(2);
-                  }}
-                  className="cursor-pointer text-[16px] font-medium text-[#A7B832] hover:underline"
-                >
-                  Edit
-                </button>
-              </div>
-              <div className="mt-2 rounded-lg border border-[#EAEAEA] bg-[#FBFBFB] p-4">
-                <p className="whitespace-pre-wrap text-sm leading-6 text-[#525252]">
-                  {note.trim()}
-                </p>
-              </div>
-              <ReviewerAttribution reviewerName={reviewerName} />
+            <div className="mt-2 rounded-lg border border-[#EAEAEA] bg-[#FBFBFB] p-4">
+              <p className="whitespace-pre-wrap text-sm leading-6 text-[#525252]">
+                {note.trim()}
+              </p>
             </div>
+            <ReviewerAttribution reviewerName={reviewerName} />
           </div>
-        )}
-
-        {error && (
-          <p role="alert" className="text-xs text-[#D4001A]">
-            {error}
-          </p>
-        )}
-      </div>
-    </ModalShell>
+        </div>
+      )}
+    </MultiStepWorkflowDialog>
   );
 }

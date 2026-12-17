@@ -64,7 +64,7 @@ export function FundraiserStageInvestmentMemo({
                   <FileText className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 space-y-1">
-                  <p className="truncate text-[18px] font-medium text-[#252525]">
+                  <p className="truncate text-[14px] font-medium text-[#252525]">
                     {memo.title}
                   </p>
                   {memo.subtitle && (

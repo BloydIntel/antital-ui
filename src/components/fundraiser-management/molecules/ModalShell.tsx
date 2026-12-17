@@ -25,6 +25,9 @@ interface ModalShellProps {
   children: ReactNode;
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function ModalShell({
   open,
   title,
@@ -41,6 +44,11 @@ export function ModalShell({
   const headingId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -56,23 +64,19 @@ export function ModalShell({
     const focusTimer = window.requestAnimationFrame(() => {
       const panel = panelRef.current;
       if (!panel) return;
-      const focusable = panel.querySelector<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      );
+      const focusable = panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
       (focusable ?? panel).focus();
     });
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key === "Tab" && panelRef.current) {
         const nodes = Array.from(
-          panelRef.current.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-          ),
+          panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
         ).filter((el) => el.offsetParent !== null);
 
         if (nodes.length === 0) return;
@@ -97,13 +101,13 @@ export function ModalShell({
       document.body.style.overflow = previousOverflow;
       previousFocusRef.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
   const handleBackdropClick = (event: MouseEvent<HTMLDivElement>) => {
     if (closeOnBackdropClick && event.target === event.currentTarget) {
-      onClose();
+      onCloseRef.current();
     }
   };
 
@@ -139,7 +143,7 @@ export function ModalShell({
           <button
             type="button"
             aria-label={closeLabel ?? `Close ${title}`}
-            onClick={onClose}
+            onClick={() => onCloseRef.current()}
             className="cursor-pointer rounded-full p-1 text-[#81918E] hover:bg-[#F4F5F5]"
           >
             <X className="h-5 w-5" />

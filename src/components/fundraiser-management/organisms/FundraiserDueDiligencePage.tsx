@@ -74,7 +74,7 @@ function StageAction({
       </span>
     );
   }
-  if (stage.status === "Completed") {
+  if (stage.status === "Completed" || stage.status === "Rejected") {
     return (
       <Button
         type="button"

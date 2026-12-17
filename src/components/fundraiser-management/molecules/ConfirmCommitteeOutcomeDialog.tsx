@@ -1,16 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FileText, Paperclip } from "lucide-react";
 
-import { SuccessDialogContent } from "@/components/fundraiser-management/molecules/SuccessDialogContent";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
 import { Textarea } from "@/components/ui/textarea";
-import { ModalShell } from "@/components/fundraiser-management/molecules/ModalShell";
-import {
-  WorkflowStepper,
-  type WorkflowStepItem,
-} from "@/components/fundraiser-management/molecules/WorkflowStepper";
+import { MultiStepWorkflowDialog } from "@/components/fundraiser-management/molecules/MultiStepWorkflowDialog";
+import { type WorkflowStepItem } from "@/components/fundraiser-management/molecules/WorkflowStepper";
 import { ReviewerAttribution } from "@/components/fundraiser-management/molecules/ReviewerAttribution";
 import { TYPOGRAPHY } from "@/constants/styles";
 
@@ -70,8 +66,11 @@ export function ConfirmCommitteeOutcomeDialog({
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const previousOutcome = useRef<CommitteeOutcomeType | null>(null);
+
   useEffect(() => {
-    if (!outcome) return;
+    if (previousOutcome.current === outcome) return;
+    previousOutcome.current = outcome;
     setShowOverview(true);
     setStep(1);
     setApplicantReason("");
@@ -80,6 +79,20 @@ export function ConfirmCommitteeOutcomeDialog({
     setSuccess(false);
     setError(null);
   }, [outcome]);
+
+  const hasUnsavedChanges =
+    !success &&
+    Boolean(applicantReason.trim() || reviewNote.trim() || Boolean(attachment));
+
+  const handleRequestCancel = useCallback(() => {
+    if (
+      hasUnsavedChanges &&
+      !window.confirm("Discard your unsaved committee outcome details?")
+    ) {
+      return;
+    }
+    onClose();
+  }, [hasUnsavedChanges, onClose]);
 
   if (!outcome) return null;
 
@@ -159,53 +172,12 @@ export function ConfirmCommitteeOutcomeDialog({
     }
   };
 
-  if (success) {
-    return (
-      <div
-        className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55 p-4"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="committee-outcome-success-title"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) onClose();
-        }}
-      >
-        <div className="w-full max-w-[480px] overflow-hidden rounded-2xl bg-white shadow-2xl">
-          <SuccessDialogContent
-            title={
-              isReject
-                ? "Rejection Confirmed successfully"
-                : "Approval Confirmed successfully"
-            }
-            titleId="committee-outcome-success-title"
-            description={
-              isReject ? (
-                <>
-                  You&apos;ve successfully confirmed rejection for the
-                  investment committee for {companyName}
-                </>
-              ) : (
-                <>
-                  You&apos;ve successfully confirmed approval for the investment
-                  committee for {companyName}
-                </>
-              )
-            }
-            closeLabel="Close committee outcome confirmation"
-            actionLabel={successActionLabel ?? "Back to Applicant page"}
-            onClose={onClose}
-          />
-        </div>
-      </div>
-    );
-  }
-
   const footer = showOverview ? (
     <>
       <OnboardingButton
         variant="plain"
         label="Cancel"
-        onClick={onClose}
+        onClick={handleRequestCancel}
         className="my-0 !h-10 w-fit !px-4 !py-2 !text-sm !font-normal"
       />
       {isReject ? (
@@ -229,7 +201,7 @@ export function ConfirmCommitteeOutcomeDialog({
       <OnboardingButton
         variant="plain"
         label="Cancel"
-        onClick={onClose}
+        onClick={handleRequestCancel}
         className="my-0 !h-10 w-fit !px-4 !py-2 !text-sm !font-normal"
       />
       <OnboardingButton
@@ -281,250 +253,248 @@ export function ConfirmCommitteeOutcomeDialog({
     </>
   );
 
-  const hasUnsavedChanges =
-    !success &&
-    Boolean(applicantReason.trim() || reviewNote.trim() || Boolean(attachment));
-
-  const handleRequestClose = () => {
-    if (
-      hasUnsavedChanges &&
-      !window.confirm("Discard your unsaved committee outcome details?")
-    ) {
-      return;
-    }
-    onClose();
-  };
-
   return (
-    <ModalShell
+    <MultiStepWorkflowDialog
       open
       title={modalTitle}
       closeLabel={`Close ${modalTitle}`}
       maxWidthClassName="max-w-[724px]"
-      onClose={handleRequestClose}
+      steps={steps}
+      currentStep={step}
+      showStepper={!showOverview}
+      hasUnsavedChanges={hasUnsavedChanges}
+      confirmDiscardMessage="Discard your unsaved committee outcome details?"
+      error={error}
+      success={success}
+      successConfig={{
+        title: isReject
+          ? "Rejection Confirmed successfully"
+          : "Approval Confirmed successfully",
+        titleId: "committee-outcome-success-title",
+        description: isReject ? (
+          <>
+            You&apos;ve successfully confirmed rejection for the investment
+            committee for {companyName}
+          </>
+        ) : (
+          <>
+            You&apos;ve successfully confirmed approval for the investment
+            committee for {companyName}
+          </>
+        ),
+        closeLabel: "Close committee outcome confirmation",
+        actionLabel: successActionLabel ?? "Back to Applicant page",
+      }}
+      onClose={onClose}
       footer={footer}
     >
-      <div className="space-y-6">
-        {showOverview ? (
-          <div className="space-y-5">
-            <p className="text-[16px] font-medium leading-6 text-[#505050]">
-              {isReject
-                ? "The application will be rejected and cannot progress. Confidential committee comments are never shared with the fundraiser."
-                : "This records the committee outcome and individual votes, and unlocks Stage 5: Regulatory Clearance."}
-            </p>
+      {showOverview ? (
+        <div className="space-y-5">
+          <p className="text-[16px] font-medium leading-6 text-[#505050]">
+            {isReject
+              ? "The application will be rejected and cannot progress. Confidential committee comments are never shared with the fundraiser."
+              : "This records the committee outcome and individual votes, and unlocks Stage 5: Regulatory Clearance."}
+          </p>
 
-            <div
-              className={`grid grid-cols-2 gap-4 rounded-xl border border-[#EAEAEA] bg-[#FCFCFC] p-4 ${
-                summary.quorumLabel ? "sm:grid-cols-4" : "sm:grid-cols-3"
-              }`}
-            >
-              <div>
-                <p className="text-[14px] text-[#858585]">Approvals</p>
-                <p
-                  className="mt-2 text-[24px] text-[#252525]"
-                  style={TYPOGRAPHY.heading}
-                >
-                  {summary.approvals}
-                </p>
-              </div>
-              <div>
-                <p className="text-[14px] text-[#858585]">Rejections</p>
-                <p
-                  className="mt-2 text-[24px] text-[#252525]"
-                  style={TYPOGRAPHY.heading}
-                >
-                  {summary.rejections}
-                </p>
-              </div>
-              <div>
-                <p className="text-[14px] text-[#858585]">Abstentions</p>
-                <p
-                  className="mt-2 text-[24px] text-[#252525]"
-                  style={TYPOGRAPHY.heading}
-                >
-                  {summary.abstentions}
-                </p>
-              </div>
-              {summary.quorumLabel && (
-                <div>
-                  <p className="text-[14px] text-[#858585]">
-                    Quorum / threshold
-                  </p>
-                  <p
-                    className="mt-2 text-[24px] text-[#252525]"
-                    style={TYPOGRAPHY.heading}
-                  >
-                    {summary.quorumLabel}
-                  </p>
-                </div>
-              )}
+          <div
+            className={`grid grid-cols-2 gap-4 rounded-xl border border-[#EAEAEA] bg-[#FCFCFC] p-4 ${
+              summary.quorumLabel ? "sm:grid-cols-4" : "sm:grid-cols-3"
+            }`}
+          >
+            <div>
+              <p className="text-[14px] text-[#858585]">Approvals</p>
+              <p
+                className="mt-2 text-[24px] text-[#252525]"
+                style={TYPOGRAPHY.heading}
+              >
+                {summary.approvals}
+              </p>
             </div>
-
-            {isReject && (
+            <div>
+              <p className="text-[14px] text-[#858585]">Rejections</p>
+              <p
+                className="mt-2 text-[24px] text-[#252525]"
+                style={TYPOGRAPHY.heading}
+              >
+                {summary.rejections}
+              </p>
+            </div>
+            <div>
+              <p className="text-[14px] text-[#858585]">Abstentions</p>
+              <p
+                className="mt-2 text-[24px] text-[#252525]"
+                style={TYPOGRAPHY.heading}
+              >
+                {summary.abstentions}
+              </p>
+            </div>
+            {summary.quorumLabel && (
               <div>
-                <label
-                  htmlFor="committee-rejection-reason"
-                  className="text-[16px] font-medium text-[#252525]"
+                <p className="text-[14px] text-[#858585]">Quorum / threshold</p>
+                <p
+                  className="mt-2 text-[24px] text-[#252525]"
+                  style={TYPOGRAPHY.heading}
                 >
-                  Decision reason (applicant-facing)
-                </label>
-                <Textarea
-                  id="committee-rejection-reason"
-                  value={applicantReason}
-                  onChange={(event) => {
-                    setError(null);
-                    setApplicantReason(event.target.value);
-                  }}
-                  placeholder="Add reason"
-                  className="mt-2.5 min-h-[116px] resize-none rounded-lg border-[#EAEAEA] bg-white text-[16px] text-[#252525]"
-                />
+                  {summary.quorumLabel}
+                </p>
               </div>
             )}
           </div>
-        ) : (
-          <>
-            <WorkflowStepper steps={steps} currentStep={step} />
 
-            <div className="pt-12">
-              {step === 1 && (
+          {isReject && (
+            <div>
+              <label
+                htmlFor="committee-rejection-reason"
+                className="text-[16px] font-medium text-[#252525]"
+              >
+                Decision reason (applicant-facing)
+              </label>
+              <Textarea
+                id="committee-rejection-reason"
+                value={applicantReason}
+                onChange={(event) => {
+                  setError(null);
+                  setApplicantReason(event.target.value);
+                }}
+                placeholder="Add reason"
+                className="mt-2.5 min-h-[116px] resize-none rounded-lg border-[#EAEAEA] bg-white text-[16px] text-[#252525]"
+              />
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="pt-12">
+          {step === 1 && (
+            <div>
+              <h3 className="text-[18px] font-medium text-[#252525]">
+                {step1Heading}
+              </h3>
+              <p className="mt-2 text-[16px] leading-6 text-[#505050]">
+                {step1Body}
+              </p>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div>
+              <label
+                htmlFor="committee-outcome-review-note"
+                className="text-[16px] font-medium text-[#252525]"
+              >
+                Review Note<span className="text-[#D4001A]">*</span>
+              </label>
+              <div className="mt-2 rounded-lg border border-[#E2E8F0] bg-white p-4 transition-colors focus-within:border-[#A7B832] focus-within:ring-1 focus-within:ring-[#A7B832]">
+                <Textarea
+                  id="committee-outcome-review-note"
+                  value={reviewNote}
+                  onChange={(event) => {
+                    setError(null);
+                    setReviewNote(event.target.value);
+                  }}
+                  placeholder="Add review note"
+                  className="min-h-[96px] resize-none border-0 bg-transparent p-0 text-[16px] text-[#252525] shadow-none focus-visible:ring-0"
+                />
+                <div className="mt-3 flex items-center justify-between pt-1">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#FCFCFC] px-2.5 py-1 text-[14px] text-[#858585] hover:bg-[#F4F5F5]">
+                    <Paperclip className="h-3.5 w-3.5" />
+                    <span>{attachment ? attachment.name : "Attach"}</span>
+                    <input
+                      type="file"
+                      className="sr-only"
+                      onChange={(event) =>
+                        setAttachment(event.target.files?.[0] ?? null)
+                      }
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="space-y-5">
+              {isReject && (
                 <div>
-                  <h3 className="text-[18px] font-medium text-[#252525]">
-                    {step1Heading}
-                  </h3>
-                  <p className="mt-2 text-[16px] leading-6 text-[#505050]">
-                    {step1Body}
+                  <div className="flex items-center justify-between">
+                    <span className="text-[16px] font-medium text-[#252525]">
+                      Decision Reason (Applicant-facing)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError(null);
+                        setShowOverview(true);
+                      }}
+                      className="cursor-pointer text-[16px] font-medium text-[#A7B832] hover:underline"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                  <div className="mt-2 rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] p-4">
+                    <p className="whitespace-pre-wrap text-sm leading-6 text-[#525252]">
+                      {applicantReason.trim()}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[16px] font-medium text-[#252525]">
+                    Review Note
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setStep(2);
+                    }}
+                    className="cursor-pointer text-[16px] font-medium text-[#A7B832] hover:underline"
+                  >
+                    Edit
+                  </button>
+                </div>
+                <div className="mt-2 rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] p-4">
+                  <p className="whitespace-pre-wrap text-sm leading-6 text-[#525252]">
+                    {reviewNote.trim()}
                   </p>
                 </div>
-              )}
+                <ReviewerAttribution reviewerName={reviewerName} />
+              </div>
 
-              {step === 2 && (
-                <div>
-                  <label
-                    htmlFor="committee-outcome-review-note"
-                    className="text-[16px] font-medium text-[#252525]"
-                  >
-                    Review Note<span className="text-[#D4001A]">*</span>
-                  </label>
-                  <div className="mt-2 rounded-lg border border-[#E2E8F0] bg-white p-4">
-                    <Textarea
-                      id="committee-outcome-review-note"
-                      value={reviewNote}
-                      onChange={(event) => {
-                        setError(null);
-                        setReviewNote(event.target.value);
-                      }}
-                      placeholder="Add review note"
-                      className="min-h-[96px] resize-none border-0 bg-transparent p-0 text-[16px] text-[#252525] shadow-none focus-visible:ring-0"
-                    />
-                    <div className="mt-3 flex items-center justify-between pt-1">
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#FCFCFC] px-2.5 py-1 text-[14px] text-[#858585] hover:bg-[#F4F5F5]">
-                        <Paperclip className="h-3.5 w-3.5" />
-                        <span>{attachment ? attachment.name : "Attach"}</span>
-                        <input
-                          type="file"
-                          className="sr-only"
-                          onChange={(event) =>
-                            setAttachment(event.target.files?.[0] ?? null)
-                          }
-                        />
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {step === 3 && (
-                <div className="space-y-5">
-                  {isReject && (
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-[16px] font-medium text-[#252525]">
-                          Decision Reason (Applicant-facing)
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setError(null);
-                            setShowOverview(true);
-                          }}
-                          className="cursor-pointer text-[16px] font-medium text-[#A7B832] hover:underline"
-                        >
-                          Edit
-                        </button>
-                      </div>
-                      <div className="mt-2 rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] p-4">
-                        <p className="whitespace-pre-wrap text-sm leading-6 text-[#525252]">
-                          {applicantReason.trim()}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[16px] font-medium text-[#252525]">
-                        Review Note
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setError(null);
-                          setStep(2);
-                        }}
-                        className="cursor-pointer text-[16px] font-medium text-[#A7B832] hover:underline"
-                      >
-                        Edit
-                      </button>
-                    </div>
-                    <div className="mt-2 rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] p-4">
-                      <p className="whitespace-pre-wrap text-sm leading-6 text-[#525252]">
-                        {reviewNote.trim()}
+              <div>
+                <span className="block text-[16px] font-medium text-[#252525]">
+                  Attached Document
+                </span>
+                <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-[#EAEAEA] bg-white p-3.5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#EAEAEA] text-[#858585]">
+                      <FileText className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-[#252525]">
+                        {attachment ? attachment.name : attachedReport.name}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#858585]">
+                        {attachment
+                          ? `${(attachment.size / (1024 * 1024)).toFixed(1)} MB`
+                          : attachedReport.sizeLabel}
                       </p>
                     </div>
-                    <ReviewerAttribution reviewerName={reviewerName} />
                   </div>
-
-                  <div>
-                    <span className="block text-[16px] font-medium text-[#252525]">
-                      Attached Document
-                    </span>
-                    <div className="mt-2.5 flex items-center justify-between gap-3 rounded-xl border border-[#EAEAEA] bg-white p-3.5">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#EAEAEA] text-[#858585]">
-                          <FileText className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-[#252525]">
-                            {attachment ? attachment.name : attachedReport.name}
-                          </p>
-                          <p className="mt-0.5 text-xs text-[#858585]">
-                            {attachment
-                              ? `${(attachment.size / (1024 * 1024)).toFixed(1)} MB`
-                              : attachedReport.sizeLabel}
-                          </p>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={attachedReport.onView}
-                        className="shrink-0 cursor-pointer text-sm font-medium text-[#A7B832] hover:underline"
-                      >
-                        View Document
-                      </button>
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={attachedReport.onView}
+                    className="shrink-0 cursor-pointer text-sm font-medium text-[#A7B832] hover:underline"
+                  >
+                    View Document
+                  </button>
                 </div>
-              )}
+              </div>
             </div>
-          </>
-        )}
-
-        {error && (
-          <p role="alert" className="text-xs text-[#D4001A]">
-            {error}
-          </p>
-        )}
-      </div>
-    </ModalShell>
+          )}
+        </div>
+      )}
+    </MultiStepWorkflowDialog>
   );
 }

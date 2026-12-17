@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileText } from "lucide-react";
+import { ChevronDown, FileText } from "lucide-react";
 
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
 import { SuccessDialogContent } from "@/components/fundraiser-management/molecules/SuccessDialogContent";
@@ -37,6 +37,8 @@ export interface CreateChangeRequestPayload {
   note: string;
 }
 
+export type ChangeRequestReadOnlyVariant = "default" | "committee";
+
 interface ChangeRequestDialogProps {
   open: boolean;
   mode?: "review" | "create";
@@ -44,6 +46,7 @@ interface ChangeRequestDialogProps {
   companyName: string;
   reviewerName?: string;
   readOnly?: boolean;
+  readOnlyVariant?: ChangeRequestReadOnlyVariant;
   changeRequestTypes?: string[];
   reviewStages?: string[];
   onClose: () => void;
@@ -84,6 +87,7 @@ export function ChangeRequestDialog({
   companyName,
   reviewerName,
   readOnly = false,
+  readOnlyVariant = "default",
   changeRequestTypes,
   reviewStages,
   onClose,
@@ -350,7 +354,7 @@ export function ChangeRequestDialog({
                 Internal Notes (Visible to committee only)
                 <span className="text-[#D4001A]">*</span>
               </label>
-              <div className="mt-2 rounded-lg border border-[#E2E8F0] bg-white p-4">
+              <div className="mt-2 rounded-lg border border-[#E2E8F0] bg-white p-4 transition-colors focus-within:border-[#35645C] focus-within:ring-1 focus-within:ring-[#35645C]">
                 <Textarea
                   id="change-request-internal-note"
                   value={note}
@@ -481,6 +485,103 @@ export function ChangeRequestDialog({
           actionLabel="Back to Applicant page"
           onClose={onClose}
         />
+      </ModalShell>
+    );
+  }
+
+  if (readOnly && readOnlyVariant === "committee") {
+    return (
+      <ModalShell
+        open
+        title={activeRequest.id}
+        badge={
+          <span className="rounded border border-[#E7E7E7] bg-[#FCFCFC] px-2 py-0.5 text-xs font-normal text-[#A2A2A2]">
+            {displayStatus}
+          </span>
+        }
+        closeLabel="Close change request details"
+        maxWidthClassName="max-w-[680px]"
+        zIndexClassName="z-[90]"
+        onClose={onClose}
+        footer={
+          <OnboardingButton
+            variant="plain"
+            label="Close"
+            onClick={onClose}
+            className="my-0 !h-11"
+          />
+        }
+      >
+        <div className="space-y-6">
+          <div>
+            <label className="block text-sm font-medium text-[#252525]">
+              Change Request Type <span className="text-[#D11313]">*</span>
+            </label>
+            <div className="mt-2 flex h-12 w-full items-center justify-between rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] px-4 text-sm text-[#252525]">
+              <span>{activeRequest.type}</span>
+              <ChevronDown className="h-4 w-4 text-[#858585]" />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-[#252525]">
+              Review Stage <span className="text-[#D11313]">*</span>
+            </label>
+            <div className="mt-2 flex h-12 w-full items-center justify-between rounded-lg border border-[#EAEAEA] bg-[#FCFCFC] px-4 text-sm text-[#252525]">
+              <span>{activeRequest.stage}</span>
+              <ChevronDown className="h-4 w-4 text-[#858585]" />
+            </div>
+          </div>
+
+          <div>
+            <p className="text-sm font-medium text-[#252525]">
+              Request Details
+            </p>
+            <div className="mt-2 rounded-xl border border-[#EAEAEA] bg-[#FCFCFC] p-4 text-sm leading-6 text-[#5D5D5D]">
+              <p className="whitespace-pre-wrap break-words">
+                {activeRequest.details}
+              </p>
+            </div>
+          </div>
+
+          <div className="border-b border-[#ECECEC] pb-6">
+            <p className="text-sm font-medium text-[#252525]">Internal Notes</p>
+            <div className="mt-2 rounded-xl border border-[#EAEAEA] bg-[#FCFCFC] p-4 text-sm leading-6 text-[#5D5D5D]">
+              <p className="whitespace-pre-wrap break-words">
+                {activeRequest.internalNotes?.trim()
+                  ? activeRequest.internalNotes.trim()
+                  : "No internal notes recorded."}
+              </p>
+            </div>
+            <ReviewerAttribution
+              reviewerName={activeRequest.requestedBy}
+              timestamp={
+                activeRequest.date
+                  ? `${activeRequest.date}${activeRequest.time ? ` • ${activeRequest.time}` : ""}`
+                  : "Just Now"
+              }
+              className="mt-3 text-xs"
+            />
+          </div>
+
+          <div>
+            <p className="text-sm font-medium text-[#252525]">
+              Reviewer Response
+            </p>
+            <div className="mt-2 rounded-xl border border-[#EAEAEA] bg-[#FCFCFC] p-4 text-sm leading-6 text-[#5D5D5D]">
+              <p className="whitespace-pre-wrap break-words">
+                {activeRequest.response?.trim()
+                  ? activeRequest.response.trim()
+                  : "No response has been submitted."}
+              </p>
+            </div>
+            <ReviewerAttribution
+              reviewerName={activeRequest.responseBy ?? "Temi Adisa"}
+              timestamp={activeRequest.responseDate ?? "Just Now"}
+              className="mt-3 text-xs"
+            />
+          </div>
+        </div>
       </ModalShell>
     );
   }
