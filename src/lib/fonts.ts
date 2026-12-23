@@ -1,17 +1,12 @@
-import { Rethink_Sans, DM_Sans } from 'next/font/google'
+// Keep the font contract local to the app. `next/font/google` downloads and
+// parses Google CSS during production builds, which makes deploys dependent
+// on the availability and response format of the Google Fonts service.
+export const rethinkSans = {
+  variable: 'font-rethink-sans',
+  className: 'font-rethink-sans',
+}
 
-// Configure Rethink Sans font for Antital headings
-export const rethinkSans = Rethink_Sans({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-rethink-sans',
-  weight: ['400', '500', '600', '700', '800'],
-})
-
-// Configure DM Sans font for Antital body text
-export const dmSans = DM_Sans({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-dm-sans',
-  weight: ['400', '500', '600', '700'],
-})
+export const dmSans = {
+  variable: 'font-dm-sans',
+  className: 'font-dm-sans',
+}

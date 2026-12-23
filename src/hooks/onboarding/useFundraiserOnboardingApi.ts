@@ -105,6 +105,10 @@ export function useFundraiserOnboardingApi() {
     companyLogoPathOrKey: pathOrKeyOrNull(formData.companyLogoPathOrKey) ?? "",
     cacRegistrationCertificateDocumentPathOrKey:
       pathOrKeyOrNull(formData.cacRegistrationCertificateDocumentPathOrKey) ?? "",
+    cacRegistrationCertificateDocumentFileName: formData.cacRegistrationCertificateDocumentFileName,
+    cacRegistrationCertificateDocumentSizeBytes: formData.cacRegistrationCertificateDocumentSizeBytes,
+    cacRegistrationCertificateDocumentUploadedAtUtc: formData.cacRegistrationCertificateDocumentUploadedAtUtc,
+    cacRegistrationCertificateDocumentContentType: formData.cacRegistrationCertificateDocumentContentType,
     fundraisingDeckDocumentPathOrKey:
       pathOrKeyOrNull(formData.fundraisingDeckDocumentPathOrKey) ?? "",
     productDemoDocumentPathOrKey: pathOrKeyOrNull(formData.productDemoDocumentPathOrKey),

@@ -27,6 +27,7 @@ export type NavMainItem = {
   icon?: React.ComponentType<React.ComponentProps<"svg">>
   iconClassName?: string
   isActive?: boolean
+  disabled?: boolean
   action?: "logout"
   items?: {
     title: string
@@ -59,87 +60,140 @@ export function NavMain({
     <SidebarGroup className="flex flex-col">
       {label && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
       <SidebarMenu>
-        {items.map((item) => (
-          <Collapsible
-            key={item.title}
-            asChild
-            defaultOpen={shouldBeOpen(item)}
-            className="group/collapsible"
-          >
-            <SidebarMenuItem>
-              {item.items?.length ? (
-                <>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      tooltip={item.title}
-                      className="cursor-pointer"
-                      isActive={shouldBeOpen(item)}
-                    >
-                      <Link href={item.url}>
-                        {item.icon && (
-                          <item.icon
-                            className={cn(
-                              "size-5 transition-all",
-                              item.iconClassName // Apply the specific focus style here
-                            )}
-                          />
-                        )}
-                        <span className="text-[16px]">{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      {item.items?.map((subItem) => (
-                        <SidebarMenuSubItem key={subItem.title}>
-                          <SidebarMenuSubButton asChild className="cursor-pointer" isActive={pathname === subItem.url}>
-                            <Link
-                              href={subItem.url}
-                              target={(item.title === "Auth Pages" || item.title === "Errors") ? "_blank" : undefined}
-                              rel={(item.title === "Auth Pages" || item.title === "Errors") ? "noopener noreferrer" : undefined}
-                            >
-                              <span>{subItem.title}</span>
-                            </Link>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                      ))}
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </>
-              ) : item.action === "logout" ? (
-                <SidebarMenuButton
-                  tooltip={item.title}
-                  className="cursor-pointer"
-                  disabled={logoutMutation.isPending}
-                  onClick={() => logoutMutation.mutate()}
-                >
-                  {item.icon && (
-                    <item.icon className={cn("transition-all", item.iconClassName)} />
-                  )}
-                  <span className="text-[16px]">
-                    {logoutMutation.isPending ? "Logging out…" : item.title}
-                  </span>
-                </SidebarMenuButton>
-              ) : (
-                <SidebarMenuButton
-                  asChild
-                  tooltip={item.title}
-                  className="cursor-pointer"
-                  isActive={isItemActive(item)}
-                >
-                  <Link href={item.url}>
-                    {item.icon && (
-                      <item.icon className={cn("transition-all", item.iconClassName)} />
-                    )}
-                    <span className="text-[16px]">{item.title}</span>
-                  </Link>
-                </SidebarMenuButton>
-              )}
-            </SidebarMenuItem>
-          </Collapsible>
-        ))}
-      </SidebarMenu>
+        {items.map((item) => {
+          const isLocked = Boolean(item.disabled)
+          const lockedTextClass = isLocked ? "text-[#EAEAEA] hover:text-[#EAEAEA]" : undefined
 
+          return (
+            <Collapsible
+              key={item.title}
+              asChild
+              defaultOpen={!isLocked && shouldBeOpen(item)}
+              className="group/collapsible"
+            >
+              <SidebarMenuItem
+                aria-disabled={isLocked || undefined}
+                className={cn(isLocked && "pointer-events-none select-none text-[#EAEAEA]")}
+              >
+                {item.items?.length ? (
+                  <>
+                    <CollapsibleTrigger asChild disabled={isLocked}>
+                      <SidebarMenuButton
+                        tooltip={item.title}
+                        className={cn(
+                          isLocked ? "cursor-not-allowed text-[#EAEAEA] disabled:opacity-100" : "cursor-pointer"
+                        )}
+                        isActive={!isLocked && shouldBeOpen(item)}
+                        tabIndex={isLocked ? -1 : undefined}
+                      >
+                        <Link
+                          href={item.url}
+                          tabIndex={isLocked ? -1 : undefined}
+                          className={lockedTextClass}
+                        >
+                          {item.icon && (
+                            <item.icon
+                              className={cn(
+                                "size-5 transition-all",
+                                item.iconClassName,
+                                isLocked && "text-[#EAEAEA]"
+                              )}
+                            />
+                          )}
+                          <span className={cn("text-[16px]", isLocked && "text-[#EAEAEA]")}>
+                            {item.title}
+                          </span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent>
+                      <SidebarMenuSub>
+                        {item.items?.map((subItem) => (
+                          <SidebarMenuSubItem key={subItem.title}>
+                            <SidebarMenuSubButton
+                              asChild
+                              className={cn(
+                                isLocked ? "cursor-not-allowed text-[#EAEAEA]" : "cursor-pointer"
+                              )}
+                              isActive={!isLocked && pathname === subItem.url}
+                            >
+                              <Link
+                                href={subItem.url}
+                                tabIndex={isLocked ? -1 : undefined}
+                                className={lockedTextClass}
+                                target={(item.title === "Auth Pages" || item.title === "Errors") ? "_blank" : undefined}
+                                rel={(item.title === "Auth Pages" || item.title === "Errors") ? "noopener noreferrer" : undefined}
+                              >
+                                <span className={cn(isLocked && "text-[#EAEAEA]")}>
+                                  {subItem.title}
+                                </span>
+                              </Link>
+                            </SidebarMenuSubButton>
+                          </SidebarMenuSubItem>
+                        ))}
+                      </SidebarMenuSub>
+                    </CollapsibleContent>
+                  </>
+                ) : item.action === "logout" ? (
+                  <SidebarMenuButton
+                    tooltip={item.title}
+                    className={cn(
+                      isLocked ? "cursor-not-allowed text-[#EAEAEA] disabled:opacity-100" : "cursor-pointer"
+                    )}
+                    disabled={isLocked || logoutMutation.isPending}
+                    tabIndex={isLocked ? -1 : undefined}
+                    onClick={() => {
+                      if (!isLocked) logoutMutation.mutate()
+                    }}
+                  >
+                    {item.icon && (
+                      <item.icon
+                        className={cn(
+                          "transition-all",
+                          item.iconClassName,
+                          isLocked && "text-[#EAEAEA]"
+                        )}
+                      />
+                    )}
+                    <span className={cn("text-[16px]", isLocked && "text-[#EAEAEA]")}>
+                      {logoutMutation.isPending ? "Logging out…" : item.title}
+                    </span>
+                  </SidebarMenuButton>
+                ) : (
+                  <SidebarMenuButton
+                    asChild
+                    tooltip={item.title}
+                    className={cn(
+                      isLocked ? "cursor-not-allowed text-[#EAEAEA]" : "cursor-pointer"
+                    )}
+                    isActive={!isLocked && isItemActive(item)}
+                    tabIndex={isLocked ? -1 : undefined}
+                  >
+                    <Link
+                      href={item.url}
+                      tabIndex={isLocked ? -1 : undefined}
+                      className={lockedTextClass}
+                    >
+                      {item.icon && (
+                        <item.icon
+                          className={cn(
+                            "transition-all",
+                            item.iconClassName,
+                            isLocked && "text-[#EAEAEA]"
+                          )}
+                        />
+                      )}
+                      <span className={cn("text-[16px]", isLocked && "text-[#EAEAEA]")}>
+                        {item.title}
+                      </span>
+                    </Link>
+                  </SidebarMenuButton>
+                )}
+              </SidebarMenuItem>
+            </Collapsible>
+          )
+        })}
+      </SidebarMenu>
     </SidebarGroup>
   )
 }

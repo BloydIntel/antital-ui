@@ -1,11 +1,12 @@
-"use client"
+"use client";
 
-import React from "react"
-import { useParams, useRouter } from "next/navigation"
-import { useOnboardingStore } from "@/store/onboardingStore"
-import { ReviewCard } from "@/components/onboarding/molecules/ReviewCard"
-import { InvestorUserType } from "@/constants/steps"
-import { hasOnboardingDocument } from "@/lib/onboarding-file-upload"
+import React from "react";
+import { useParams, useRouter } from "next/navigation";
+import { useOnboardingStore } from "@/store/onboardingStore";
+import { ReviewCard } from "@/components/onboarding/molecules/ReviewCard";
+import { InvestorUserType } from "@/constants/steps";
+import { hasOnboardingDocument } from "@/lib/onboarding-file-upload";
+import { ApiKycIdType } from "@/types/onboarding";
 
 type EditSection =
     | "details"
@@ -14,6 +15,44 @@ type EditSection =
     | "pitch-deck"
     | "representative-details"
     | "representative-kyc";
+
+export interface FundraiserReviewData {
+    companyName?: string;
+    brandName?: string;
+    registrationType?: string;
+    registrationNumber?: string;
+    registrationDate?: string;
+    companyWebsite?: string;
+    businessAddress?: string;
+    registeredAddress?: string;
+    companyEmail?: string;
+    companyPhone?: string;
+    businessDescription?: string;
+    businessSector?: string;
+    businessSize?: string;
+    instrumentType?: string;
+    fundingTarget?: string | number;
+    investmentRound?: string;
+    socialLinks?: string[];
+    hasPitchDeck?: boolean;
+    hasCacCertificate?: boolean;
+    hasProductDemo?: boolean;
+    repFullName?: string;
+    repJobTitle?: string;
+    repPhoneNumber?: string;
+    repEmail?: string;
+    repNationality?: string;
+    repResidence?: string;
+    repAddress?: string;
+    govIdLabel?: ApiKycIdType;
+    hasGovId?: boolean;
+    hasProofOfAddress?: boolean;
+}
+
+interface FundraiserReviewProps {
+    readOnly?: boolean;
+    data?: FundraiserReviewData;
+}
 
 const INSTRUMENT_LABELS: Record<string, string> = {
     equity: "Equity",
@@ -68,7 +107,7 @@ function formatSelectLabel(
     return map[value.trim().toLowerCase()] ?? value;
 }
 
-export function FundraiserReview() {
+export function FundraiserReview({ readOnly = false, data }: FundraiserReviewProps) {
     const router = useRouter();
     const params = useParams();
 
@@ -81,9 +120,11 @@ export function FundraiserReview() {
         setKycSubStep,
     } = useOnboardingStore();
 
-    const activeType = (params?.investorUserType as InvestorUserType) || investorUserType || "fundraiser";
+    const activeType =
+        (params?.investorUserType as InvestorUserType) || investorUserType || "fundraiser";
 
     const handleEdit = (section: EditSection) => {
+        if (readOnly) return;
         const baseUrl = `/onboarding/${activeType}`;
 
         switch (section) {
@@ -125,7 +166,7 @@ export function FundraiserReview() {
         }
     };
 
-    const socialLinks = [
+    const storeSocialLinks = [
         formData.linkedInUrl,
         formData.xUrl,
         formData.instagramUrl,
@@ -134,60 +175,75 @@ export function FundraiserReview() {
         .filter((item) => item.trim().length > 0)
         .map((item) => item.trim());
 
-    const hasPitchDeck = hasOnboardingDocument(
-        formData.fundraisingDeck,
-        formData.fundraisingDeckDocumentPathOrKey
-    );
+    const socialLinks = data?.socialLinks ?? storeSocialLinks;
 
-    const hasCacCertificate = hasOnboardingDocument(
-        formData.cacCertificate,
-        formData.cacRegistrationCertificateDocumentPathOrKey
-    );
+    const hasPitchDeck =
+        data?.hasPitchDeck ??
+        hasOnboardingDocument(
+            formData.fundraisingDeck,
+            formData.fundraisingDeckDocumentPathOrKey
+        );
 
-    const hasProductDemo = hasOnboardingDocument(
-        formData.productDemo,
-        formData.productDemoDocumentPathOrKey
-    );
+    const hasCacCertificate =
+        data?.hasCacCertificate ??
+        hasOnboardingDocument(
+            formData.cacCertificate,
+            formData.cacRegistrationCertificateDocumentPathOrKey
+        );
 
-    const hasDemoLink = formData.productDemoLink.trim().length > 0;
+    const hasProductDemo =
+        data?.hasProductDemo ??
+        (hasOnboardingDocument(
+            formData.productDemo,
+            formData.productDemoDocumentPathOrKey
+        ) ||
+            formData.productDemoLink.trim().length > 0);
 
-    const hasGovId = hasOnboardingDocument(
-        formData.kycData.idFile,
-        formData.kycData.idFilePathOrKey
-    );
+    const hasGovId =
+        data?.hasGovId ??
+        hasOnboardingDocument(
+            formData.kycData.idFile,
+            formData.kycData.idFilePathOrKey
+        );
 
-    const hasProofOfAddress = hasOnboardingDocument(
-        formData.kycData.addressFile,
-        formData.kycData.addressFilePathOrKey
-    );
+    const hasProofOfAddress =
+        data?.hasProofOfAddress ??
+        hasOnboardingDocument(
+            formData.kycData.addressFile,
+            formData.kycData.addressFilePathOrKey
+        );
+
+    const govIdTypeLabel = data?.govIdLabel ?? formatIdType(formData.kycData.idType);
 
     return (
         <div className="flex flex-col gap-6 w-full font-[family-name:var(--font-dm-sans)]">
-            {/* 1. Company Detail */}
+            {/* 1. Company Registration Information */}
             <ReviewCard
-                title="Company Detail"
+                title={readOnly ? "Company Registration Information" : "Company Detail"}
                 sectionId="details"
-                onEditClick={() => handleEdit("details")}
+                readOnly={readOnly}
+                onEditClick={readOnly ? undefined : () => handleEdit("details")}
                 items={[
-                    { label: "Company Legal Name", value: formData.companyName },
-                    { label: "Trading/Brand Name", value: formData.brandName },
-                    { label: "Registration Type", value: formData.registrationType },
-                    { label: "Registration Number", value: formData.registrationNumber },
+                    { label: "Company Legal Name", value: data?.companyName ?? formData.companyName },
+                    { label: "Trading/Brand Name", value: data?.brandName ?? formData.brandName },
+                    { label: "Registration Type", value: data?.registrationType ?? formData.registrationType },
+                    { label: "Registration Number", value: data?.registrationNumber ?? formData.registrationNumber },
                 ]}
             />
 
-            {/* 2. Company Address */}
+            {/* 2. Company Address & Contact Information */}
             <ReviewCard
-                title="Company Address"
+                title={readOnly ? "Company Address & Contact Information" : "Company Address"}
                 sectionId="address"
-                onEditClick={() => handleEdit("address")}
+                readOnly={readOnly}
+                onEditClick={readOnly ? undefined : () => handleEdit("address")}
                 items={[
-                    { label: "Date of Registration", value: formData.registrationDate },
-                    { label: "Company Website", value: formData.companyWebsite || "—" },
-                    { label: "Business Address", value: formData.businessAddress },
-                    { label: "Registered Business Address", value: formData.registeredAddress },
-                    { label: "Company email", value: formData.companyEmail },
-                    { label: "Company Phone", value: formData.companyPhone },
+                    { label: "Date of Registration", value: data?.registrationDate ?? formData.registrationDate },
+                    { label: "Company Website", value: (data?.companyWebsite ?? formData.companyWebsite) || "—" },
+                    { label: "Business Address", value: data?.businessAddress ?? formData.businessAddress },
+                    { label: "Registered Business Address", value: data?.registeredAddress ?? formData.registeredAddress },
+                    { label: "Company Email", value: data?.companyEmail ?? formData.companyEmail },
+                    { label: "Company Phone", value: data?.companyPhone ?? formData.companyPhone },
                 ]}
             />
 
@@ -195,20 +251,21 @@ export function FundraiserReview() {
             <ReviewCard
                 title="Business Profile & Funding Intentions"
                 sectionId="business-profile"
-                onEditClick={() => handleEdit("business-profile")}
+                readOnly={readOnly}
+                onEditClick={readOnly ? undefined : () => handleEdit("business-profile")}
                 items={[
-                    { label: "Business Description", value: formData.businessDescription },
-                    { label: "Business Sector", value: formData.businessSector },
-                    { label: "Business Size", value: formData.businessSize },
+                    { label: "Business Description", value: data?.businessDescription ?? formData.businessDescription },
+                    { label: "Business Sector", value: data?.businessSector ?? formData.businessSector },
+                    { label: "Business Size", value: data?.businessSize ?? formData.businessSize },
                     {
                         label: "Proposed Investment Type",
-                        value: formatInstrumentType(formData.instrumentType),
+                        value: formatInstrumentType(data?.instrumentType ?? formData.instrumentType),
                     },
                     {
                         label: "Intended Funding Target",
-                        value: formatNairaTarget(formData.fundingTarget),
+                        value: formatNairaTarget(data?.fundingTarget ?? formData.fundingTarget),
                     },
-                    { label: "Investment Rounds", value: formData.investmentRound },
+                    { label: "Investment Rounds", value: data?.investmentRound ?? formData.investmentRound },
                     {
                         label: "Social Media",
                         value: socialLinks.length > 0 ? socialLinks.join(" · ") : "—",
@@ -221,7 +278,8 @@ export function FundraiserReview() {
                 title="Pitch Deck & Supporting Materials"
                 sectionId="pitch-deck"
                 isStatusType
-                onEditClick={() => handleEdit("pitch-deck")}
+                readOnly={readOnly}
+                onEditClick={readOnly ? undefined : () => handleEdit("pitch-deck")}
                 items={[
                     {
                         label: "Pitch Deck",
@@ -233,7 +291,7 @@ export function FundraiserReview() {
                     },
                     {
                         label: "Product Demo",
-                        value: hasProductDemo || hasDemoLink ? "Uploaded" : "Not provided",
+                        value: hasProductDemo ? "Uploaded" : "Not provided",
                     },
                 ]}
             />
@@ -242,30 +300,31 @@ export function FundraiserReview() {
             <ReviewCard
                 title="Account Representative Details"
                 sectionId="representative-details"
-                onEditClick={() => handleEdit("representative-details")}
+                readOnly={readOnly}
+                onEditClick={readOnly ? undefined : () => handleEdit("representative-details")}
                 items={[
-                    { label: "Full Name", value: formData.repFullName },
+                    { label: "Full Name", value: data?.repFullName ?? formData.repFullName },
                     {
                         label: "Job Title/Role",
-                        value: formatSelectLabel(formData.repJobTitle, JOB_TITLE_LABELS),
+                        value: formatSelectLabel(data?.repJobTitle ?? formData.repJobTitle, JOB_TITLE_LABELS),
                     },
-                    { label: "Phone Number", value: formData.repPhoneNumber },
-                    { label: "Email Address", value: formData.repEmail },
+                    { label: "Phone Number", value: data?.repPhoneNumber ?? formData.repPhoneNumber },
+                    { label: "Email Address", value: data?.repEmail ?? formData.repEmail },
                     {
                         label: "Nationality",
                         value: formatSelectLabel(
-                            formData.repNationality,
+                            data?.repNationality ?? formData.repNationality,
                             COUNTRY_OR_NATIONALITY_LABELS
                         ),
                     },
                     {
                         label: "Country of Residence",
                         value: formatSelectLabel(
-                            formData.repResidence,
+                            data?.repResidence ?? formData.repResidence,
                             COUNTRY_OR_NATIONALITY_LABELS
                         ),
                     },
-                    { label: "Address", value: formData.repAddress },
+                    { label: "Address", value: data?.repAddress ?? formData.repAddress },
                 ]}
             />
 
@@ -274,12 +333,15 @@ export function FundraiserReview() {
                 title="KYC Document Submission Status"
                 sectionId="representative-kyc"
                 isStatusType
-                onEditClick={() => handleEdit("representative-kyc")}
+                readOnly={readOnly}
+                onEditClick={readOnly ? undefined : () => handleEdit("representative-kyc")}
                 items={[
                     {
                         label: "Government-Issued Photo ID",
                         value: hasGovId
-                            ? `${formatIdType(formData.kycData.idType)} · Uploaded`
+                            ? readOnly
+                                ? "Uploaded"
+                                : `${govIdTypeLabel} · Uploaded`
                             : "Pending",
                     },
                     {

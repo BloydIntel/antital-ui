@@ -45,6 +45,8 @@
 }
 
 :root {
+  --font-dm-sans: "DM Sans", "Inter", Arial, sans-serif;
+  --font-rethink-sans: "Rethink Sans", "DM Sans", "Inter", Arial, sans-serif;
   --radius: 0.5rem;
   /* 8px - button border radius from Figma */
   --background: #FFFFFF;
@@ -219,6 +221,14 @@
 }
 
 @layer utilities {
+  .font-dm-sans {
+    font-family: var(--font-dm-sans);
+  }
+
+  .font-rethink-sans {
+    font-family: var(--font-rethink-sans);
+  }
+
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;

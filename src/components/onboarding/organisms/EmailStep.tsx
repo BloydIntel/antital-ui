@@ -12,7 +12,7 @@ import userService from '@/services/userService'
 import { ApiError } from '@/lib/api-error'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
-import { buildFormPatchFromOnboarding, mapOnboardingStepToUiStep } from '@/lib/onboarding-hydration'
+import { buildFormPatchFromOnboarding, resolveOnboardingUiStep } from '@/lib/onboarding-hydration'
 import { useUserStore } from '@/store/userStore'
 import { useCurrentUser } from '@/hooks/use-current-user'
 import { getUserIdFromAccessToken } from '@/lib/jwt'
@@ -124,7 +124,7 @@ export function EmailStep({ onBack, onNext }: EmailStepProps) {
                 try {
                     const onboarding = await onboardingService.getOnboarding();
                     updateFormData(buildFormPatchFromOnboarding(onboarding));
-                    const nextStep = mapOnboardingStepToUiStep(onboarding.currentStep, investorUserType ?? undefined);
+                    const nextStep = resolveOnboardingUiStep(onboarding, investorUserType ?? "individual");
                     setCurrentStep(nextStep);
                     router.push(`/onboarding/${investorUserType}/${nextStep}`);
                 } catch (hydrateError) {

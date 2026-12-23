@@ -5,11 +5,24 @@ export type ApplicationStatus =
   | "Approved"
   | "Rejected"
   | "Pre-approved"
+  | "Under Reassessment"
 
 export type ScreeningStatus = "Pending Screening" | "Information Requested" | "Pre-approved" | "Rejected"
 
 export type DocumentKind = "identity" | "image" | "pdf" | "video"
-export type DocumentReviewStatus = "Pending Review" | "Reviewed" | "Replacement Requested"
+export type DocumentReviewStatus = "Pending Review" | "Reviewed" | "Replacement Requested" | "Rejected"
+
+export interface FundraiserDocumentRevision {
+  id: number
+  version: number
+  name: string
+  fileName?: string
+  contentType?: string
+  size?: string
+  uploadedAt?: string
+  available: boolean
+  previewUrl?: string
+}
 
 export interface FundraiserDocument {
   id: string
@@ -19,10 +32,15 @@ export interface FundraiserDocument {
   fileType: string
   size?: string
   uploadedAt?: string
+  reviewedAt?: string
+  reviewerName?: string
+  reviewerRole?: string
+  internalNotes?: string
   kind: DocumentKind
   reviewStatus: DocumentReviewStatus
   available?: boolean
   required?: boolean
+  revisions?: FundraiserDocumentRevision[]
 }
 
 export interface CompanyDetails {
@@ -72,6 +90,17 @@ export interface AuditEvent {
   detail?: string
 }
 
+export interface StatusHistoryEntry {
+  id: string
+  fromStatus?: string
+  toStatus: string
+  changedAt: string
+  changedByName: string
+  changedByRole: string
+  applicantMessage?: string
+  internalNotes?: string
+}
+
 export interface FundraiserApplication {
   id: string
   companyName: string
@@ -82,6 +111,8 @@ export interface FundraiserApplication {
   instrumentType: string
   investmentRound: string
   submissionDate: string
+  statusChangedAt?: string
+  canCreateFundraise?: boolean
   status: ApplicationStatus
   businessDescription: string
   company: CompanyDetails
@@ -89,7 +120,9 @@ export interface FundraiserApplication {
   documents: FundraiserDocument[]
   notes: ReviewNote[]
   auditTrail: AuditEvent[]
+  statusHistory: StatusHistoryEntry[]
   informationRequests: string[]
+  hasSubmittedFundraise?: boolean
 }
 
 export interface IntakeApplication {

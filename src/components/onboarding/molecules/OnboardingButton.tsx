@@ -9,7 +9,7 @@ interface OnboardingButtonProps {
     disabled?: boolean
     /** Shows a spinner like the sign-in button while an async action runs. */
     loading?: boolean
-    variant?: 'solid' | 'plain'
+    variant?: 'solid' | 'plain' | 'danger'
     type?: "button" | "submit" | "reset"
     icon?: ReactNode
     className?: string
@@ -34,7 +34,8 @@ export function OnboardingButton({
 
     const variants = {
         solid: "bg-[#042E27] text-white border-[#F4F6F5] hover:bg-[#042E27] hover:shadow-[0_6px_0px_#0C4037]",
-        plain: "bg-transparent text-[#11110F] border-[#A8A8A8] hover:bg-[#B9C65B]"
+        plain: "bg-transparent text-[#11110F] border-[#A8A8A8] hover:bg-[#B9C65B]",
+        danger: "bg-white text-[#D11313] border-[#D11313] hover:bg-[#FFF7F7] hover:text-[#D11313]"
     }
 
     const isBusy = loading || disabled

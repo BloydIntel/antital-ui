@@ -1,3 +1,5 @@
+import type { FundraiserScreeningStatus } from "@/types/fundraiser-application";
+
 export type ApiOnboardingStep =
   | "InvestorCategory"
   | "InvestmentProfile"
@@ -168,6 +170,10 @@ export interface OnboardingFundRaiserProfileDto {
     productDemoDocumentContentType?: string | null;
     companyLogoPathOrKey?: string | null;
     cacRegistrationCertificateDocumentPathOrKey?: string | null;
+    cacRegistrationCertificateDocumentFileName?: string | null;
+    cacRegistrationCertificateDocumentSizeBytes?: number | null;
+    cacRegistrationCertificateDocumentUploadedAtUtc?: string | null;
+    cacRegistrationCertificateDocumentContentType?: string | null;
     productDemoLink?: string | null;
     linkedInUrl?: string | null;
     xUrl?: string | null;
@@ -192,6 +198,7 @@ export interface OnboardingFundRaiserProfileDto {
 export interface OnboardingResponse {
   currentStep: ApiOnboardingStep;
   status?: ApiOnboardingStatus;
+  fundraiserScreeningStatus?: FundraiserScreeningStatus | string | null;
   submittedAt?: string | null;
   applicationReference?: string | null;
   personalInfo?: OnboardingPersonalInfoDto | null;
@@ -362,6 +369,10 @@ export interface SaveOnboardingRequest {
     productDemoDocumentContentType?: string | null;
     companyLogoPathOrKey: string | null;
     cacRegistrationCertificateDocumentPathOrKey: string | null;
+    cacRegistrationCertificateDocumentFileName?: string | null;
+    cacRegistrationCertificateDocumentSizeBytes?: number | null;
+    cacRegistrationCertificateDocumentUploadedAtUtc?: string | null;
+    cacRegistrationCertificateDocumentContentType?: string | null;
     productDemoLink: string | null;
     linkedInUrl: string | null;
     xUrl: string | null;
