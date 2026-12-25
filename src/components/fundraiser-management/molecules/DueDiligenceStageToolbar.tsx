@@ -8,6 +8,7 @@ interface DueDiligenceStageToolbarProps {
   onReviewerChange: (reviewer: string) => void;
   onChangeReviewer?: () => void;
   onPreviousStage?: () => void;
+  onNextStage?: () => void;
   previousStageDisabled?: boolean;
   nextStageDisabled?: boolean;
   showNextStageButton?: boolean;
@@ -22,6 +23,7 @@ export function DueDiligenceStageToolbar({
   previousStageDisabled = false,
   nextStageDisabled = true,
   showNextStageButton = true,
+  onNextStage,
 }: DueDiligenceStageToolbarProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
@@ -70,6 +72,7 @@ export function DueDiligenceStageToolbar({
               type="button"
               variant="outline"
               disabled={nextStageDisabled}
+              onClick={onNextStage}
               className="h-10 text-sm text-[#A2A2A2]"
             >
               View Next Stage

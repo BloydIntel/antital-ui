@@ -1,6 +1,9 @@
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   adminFundraiserApplicationsService as service,
+  resolveDueDiligencePipeline,
+  type AdminDueDiligencePipeline,
   type DueDiligenceStageKey,
   type FundraiserAssignment,
   type FundraiserStatus,
@@ -49,11 +52,33 @@ export function useAdminFundraiserApplication(id: string) {
 }
 
 export function useAdminFundraiserDueDiligence(id: string) {
-  return useQuery({
+  const queryClient = useQueryClient();
+  const query = useQuery({
     queryKey: ["admin-fundraiser-due-diligence", id],
     queryFn: () => service.getDueDiligence(id),
+    select: (data: AdminDueDiligencePipeline) =>
+      resolveDueDiligencePipeline(data, id),
     enabled: Boolean(id),
   });
+
+  useEffect(() => {
+    if (!id || typeof window === "undefined") return;
+
+    const syncPipeline = () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["admin-fundraiser-due-diligence", id],
+      });
+    };
+
+    window.addEventListener("pageshow", syncPipeline);
+    window.addEventListener("storage", syncPipeline);
+    return () => {
+      window.removeEventListener("pageshow", syncPipeline);
+      window.removeEventListener("storage", syncPipeline);
+    };
+  }, [id, queryClient]);
+
+  return query;
 }
 
 export function useAdminFundraiserDueDiligenceMutation(id: string) {
@@ -62,7 +87,10 @@ export function useAdminFundraiserDueDiligenceMutation(id: string) {
     mutationFn: (stageKey: DueDiligenceStageKey) =>
       service.startDueDiligenceStage(id, stageKey),
     onSuccess: (data) => {
-      queryClient.setQueryData(["admin-fundraiser-due-diligence", id], data);
+      queryClient.setQueryData(
+        ["admin-fundraiser-due-diligence", id],
+        resolveDueDiligencePipeline(data, id),
+      );
       void queryClient.invalidateQueries({ queryKey: ["admin-fundraisers"] });
     },
   });
@@ -148,7 +176,7 @@ export function useAdminFundraiserApplicationMutation(id: string) {
       onSuccess: (pipelineData) => {
         queryClient.setQueryData(
           ["admin-fundraiser-due-diligence", id],
-          pipelineData,
+          resolveDueDiligencePipeline(pipelineData, id),
         );
         void queryClient.invalidateQueries({
           queryKey: ["admin-fundraiser-application", id],

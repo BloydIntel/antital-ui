@@ -5,6 +5,8 @@ import type {
   FundraiserDocumentRevision,
   StatusHistoryEntry,
 } from "@/components/fundraiser-management/types";
+import { FundraiserStageAuditEvent } from "@/components/fundraiser-management/molecules/FundraiserStageRightColumn";
+import { CommitteeMemberDecisionItem } from "@/components/fundraiser-management/molecules/CommitteeDecisionDialog";
 
 export type IntakeStatus =
   | "All"
@@ -36,7 +38,12 @@ export type DueDiligenceStageStatus =
   | "InReview"
   | "Completed"
   | "Rejected"
-  | "Locked";
+  | "Locked"
+  | "Cleared"
+  | "Not Cleared"
+  | "Approved";
+
+export type RegulatoryStageOutcome = "Cleared" | "Not Cleared";
 
 const DUE_DILIGENCE_STAGE_PATHS: Record<DueDiligenceStageKey, string> = {
   LegalCompliance: "legal",
@@ -960,5 +967,503 @@ export function toFundraiserApplication(
       (request) =>
         `${request.documentKey}: ${request.request}\n${request.instructions}`,
     ),
+  };
+}
+
+export function finalDecisionRoute(applicationId: string): string {
+  return `/fundraiser-management/due-diligence/${applicationId}/final-decision`;
+}
+
+export interface RegulatoryDocumentItem {
+  id: string;
+  documentType: string;
+  date: string;
+  submissionStatus: "Submitted" | "Pending" | "Cleared";
+  fileName?: string;
+}
+
+export interface PersistedRegulatoryState {
+  reviewer: string;
+  documents: RegulatoryDocumentItem[];
+  cleared: boolean;
+  clearedAt?: string;
+  decisionOutcome: RegulatoryStageOutcome | null;
+  finalDecision: "Approved" | "Rejected" | null;
+  auditTrail: FundraiserStageAuditEvent[];
+}
+
+export interface CommitteeMemberWithRole extends CommitteeMemberDecisionItem {
+  email?: string;
+}
+
+export const INITIAL_COMMITTEE_MEMBERS: CommitteeMemberWithRole[] = [
+  {
+    id: "member-aisha",
+    name: "Aisha Bello",
+    role: "Committee Chair",
+    status: "Pending",
+  },
+  {
+    id: "member-femi",
+    name: "Femi Adebayo",
+    role: "Independent Member",
+    status: "Pending",
+  },
+  {
+    id: "member-halima",
+    name: "Halima Bello",
+    role: "Risk & Compliance Member",
+    status: "Pending",
+  },
+  {
+    id: "member-kunle",
+    name: "Kunle Ajayi",
+    role: "Investment Lead",
+    status: "Pending",
+  },
+  {
+    id: "member-grace",
+    name: "Grace Etim",
+    role: "Legal Counsel",
+    status: "Pending",
+  },
+];
+
+export const COMMITTEE_REVIEWERS = INITIAL_COMMITTEE_MEMBERS.map((m) => m.name);
+
+const regulatoryStageKey = (applicationId: string) =>
+  `antital_regulatory_stage_state_${applicationId}`;
+
+const committeeStageKey = (applicationId: string) =>
+  `antital_committee_stage_state_${applicationId}`;
+
+export function markMockRegulatoryStageInReview(applicationId: string): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(
+      mockDueDiligenceTransitionKey(applicationId),
+      "RegulatoryClearanceInReview",
+    );
+  }
+}
+
+export function markMockRegulatoryStageCleared(applicationId: string): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(
+      mockDueDiligenceTransitionKey(applicationId),
+      "RegulatoryClearanceCleared",
+    );
+  }
+}
+
+export function markMockRegulatoryStageNotCleared(applicationId: string): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(
+      mockDueDiligenceTransitionKey(applicationId),
+      "RegulatoryClearanceNotCleared",
+    );
+  }
+}
+
+export function hasMockRegulatoryStageAccess(applicationId: string): boolean {
+  if (typeof window === "undefined") return false;
+  return [
+    "RegulatoryClearance",
+    "RegulatoryClearanceInReview",
+    "RegulatoryClearanceCleared",
+    "RegulatoryClearanceNotCleared",
+    "FinalDecision",
+  ].includes(
+    window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) ??
+      "",
+  );
+}
+
+export function hasMockRegulatoryStageInReview(applicationId: string): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.localStorage.getItem(
+      mockDueDiligenceTransitionKey(applicationId),
+    ) === "RegulatoryClearanceInReview"
+  );
+}
+
+export function hasMockRegulatoryStageCleared(applicationId: string): boolean {
+  if (typeof window === "undefined") return false;
+  return ["RegulatoryClearanceCleared", "FinalDecision"].includes(
+    window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) ??
+      "",
+  );
+}
+
+export function hasMockRegulatoryStageNotCleared(
+  applicationId: string,
+): boolean {
+  if (typeof window === "undefined") return false;
+  return ["RegulatoryClearanceNotCleared", "FinalDecision"].includes(
+    window.localStorage.getItem(mockDueDiligenceTransitionKey(applicationId)) ??
+      "",
+  );
+}
+
+export function readPersistedCommitteeMembers(
+  applicationId: string,
+): CommitteeMemberWithRole[] {
+  if (typeof window === "undefined") return INITIAL_COMMITTEE_MEMBERS;
+  try {
+    const raw = window.localStorage.getItem(committeeStageKey(applicationId));
+    if (!raw) return INITIAL_COMMITTEE_MEMBERS;
+    const parsed = JSON.parse(raw) as { members?: CommitteeMemberWithRole[] };
+    return Array.isArray(parsed.members) && parsed.members.length > 0
+      ? parsed.members
+      : INITIAL_COMMITTEE_MEMBERS;
+  } catch {
+    return INITIAL_COMMITTEE_MEMBERS;
+  }
+}
+
+export function readPersistedRegulatoryState(
+  applicationId: string,
+  defaultReviewer = COMMITTEE_REVIEWERS[0],
+): PersistedRegulatoryState {
+  const fallback: PersistedRegulatoryState = {
+    reviewer: defaultReviewer,
+    documents: [],
+    cleared: false,
+    decisionOutcome: null,
+    finalDecision: null,
+    auditTrail: [
+      {
+        id: "reg-started",
+        title: "Regulatory Clearance started",
+        actor: "Aisha Bello (Super Admin)",
+        timestamp: "Nov 01, 2026, 02:05 PM",
+        detail: "Reviewer: Sarah Jenkins",
+      },
+    ],
+  };
+
+  if (typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(regulatoryStageKey(applicationId));
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<PersistedRegulatoryState>;
+    const cleared = Boolean(parsed.cleared);
+    const decisionOutcome: RegulatoryStageOutcome | null =
+      parsed.decisionOutcome === "Cleared" ||
+      parsed.decisionOutcome === "Not Cleared"
+        ? parsed.decisionOutcome
+        : cleared
+          ? "Cleared"
+          : null;
+
+    return {
+      reviewer: parsed.reviewer ?? fallback.reviewer,
+      documents: Array.isArray(parsed.documents) ? parsed.documents : [],
+      cleared,
+      clearedAt: parsed.clearedAt,
+      decisionOutcome,
+      finalDecision:
+        parsed.finalDecision === "Approved" ||
+        parsed.finalDecision === "Rejected"
+          ? parsed.finalDecision
+          : null,
+      auditTrail:
+        Array.isArray(parsed.auditTrail) && parsed.auditTrail.length > 0
+          ? parsed.auditTrail
+          : fallback.auditTrail,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function writePersistedRegulatoryState(
+  applicationId: string,
+  state: PersistedRegulatoryState,
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      regulatoryStageKey(applicationId),
+      JSON.stringify(state),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function formatDueDiligenceStageLabel(
+  status: DueDiligenceStageStatus,
+): string {
+  switch (status) {
+    case "NotStarted":
+      return "Not Started";
+    case "InReview":
+      return "In Review";
+    case "Completed":
+    case "Approved":
+      return "Approved";
+    case "Rejected":
+      return "Rejected";
+    case "Locked":
+      return "Locked";
+    case "Cleared":
+      return "Cleared";
+    case "Not Cleared":
+      return "Not Cleared";
+  }
+}
+
+export type FinalFundraiserDecision = "Approved" | "Rejected";
+
+const finalDecisionStageKey = (applicationId: string) =>
+  `antital_final_decision_state_${applicationId}`;
+
+export function readPersistedFinalDecision(
+  applicationId: string,
+): FinalFundraiserDecision | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(
+      finalDecisionStageKey(applicationId),
+    );
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { decision?: unknown };
+    return parsed.decision === "Approved" || parsed.decision === "Rejected"
+      ? parsed.decision
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writePersistedFinalDecision(
+  applicationId: string,
+  decision: FinalFundraiserDecision,
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      finalDecisionStageKey(applicationId),
+      JSON.stringify({ decision }),
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function resolveDueDiligencePipeline(
+  rawPipeline: AdminDueDiligencePipeline,
+  applicationId: string,
+): AdminDueDiligencePipeline {
+  const regulatoryState = readPersistedRegulatoryState(applicationId);
+  const committeeMembers = readPersistedCommitteeMembers(applicationId);
+  const persistedFinalDecision = readPersistedFinalDecision(applicationId);
+
+  const hasCommitteeApproved = hasMockCommitteeStageApproved(applicationId);
+  const hasCommitteeRejected = hasMockCommitteeStageRejected(applicationId);
+  const hasRegulatoryAccess = hasMockRegulatoryStageAccess(applicationId);
+  const hasRegulatoryInReview = hasMockRegulatoryStageInReview(applicationId);
+  const hasManagementApproved = hasMockManagementStageApproved(applicationId);
+  const hasManagementAccess = hasMockManagementStageAccess(applicationId);
+  const hasBusinessAccess = hasMockBusinessStageAccess(applicationId);
+
+  const committeeRejectedFromMembers = committeeMembers.some(
+    (member) => member.status === "Rejected",
+  );
+
+  let currentStage: DueDiligenceStageKey | undefined = rawPipeline.currentStage;
+  let stages: AdminDueDiligenceStage[] = rawPipeline.stages.map((stage) => ({
+    ...stage,
+  }));
+
+  if (hasCommitteeApproved || hasRegulatoryAccess) {
+    currentStage = "RegulatoryClearance";
+    stages = stages.map((stage) => {
+      if (
+        stage.key === "LegalCompliance" ||
+        stage.key === "BusinessFinancial" ||
+        stage.key === "Management" ||
+        stage.key === "InvestmentCommittee"
+      ) {
+        return {
+          ...stage,
+          status: "Completed",
+          decision: stage.decision ?? "Approved",
+          canStart: false,
+        };
+      }
+      if (stage.key === "RegulatoryClearance") {
+        const isNotCleared =
+          regulatoryState.decisionOutcome === "Not Cleared" ||
+          hasMockRegulatoryStageNotCleared(applicationId);
+        const isCleared =
+          !isNotCleared &&
+          (regulatoryState.decisionOutcome === "Cleared" ||
+            regulatoryState.cleared ||
+            hasMockRegulatoryStageCleared(applicationId));
+
+        const status: DueDiligenceStageStatus = isNotCleared
+          ? "Not Cleared"
+          : isCleared
+            ? "Cleared"
+            : hasRegulatoryInReview
+              ? "InReview"
+              : "NotStarted";
+
+        return {
+          ...stage,
+          status,
+          assignedReviewer: stage.assignedReviewer ?? regulatoryState.reviewer,
+          reviewDate: stage.reviewDate ?? regulatoryState.clearedAt,
+          decision: isNotCleared
+            ? "Not Cleared"
+            : isCleared
+              ? "Cleared"
+              : stage.decision,
+          canStart: !isNotCleared && !isCleared && !hasRegulatoryInReview,
+        };
+      }
+      return {
+        ...stage,
+        status: "NotStarted",
+        canStart: false,
+      };
+    });
+  } else if (hasCommitteeRejected || committeeRejectedFromMembers) {
+    currentStage = "InvestmentCommittee";
+    stages = stages.map((stage) => {
+      if (
+        stage.key === "LegalCompliance" ||
+        stage.key === "BusinessFinancial" ||
+        stage.key === "Management"
+      ) {
+        return {
+          ...stage,
+          status: "Completed",
+          decision: stage.decision ?? "Approved",
+          canStart: false,
+        };
+      }
+      if (stage.key === "InvestmentCommittee") {
+        return {
+          ...stage,
+          status: "Rejected",
+          decision: "Rejected",
+          canStart: false,
+        };
+      }
+      return {
+        ...stage,
+        status: "Locked",
+        canStart: false,
+      };
+    });
+  } else if (hasManagementApproved) {
+    currentStage = "InvestmentCommittee";
+    stages = stages.map((stage) => {
+      if (
+        stage.key === "LegalCompliance" ||
+        stage.key === "BusinessFinancial" ||
+        stage.key === "Management"
+      ) {
+        return {
+          ...stage,
+          status: "Completed",
+          decision: stage.decision ?? "Approved",
+          canStart: false,
+        };
+      }
+      if (stage.key === "InvestmentCommittee") {
+        return {
+          ...stage,
+          status: "NotStarted",
+          canStart: true,
+        };
+      }
+      return {
+        ...stage,
+        status: "NotStarted",
+        canStart: false,
+      };
+    });
+  } else if (hasManagementAccess) {
+    const inReview = hasMockManagementStageInReview(applicationId);
+    currentStage = "Management";
+    stages = stages.map((stage) => {
+      if (
+        stage.key === "LegalCompliance" ||
+        stage.key === "BusinessFinancial"
+      ) {
+        return {
+          ...stage,
+          status: "Completed",
+          decision: stage.decision ?? "Approved",
+          canStart: false,
+        };
+      }
+      if (stage.key === "Management") {
+        return {
+          ...stage,
+          status: inReview ? "InReview" : "NotStarted",
+          canStart: !inReview,
+        };
+      }
+      return {
+        ...stage,
+        status: "NotStarted",
+        canStart: false,
+      };
+    });
+  } else if (hasBusinessAccess) {
+    const inReview = hasMockBusinessStageInReview(applicationId);
+    currentStage = "BusinessFinancial";
+    stages = stages.map((stage) => {
+      if (stage.key === "LegalCompliance") {
+        return {
+          ...stage,
+          status: "Completed",
+          decision: stage.decision ?? "Approved",
+          canStart: false,
+        };
+      }
+      if (stage.key === "BusinessFinancial") {
+        return {
+          ...stage,
+          status: inReview ? "InReview" : "NotStarted",
+          canStart: !inReview,
+        };
+      }
+      return {
+        ...stage,
+        status: "NotStarted",
+        canStart: false,
+      };
+    });
+  }
+
+  const resolvedStages = persistedFinalDecision
+    ? stages.map((stage) =>
+        stage.key === "RegulatoryClearance"
+          ? {
+              ...stage,
+              status: persistedFinalDecision as DueDiligenceStageStatus,
+              decision: persistedFinalDecision,
+              canStart: false,
+            }
+          : stage,
+      )
+    : stages;
+
+  return {
+    ...rawPipeline,
+    company: persistedFinalDecision
+      ? {
+          ...rawPipeline.company,
+          status: persistedFinalDecision,
+        }
+      : rawPipeline.company,
+    currentStage,
+    stages: resolvedStages,
   };
 }
