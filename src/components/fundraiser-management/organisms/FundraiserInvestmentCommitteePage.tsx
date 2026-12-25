@@ -128,7 +128,7 @@ function getDueDiligenceTransitionStorageKey(applicationId: string): string {
 
 function CommitteePageSkeleton() {
   return (
-    <main className="min-h-screen bg-[#F8F9F9] px-4 py-6 text-[#171717] md:px-8">
+    <main className="min-h-screen bg-[#F8F9F9] text-[#171717]">
       <div className="mx-auto max-w-[1440px] space-y-5">
         <Skeleton className="h-8 w-44" />
         <Skeleton className="h-32 w-full rounded-xl" />
@@ -305,7 +305,7 @@ export function FundraiserInvestmentCommitteePage({
 
   if (detailQuery.isError || pipelineQuery.isError || !application) {
     return (
-      <main className="min-h-screen bg-[#F8F9F9] px-4 py-6 text-[#171717] md:px-8">
+      <main className="min-h-screen bg-[#F8F9F9] text-[#171717]">
         <div
           className="mx-auto max-w-[1440px] rounded-xl border border-[#E0E7ED] bg-white p-8 text-center"
           role="alert"
@@ -422,7 +422,7 @@ export function FundraiserInvestmentCommitteePage({
   );
 
   return (
-    <main className="min-h-screen bg-[#F8F9F9] px-4 py-6 text-[#171717] md:px-8">
+    <main className="min-h-screen bg-[#F8F9F9] text-[#171717]">
       <div className="mx-auto max-w-[1440px]">
         <div className="mb-5 flex items-center justify-between gap-4">
           <a
@@ -500,6 +500,11 @@ export function FundraiserInvestmentCommitteePage({
             showNextStageButton={true}
             nextStageDisabled={
               !finalActionCompleted || stageOutcome === "rejected"
+            }
+            onNextStage={() =>
+              router.push(
+                dueDiligenceStageRoute(applicationId, "RegulatoryClearance"),
+              )
             }
           />
         </section>

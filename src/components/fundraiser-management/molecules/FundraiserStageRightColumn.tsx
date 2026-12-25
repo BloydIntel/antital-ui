@@ -223,31 +223,31 @@ export function FundraiserStageAuditTrail({
 }) {
   return (
     <FundraiserDetailCard title="Audit Trail">
-      <div
-        className={`relative ${maxHeight} space-y-5 overflow-y-auto pl-6 pr-2 before:absolute before:bottom-1 before:left-[5px] before:top-1 before:w-px before:bg-[#E6EEF0]`}
-      >
+      <div className={`${maxHeight} overflow-y-auto pr-2`}>
         {events.length ? (
-          events.map((event) => (
-            <div key={event.id} className="relative">
-              <span className="absolute -left-[25px] top-1 h-3 w-3 rounded-full border-2 border-white bg-[#E1E6E6] ring-1 ring-[#E1E6E6]" />
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="text-sm font-medium">{event.title}</p>
-                  <p className="mt-1 text-xs text-[#858585]">
-                    By {event.actor}
-                  </p>
+          <div className="relative space-y-5 pl-6 before:absolute before:bottom-1 before:left-[5px] before:top-1 before:w-px before:bg-[#E6EEF0]">
+            {events.map((event) => (
+              <div key={event.id} className="relative">
+                <span className="absolute -left-[25px] top-1 h-3 w-3 rounded-full border-2 border-white bg-[#E1E6E6] ring-1 ring-[#E1E6E6]" />
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-medium">{event.title}</p>
+                    <p className="mt-1 text-xs text-[#858585]">
+                      By {event.actor}
+                    </p>
+                  </div>
+                  <span className="text-xs text-[#858585]">
+                    {event.timestamp}
+                  </span>
                 </div>
-                <span className="text-xs text-[#858585]">
-                  {event.timestamp}
-                </span>
+                {event.detail && (
+                  <p className="mt-2 rounded-lg border border-[#E7E7E7] bg-[#FBFBFB] p-3 text-xs text-[#858585]">
+                    {event.detail}
+                  </p>
+                )}
               </div>
-              {event.detail && (
-                <p className="mt-2 rounded-lg border border-[#E7E7E7] bg-[#FBFBFB] p-3 text-xs text-[#858585]">
-                  {event.detail}
-                </p>
-              )}
-            </div>
-          ))
+            ))}
+          </div>
         ) : (
           <p className="text-sm text-[#858585]">No audit activity yet.</p>
         )}
