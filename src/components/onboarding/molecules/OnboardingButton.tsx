@@ -10,6 +10,7 @@ interface OnboardingButtonProps {
     /** Shows a spinner like the sign-in button while an async action runs. */
     loading?: boolean
     variant?: 'solid' | 'plain' | 'danger'
+    size?: 'default' | 'table-action'
     type?: "button" | "submit" | "reset"
     icon?: ReactNode
     className?: string
@@ -23,6 +24,7 @@ export function OnboardingButton({
     disabled,
     loading = false,
     variant = 'solid',
+    size = 'default',
     type = "button",
     icon,
     className = "",
@@ -38,6 +40,11 @@ export function OnboardingButton({
         danger: "bg-white text-[#D11313] border-[#D11313] hover:bg-[#FFF7F7] hover:text-[#D11313]"
     }
 
+    const sizes = {
+        default: "",
+        'table-action': "my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal",
+    }
+
     const isBusy = loading || disabled
 
     const combinedStyles: CSSProperties = {
@@ -48,7 +55,7 @@ export function OnboardingButton({
     return (
         <Button
             type={type}
-            className={cn(baseStyles, variants[variant], className, "disabled:opacity-50")}
+            className={cn(baseStyles, variants[variant], sizes[size], className, "disabled:opacity-50")}
             style={combinedStyles}
             onClick={onClick}
             disabled={isBusy}

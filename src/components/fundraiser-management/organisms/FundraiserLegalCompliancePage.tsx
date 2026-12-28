@@ -574,7 +574,7 @@ export function FundraiserLegalCompliancePage({
           <div>
             <p className="text-sm text-[#858585]">Stage 1 of 5</p>
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-semibold text-[#252525]">
+              <h1 className="text-page-title text-[#252525]">
                 Legal &amp; Compliance Review
               </h1>
               <StatusBadge status={status} />

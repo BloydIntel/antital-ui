@@ -42,7 +42,7 @@ export default function CreateCampaignPage() {
     ]
 
     return <div>
-        <div className="flex w-full max-w-[1120px] flex-col gap-1"><h1 className="font-rethink-sans text-[24px] font-medium leading-[29px] tracking-[-0.01em] text-[#1B1B1B]">Create Campaign</h1><p className="font-dm-sans text-[16px] font-normal leading-[21px] tracking-[0.01em] text-[#505050]">Start a new campaign. You can change these details while it is a draft.</p></div>
+        <div className="flex w-full max-w-[1120px] flex-col gap-1"><h1 className="text-page-title text-[#1B1B1B]">Create Campaign</h1><p className="text-page-subtitle text-[#505050]">Start a new campaign. You can change these details while it is a draft.</p></div>
         <div className="mt-6 grid w-full grid-cols-1 gap-4 xl:w-[1120px] xl:grid-cols-[652px_452px]">
             <div className="w-full rounded-lg border border-[#EAEAEA] bg-white p-6">
                 <div className="flex h-9 items-start gap-2 rounded-[4px] border border-[#C7DDF6] bg-[#EDF4FC] px-2 py-2 text-[#3B73B5]"><Info className="h-4 w-4 shrink-0" /><p className="text-[14px] leading-5 tracking-[-0.01em]" style={TYPOGRAPHY.body}>We pre-filled the target, investment type and round from your application.</p></div>

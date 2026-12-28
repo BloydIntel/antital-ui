@@ -6,7 +6,6 @@ import { TransactionDetailsData } from "@/types/transaction";
 import { DetailSection } from "@/components/flags-and-alerts/investor-transactions/investor-transaction-details/DetailSection";
 import { DetailGridItem } from "@/components/flags-and-alerts/investor-transactions/investor-transaction-details/DetailGridItem";
 import { TransactionTimeline } from "@/components/flags-and-alerts/investor-transactions/investor-transaction-details/TransactionTimeline";
-import { TYPOGRAPHY } from "@/constants/styles";
 import { StatusBadge } from "@/components/flags-and-alerts/atom/StatusBadge";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
 import { useDialogDismiss } from "@/hooks/use-dialog-dismiss";
@@ -43,7 +42,7 @@ export function TransactionDetailsView({ data, onClose }: TransactionDetailsView
                     <div className="flex items-start justify-between">
                         <div className="space-y-1">
                             <div className="flex items-center gap-2">
-                                <h1 className="text-[24px] text-[#1B1B1B]" style={TYPOGRAPHY.heading}>
+                                <h1 className="text-page-title text-[#1B1B1B]">
                                     {data.type}
                                 </h1>
                                 {data.flagged && (

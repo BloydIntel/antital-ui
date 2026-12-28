@@ -12,6 +12,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
+import { AdminTabs } from "@/components/admin/molecules/AdminTabs";
+import { TablePagination } from "@/components/watchlist/molecules/TablePagination";
 import {
   useAdminFundraiserApplications,
   useAdminFundraisers,
@@ -116,10 +118,10 @@ export function FundraiserManagementPage() {
   return (
     <main className="mx-auto w-full max-w-[1440px] space-y-5 text-[#11110F]">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight text-[#1B1B1B]">
+        <h1 className="text-page-title text-[#1B1B1B]">
           Fundraiser Management
         </h1>
-        <p className="mt-2 max-w-4xl text-sm leading-6 text-[#5D5D5D]">
+        <p className="text-page-subtitle mt-2 max-w-4xl text-[#5D5D5D]">
           Screen company onboarding applications. Pre-approval only lets a
           company prepare a fundraising application. It does not approve a
           fundraise or publish a campaign.
@@ -130,24 +132,15 @@ export function FundraiserManagementPage() {
         aria-label="Fundraiser applications"
       >
         <div className="flex flex-col gap-4 border-b border-[#EBEEF2] px-4 py-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex w-fit rounded-lg border border-[#E5E5E5] p-1">
-            <button
-              type="button"
-              aria-pressed={!isFundraisers}
-              onClick={() => selectView("intakeReview")}
-              className={`rounded-md px-4 py-2 text-sm ${!isFundraisers ? "bg-[#A7B832] text-white" : "text-[#858585] hover:bg-[#F5F7F1]"}`}
-            >
-              Intake Review
-            </button>
-            <button
-              type="button"
-              aria-pressed={isFundraisers}
-              onClick={() => selectView("fundraisers")}
-              className={`rounded-md px-4 py-2 text-sm ${isFundraisers ? "bg-[#A7B832] text-white" : "text-[#858585] hover:bg-[#F5F7F1]"}`}
-            >
-              Fundraisers
-            </button>
-          </div>
+          <AdminTabs
+            options={[
+              { value: "intakeReview", label: "Intake Review" },
+              { value: "fundraisers", label: "Fundraisers" },
+            ]}
+            value={view}
+            onChange={(value) => selectView(value as FundraiserManagementView)}
+            className="w-fit border-0"
+          />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative min-w-0 sm:w-[370px]">
               <Input
@@ -311,22 +304,12 @@ function IntakeReviewTable({
     <>
       <div className="overflow-x-auto">
         <div className="min-w-[1060px]">
-          <div className="flex gap-8 border-b border-[#EBEEF2] px-4 pt-1">
-            {intakeStatusTabs.map((tab) => (
-              <button
-                key={tab.value}
-                type="button"
-                aria-current={status === tab.value ? "page" : undefined}
-                onClick={() => setStatus(tab.value)}
-                className={`relative whitespace-nowrap px-2 py-4 text-sm ${status === tab.value ? "font-medium text-[#064338]" : "text-[#858585] hover:text-[#064338]"}`}
-              >
-                {tab.label}
-                {status === tab.value && (
-                  <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#A7B832]" />
-                )}
-              </button>
-            ))}
-          </div>
+          <AdminTabs
+            options={intakeStatusTabs}
+            value={status}
+            onChange={(value) => setStatus(value as IntakeStatus)}
+            className="px-4"
+          />
           {query.isLoading ? (
             <div
               className="px-4 py-16 text-center text-sm text-[#858585]"
@@ -342,20 +325,20 @@ function IntakeReviewTable({
               Unable to load Intake Review applications.
             </div>
           ) : (
-            <table className="w-full border-collapse text-sm">
+            <table className="admin-table w-full border-collapse">
               <thead>
-                <tr className="border-b border-[#E9E9E9] text-left text-xs text-[#272727]">
-                  <th className="px-4 py-4 font-medium">Company Name</th>
-                  <th className="px-4 py-4 font-medium">Business Sector</th>
-                  <th className="px-4 py-4 font-medium">Funding Target</th>
-                  <th className="px-4 py-4 font-medium">Investment Type</th>
-                  <th className="px-4 py-4 text-center font-medium">
+                <tr className="admin-table-header border-b border-[#E9E9E9] text-left text-[#272727]">
+                  <th className="admin-table-header-cell">Company Name</th>
+                  <th className="admin-table-header-cell">Business Sector</th>
+                  <th className="admin-table-header-cell">Funding Target</th>
+                  <th className="admin-table-header-cell">Investment Type</th>
+                  <th className="admin-table-header-cell text-center">
                     Submission Date
                   </th>
-                  <th className="px-4 py-4 text-center font-medium">
+                  <th className="admin-table-header-cell text-center">
                     Screening Status
                   </th>
-                  <th className="px-4 py-4 text-center font-medium">Action</th>
+                  <th className="admin-table-header-cell text-center">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -366,7 +349,7 @@ function IntakeReviewTable({
                       key={application.id}
                       className="border-b border-[#EAEAEA] last:border-b-0"
                     >
-                      <td className="px-4 py-4">
+                      <td className="admin-table-cell">
                         <div className="flex min-w-[190px] items-center gap-3">
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EEEEEE] text-sm font-medium text-[#252525]">
                             {application.companyName
@@ -377,7 +360,7 @@ function IntakeReviewTable({
                               .toUpperCase()}
                           </span>
                           <div>
-                            <p className="font-medium text-[#1B1B1B]">
+                            <p className="admin-table-primary text-[#1B1B1B]">
                               {application.companyName}
                             </p>
                             <p className="mt-1 text-xs text-[#858585]">
@@ -387,19 +370,19 @@ function IntakeReviewTable({
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-4">
+                      <td className="admin-table-cell">
                         {application.businessSector || "—"}
                       </td>
-                      <td className="px-4 py-4">
+                      <td className="admin-table-cell">
                         {formatMoney(application.fundingTarget)}
                       </td>
-                      <td className="px-4 py-4">
+                      <td className="admin-table-cell">
                         {application.instrumentType || "—"}
                       </td>
-                      <td className="px-4 py-4 text-center">
+                      <td className="admin-table-cell text-center">
                         {formatDate(application.submittedAtUtc)}
                       </td>
-                      <td className="px-4 py-4 text-center">
+                      <td className="admin-table-cell text-center">
                         <Badge
                           variant="outline"
                           className={`rounded-md px-2 py-1 text-[11px] font-normal ${intakeStatusClass(applicationStatus)}`}
@@ -407,9 +390,10 @@ function IntakeReviewTable({
                           {applicationStatus}
                         </Badge>
                       </td>
-                      <td className="px-4 py-4 text-center">
+                      <td className="admin-table-cell text-center">
                         <OnboardingButton
                           variant="plain"
+                          size="table-action"
                           label={isNavigating ? "Loading…" : "View Application"}
                           loading={isNavigating}
                           disabled={isNavigating}
@@ -420,7 +404,6 @@ function IntakeReviewTable({
                               ),
                             )
                           }
-                          className="my-0 !h-10 !w-fit !px-4 !py-2 !text-sm !font-normal"
                         />
                       </td>
                     </tr>
@@ -441,69 +424,17 @@ function IntakeReviewTable({
           )}
         </div>
       </div>
-      <IntakePagination data={data} page={page} setPage={setPage} />
+      {data && (
+        <TablePagination
+          variant="detailed"
+          currentPage={page}
+          totalPages={data.totalPages}
+          totalRecords={data.totalCount}
+          pageSize={data.pageSize ?? PAGE_SIZE}
+          onPageChange={setPage}
+        />
+      )}
     </>
-  );
-}
-
-function IntakePagination({
-  data,
-  page,
-  setPage,
-}: {
-  data?: {
-    totalCount: number;
-    page: number;
-    pageSize: number;
-    totalPages: number;
-  };
-  page: number;
-  setPage: (value: number) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-3 border-t border-[#EBEEF2] px-4 py-4 text-sm text-[#858585] sm:flex-row sm:items-center sm:justify-between">
-      <span>
-        {data
-          ? data.totalCount === 0
-            ? "Showing 0 of 0 records"
-            : `Showing ${(data.page - 1) * data.pageSize + 1}-${Math.min(data.page * data.pageSize, data.totalCount)} of ${data.totalCount} records`
-          : "Loading records…"}
-      </span>
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          aria-label="Previous page"
-          disabled={!data || page === 1}
-          onClick={() => setPage(Math.max(1, page - 1))}
-          className="rounded-lg border border-[#E6E6E6] px-4 py-2 text-[#064338] disabled:opacity-40"
-        >
-          Previous
-        </button>
-        {Array.from(
-          { length: data?.totalPages ?? 0 },
-          (_, index) => index + 1,
-        ).map((pageNumber) => (
-          <button
-            key={pageNumber}
-            type="button"
-            aria-current={page === pageNumber ? "page" : undefined}
-            onClick={() => setPage(pageNumber)}
-            className={`rounded-lg border px-4 py-2 ${page === pageNumber ? "border-[#064338] bg-[#064338] text-white" : "border-[#E6E6E6] text-[#064338]"}`}
-          >
-            {pageNumber}
-          </button>
-        ))}
-        <button
-          type="button"
-          aria-label="Next page"
-          disabled={!data || page >= data.totalPages}
-          onClick={() => setPage(Math.min(data?.totalPages ?? page, page + 1))}
-          className="rounded-lg border border-[#E6E6E6] px-4 py-2 text-[#064338] disabled:opacity-40"
-        >
-          Next
-        </button>
-      </div>
-    </div>
   );
 }
 
@@ -528,22 +459,12 @@ function FundraisersTable({
     <>
       <div className="overflow-x-auto">
         <div className="min-w-[1060px]">
-          <div className="flex gap-8 border-b border-[#EBEEF2] px-4 pt-1">
-            {fundraiserStatusTabs.map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                aria-current={status === tab ? "page" : undefined}
-                onClick={() => setStatus(tab)}
-                className={`relative whitespace-nowrap px-2 py-4 text-sm ${status === tab ? "font-medium text-[#064338]" : "text-[#858585] hover:text-[#064338]"}`}
-              >
-                {tab}
-                {status === tab && (
-                  <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[#A7B832]" />
-                )}
-              </button>
-            ))}
-          </div>
+          <AdminTabs
+            options={fundraiserStatusTabs.map((tab) => ({ value: tab, label: tab }))}
+            value={status}
+            onChange={(value) => setStatus(value as FundraiserStatusTab)}
+            className="px-4"
+          />
           {query.isLoading ? (
             <div
               className="px-4 py-16 text-center text-sm text-[#858585]"
@@ -559,18 +480,18 @@ function FundraisersTable({
               Unable to load Fundraisers.
             </div>
           ) : (
-            <table className="w-full border-collapse text-sm">
+            <table className="admin-table w-full border-collapse">
               <thead>
-                <tr className="border-b border-[#E9E9E9] text-left text-xs text-[#272727]">
-                  <th className="px-4 py-4 font-medium">Company Name</th>
-                  <th className="px-4 py-4 font-medium">Investment Type</th>
-                  <th className="px-4 py-4 font-medium">Funding Target</th>
-                  <th className="px-4 py-4 font-medium">Submission Date</th>
-                  <th className="px-4 py-4 font-medium">Review Stage</th>
-                  <th className="px-4 py-4 text-center font-medium">
+                <tr className="admin-table-header border-b border-[#E9E9E9] text-left text-[#272727]">
+                  <th className="admin-table-header-cell">Company Name</th>
+                  <th className="admin-table-header-cell">Investment Type</th>
+                  <th className="admin-table-header-cell">Funding Target</th>
+                  <th className="admin-table-header-cell">Submission Date</th>
+                  <th className="admin-table-header-cell">Review Stage</th>
+                  <th className="admin-table-header-cell text-center">
                     Application Status
                   </th>
-                  <th className="px-4 py-4 text-right font-medium">Action</th>
+                  <th className="admin-table-header-cell text-right">Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -579,7 +500,7 @@ function FundraisersTable({
                     key={application.id}
                     className="border-b border-[#EAEAEA] last:border-b-0"
                   >
-                    <td className="px-4 py-4">
+                    <td className="admin-table-cell">
                       <div className="flex min-w-[190px] items-center gap-3">
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EEEEEE] text-sm font-medium text-[#252525]">
                           {application.companyName
@@ -590,7 +511,7 @@ function FundraisersTable({
                             .toUpperCase()}
                         </span>
                         <div>
-                          <p className="font-medium text-[#1B1B1B]">
+                          <p className="admin-table-primary text-[#1B1B1B]">
                             {application.companyName}
                           </p>
                           <p className="mt-1 text-xs text-[#858585]">
@@ -600,22 +521,22 @@ function FundraisersTable({
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-4">
+                    <td className="admin-table-cell">
                       {application.instrumentType || "—"}
                     </td>
-                    <td className="px-4 py-4">
+                    <td className="admin-table-cell">
                       {formatMoney(application.fundingTarget)}
                     </td>
-                    <td className="px-4 py-4">
+                    <td className="admin-table-cell">
                       {formatDate(application.submittedAtUtc)}
                     </td>
-                    <td className="px-4 py-4">
-                      <p>{application.reviewStage}</p>
-                      <p className="mt-1 text-xs text-[#858585]">
+                    <td className="admin-table-cell">
+                      <p className="admin-table-primary">{application.reviewStage}</p>
+                      <p className="admin-table-meta mt-1 text-[#858585]">
                         {application.assignee}
                       </p>
                     </td>
-                    <td className="px-4 py-4 text-center">
+                    <td className="admin-table-cell text-center">
                       <Badge
                         variant="outline"
                         className={`rounded-md px-2 py-1 text-[11px] font-normal ${fundraiserStatusClass(application.status)}`}
@@ -623,18 +544,17 @@ function FundraisersTable({
                         {application.status}
                       </Badge>
                     </td>
-                    <td className="px-4 py-4 text-right">
-                      <button
-                        type="button"
+                    <td className="admin-table-cell text-right">
+                      <OnboardingButton
+                        variant="plain"
+                        size="table-action"
+                        label="Review"
                         onClick={() =>
                           router.push(
                             `/fundraiser-management/due-diligence/${application.id}`,
                           )
                         }
-                        className="rounded-lg border border-[#064338] px-5 py-3 text-sm text-[#064338] transition hover:bg-[#064338] hover:text-white"
-                      >
-                        Review
-                      </button>
+                      />
                     </td>
                   </tr>
                 ))}
@@ -653,68 +573,18 @@ function FundraisersTable({
           )}
         </div>
       </div>
-      <AdminPagination data={data} page={page} setPage={setPage} />
+      {data && (
+        <div className="pl-4">
+          <TablePagination
+            variant="detailed"
+            currentPage={page}
+            totalPages={data.totalPages}
+            totalRecords={data.totalCount}
+            pageSize={data.pageSize ?? PAGE_SIZE}
+            onPageChange={setPage}
+          />
+        </div>
+      )}
     </>
-  );
-}
-
-function AdminPagination({
-  data,
-  page,
-  setPage,
-}: {
-  data?: {
-    totalCount: number;
-    page: number;
-    pageSize: number;
-    totalPages: number;
-  };
-  page: number;
-  setPage: (value: number) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-3 border-t border-[#EBEEF2] px-4 py-4 text-sm text-[#858585] sm:flex-row sm:items-center sm:justify-between">
-      <span>
-        {data
-          ? data.totalCount === 0
-            ? "Showing 0 of 0 records"
-            : `Showing ${(data.page - 1) * data.pageSize + 1}-${Math.min(data.page * data.pageSize, data.totalCount)} of ${data.totalCount} records`
-          : "Loading records…"}
-      </span>
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          aria-label="Previous page"
-          disabled={!data || page === 1}
-          onClick={() => setPage(Math.max(1, page - 1))}
-          className="rounded-lg border border-[#E6E6E6] px-4 py-2 text-[#064338] disabled:opacity-40"
-        >
-          Previous
-        </button>
-        {Array.from(
-          { length: data?.totalPages ?? 0 },
-          (_, index) => index + 1,
-        ).map((pageNumber) => (
-          <button
-            key={pageNumber}
-            type="button"
-            aria-current={page === pageNumber ? "page" : undefined}
-            onClick={() => setPage(pageNumber)}
-            className={`rounded-lg border px-4 py-2 ${page === pageNumber ? "border-[#064338] bg-[#064338] text-white" : "border-[#E6E6E6] text-[#064338]"}`}
-          >
-            {pageNumber}
-          </button>
-        ))}
-        <button
-          type="button"
-          aria-label="Next page"
-          disabled={!data || page >= data.totalPages}
-          onClick={() => setPage(Math.min(data?.totalPages ?? page, page + 1))}
-          className="rounded-lg border border-[#E6E6E6] px-4 py-2 text-[#064338] disabled:opacity-40"
-        >
-          Next
-        </button>
-      </div>
-    </div>
   );
 }

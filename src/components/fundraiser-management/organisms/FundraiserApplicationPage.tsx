@@ -470,7 +470,7 @@ const isSuperAdmin =
             />
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-semibold">
+                <h1 className="text-page-title">
                   {application.companyName}
                 </h1>
                 <StatusBadge status={displayStatusLabel} />

@@ -48,7 +48,7 @@ export function KycHeader({
                     </div>
                     <div>
                         <div className="flex items-center gap-2">
-                            <h1 className="text-[24px] font-bold">{user.name}</h1>
+                            <h1 className="text-page-title">{user.name}</h1>
                             <span
                                 className={`text-xs px-2.5 py-0.5 rounded-md bg-[#FCFCFC] border border-[#EAEAEA] ${isApproved
                                     ? " text-[#45B424]"

@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import onboardingService from "@/services/onboardingService";
 import { buildFundraiserApplicationViewModel } from "@/lib/fundraiser-application-mapper";
-import { TYPOGRAPHY } from "@/constants/styles";
 import { ApplicationOverviewCard } from "@/components/application/organisms/ApplicationOverviewCard";
 import { KycVerificationCard } from "@/components/application/organisms/KycVerificationCard";
 import { StatusGuideCard } from "@/components/application/organisms/StatusGuideCard";
@@ -54,10 +53,10 @@ export function FundraiserApplicationView() {
     return (
         <div className="space-y-6">
             <div>
-                <h1 className="text-[24px] font-semibold text-[#1B1B1B]" style={TYPOGRAPHY.heading}>
+                <h1 className="text-page-title text-[#1B1B1B]">
                     Application Status
                 </h1>
-                <p className="text-[14px] text-[#6B7280] mt-0.5" style={TYPOGRAPHY.body}>
+                <p className="text-page-subtitle mt-0.5 text-[#6B7280]">
                     Track your company&apos;s initial screening.
                 </p>
             </div>

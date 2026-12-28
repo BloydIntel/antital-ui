@@ -3,7 +3,6 @@
 import { Check } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { TYPOGRAPHY } from "@/constants/styles"
 import type { FundraiserMilestone, FundraiserMilestoneStatus } from "@/types/fundraiser-dashboard-api"
 
 interface FundraisingMilestonesProps {
@@ -18,10 +17,10 @@ export function FundraisingMilestones({
     return (
         <Card className="w-full border-[#EAEAEA] shadow-none rounded-md bg-white overflow-hidden px-6 py-4">
             <CardHeader className="p-0 pb-6 space-y-1">
-                <CardTitle className="text-[16px] text-[#1F1F1F]" style={{ ...TYPOGRAPHY.body, fontWeight: 600 }}>
+                <CardTitle className="admin-section-title text-[#1F1F1F]">
                     Fundraising Milestones
                 </CardTitle>
-                <CardDescription className="text-[16px] text-[#858585]">
+                <CardDescription className="admin-section-description text-[#858585]">
                     Track key achievement stages
                 </CardDescription>
             </CardHeader>
@@ -67,12 +66,11 @@ export function FundraisingMilestones({
 
                                         <div className="space-y-0.5">
                                             <h4
-                                                className="text-[16px] lg:text-[18px] font-medium transition-colors text-[#1A1C1E]"
-                                                style={TYPOGRAPHY.body}
+                                                className="admin-table-primary transition-colors text-[#1A1C1E]"
                                             >
                                                 {milestone.title}
                                             </h4>
-                                            <p className="text-[14px] lg:text-[16px] text-[#A1A1A1] leading-normal">
+                                            <p className="admin-table-meta text-[#A1A1A1] leading-normal">
                                                 {milestone.description}
                                             </p>
                                         </div>
@@ -80,7 +78,7 @@ export function FundraisingMilestones({
 
                                     <div className="flex flex-col items-end gap-1 lg:gap-1.5 pt-0.5 text-right select-none">
                                         <span className={cn(
-                                            "text-[16px] lg:text-[18px] font-medium tracking-tight",
+                                            "admin-table-meta font-medium tracking-tight",
                                             isCompleted && "text-[#7D8A26]",
                                             isActive && "text-[#7D8A26]",
                                             isPending && "text-[#858585]"
@@ -89,7 +87,7 @@ export function FundraisingMilestones({
                                         </span>
 
                                         <span className={cn(
-                                            "text-[12px] lg:text-[14px] text-center  font-medium capitalize tracking-wider px-2 py-0.5 rounded-[3px] w-[96px] lg:w-[102px]",
+                                            "admin-table-meta text-center font-medium capitalize tracking-wider px-2 py-0.5 rounded-[3px] w-[96px] lg:w-[102px]",
                                             isCompleted && "bg-[#D0FFC2] text-[#45B424]",
                                             isActive && "bg-[#EBF5A6] text-[#A7B832]",
                                             isPending && "bg-[#EAEAEA] text-[#858585]"

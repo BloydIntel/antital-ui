@@ -413,7 +413,7 @@ export function FundraiserInvestmentCommitteePage({
             <div>
               <p className="text-sm text-[#858585]">Stage 4 of 5</p>
               <div className="mt-2 flex flex-wrap items-center gap-3">
-                <h1 className="text-2xl font-semibold">
+                <h1 className="text-page-title">
                   Investment Committee Approval
                 </h1>
                 <StatusBadge status={stageStatusLabel} />

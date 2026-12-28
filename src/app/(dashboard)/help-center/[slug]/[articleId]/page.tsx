@@ -70,7 +70,7 @@ export default function HelpArticleDetailPage() {
                         className="flex items-center gap-3 text-[#1A1A1A] hover:opacity-80 transition-opacity group cursor-pointer text-left"
                     >
                         <ArrowLeft className="hidden lg:block w-6 h-6 flex-shrink-0 transform group-hover:-translate-x-0.5 transition-transform" />
-                        <h1 className="text-[24px] lg:text-[28px] text-[#1B1B1B] tracking-tight" style={TYPOGRAPHY.heading}>
+                        <h1 className="text-page-title text-[#1B1B1B]">
                             {currentArticle.title}
                         </h1>
                     </button>

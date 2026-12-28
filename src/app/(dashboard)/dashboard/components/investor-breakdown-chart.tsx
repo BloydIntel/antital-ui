@@ -1,11 +1,9 @@
 "use client"
 
 import { useState } from "react"
-import * as Select from "@radix-ui/react-select"
-import { ChevronDown } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { AdminHeaderFilter } from "@/components/admin/molecules/AdminHeaderFilter"
 import { cn } from "@/lib/utils"
-import { TYPOGRAPHY } from "@/constants/styles"
 import type { FundraiserBreakdownBucket } from "@/types/fundraiser-dashboard-api"
 
 const BUCKET_COLORS = ["bg-[#C49132]", "bg-[#3B75BE]", "bg-[#80AC49]", "bg-[#A792CD]"]
@@ -32,44 +30,16 @@ export function InvestorBreakdownChart({
     return (
         <Card className="w-full border-[#EAEAEA] shadow-none rounded-md bg-white overflow-hidden p-4">
             <CardHeader className="flex flex-row items-center justify-between p-0 space-y-0">
-                <CardTitle className="text-[16px] text-[#1A1C1E]" style={{ ...TYPOGRAPHY.body, fontWeight: 600 }}>
+                <CardTitle className="admin-section-title text-[#1A1C1E]">
                     Investor Breakdown
                 </CardTitle>
 
-                <Select.Root value={filterValue} onValueChange={setFilterValue}>
-                    <Select.Trigger
-                        className="inline-flex items-center justify-between gap-4 px-4 py-2 text-[16px] text-[#11110F] border border-[#CCCCCC] rounded-md bg-white hover:bg-[#F9FAFA] transition-colors focus:outline-none min-w-[110px]"
-                        aria-label="Filter context"
-                    >
-                        <Select.Value />
-                        <Select.Icon>
-                            <ChevronDown className="size-4 text-[#11110F]" />
-                        </Select.Icon>
-                    </Select.Trigger>
-
-                    <Select.Portal>
-                        <Select.Content
-                            className="overflow-hidden bg-white rounded-md border border-[#EAEAEA] shadow-lg min-w-[110px] z-50 pointer-events-auto animate-in fade-in-50 duration-100"
-                            position="popper"
-                            sideOffset={4}
-                        >
-                            <Select.Viewport className="p-1">
-                                <Select.Item
-                                    value="size"
-                                    className="relative flex items-center px-6 py-2 text-xs text-[#1A1C1E] rounded-xs cursor-pointer select-none hover:bg-[#F4F7F6] focus:bg-[#F4F7F6] focus:outline-none"
-                                >
-                                    <Select.ItemText>Size</Select.ItemText>
-                                </Select.Item>
-                                <Select.Item
-                                    value="location"
-                                    className="relative flex items-center px-6 py-2 text-xs text-[#1A1C1E] rounded-xs cursor-pointer select-none hover:bg-[#F4F7F6] focus:bg-[#F4F7F6] focus:outline-none"
-                                >
-                                    <Select.ItemText>Location</Select.ItemText>
-                                </Select.Item>
-                            </Select.Viewport>
-                        </Select.Content>
-                    </Select.Portal>
-                </Select.Root>
+                <AdminHeaderFilter
+                    value={filterValue}
+                    placeholder="Filter context"
+                    options={[{ value: "size", label: "Size" }, { value: "location", label: "Location" }]}
+                    onChange={setFilterValue}
+                />
             </CardHeader>
 
             <CardContent className="px-0 pt-4 pb-0.5">

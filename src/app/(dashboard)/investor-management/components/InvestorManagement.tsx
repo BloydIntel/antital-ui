@@ -1,20 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Upload, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
+import { AdminHeaderActions } from "@/components/admin/molecules/AdminHeaderActions";
+import { AdminHeaderFilter } from "@/components/admin/molecules/AdminHeaderFilter";
+import { AdminTabs } from "@/components/admin/molecules/AdminTabs";
 import { InvestorMetrics } from "@/components/investor-management/molecules/InvestorMetrics";
 import { InvestorTable } from "@/components/investor-management/molecules/InvestorTable";
 import { TablePagination } from "@/components/watchlist/molecules/TablePagination";
-import { TYPOGRAPHY } from "@/constants/styles";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
 import { useAdminInvestors } from "@/hooks/use-admin-investors";
 import type { Investor } from "@/types/investor";
 import type { AdminInvestorItem } from "@/types/admin-investors-api";
@@ -170,41 +164,25 @@ export default function InvestorManagementPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h1
-                        className="text-[28px] text-[#040C17] mb-1"
-                        style={TYPOGRAPHY.heading}
+                        className="text-page-title text-[#040C17] mb-1"
                     >
                         Investor Management
                     </h1>
-                    <p className="text-[16px] text-[#666666]">
+                    <p className="text-page-subtitle text-[#666666]">
                         Manage user profiles, review KYC, and monitor account health
                     </p>
                 </div>
 
                 <div className="flex items-center gap-3">
-                    <Select
-                        value={dateRange}
-                        onValueChange={(v) => {
-                            setDateRange(v as DateRange);
+                    <AdminHeaderActions
+                        filterValue={dateRange}
+                        filterPlaceholder="Filter by Date"
+                        filterOptions={DATE_RANGE_OPTIONS.map((value) => ({ value, label: value }))}
+                        onFilterChange={(value) => {
+                            setDateRange(value as DateRange);
                             setPage(1);
                         }}
-                    >
-                        <SelectTrigger className="w-fit px-3 border-[#EAEAEA] bg-white rounded-lg !h-[42px] text-[14px]">
-                            <SelectValue placeholder="Filter by Date" />
-                        </SelectTrigger>
-                        <SelectContent className="bg-white border border-[#EAEAEA] rounded-md z-50">
-                            {DATE_RANGE_OPTIONS.map((v) => (
-                                <SelectItem key={v} value={v} className="text-[13px] cursor-pointer">
-                                    {v}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-
-                    <OnboardingButton
-                        label="Export"
-                        icon={<Upload className="w-4 h-4 text-white" />}
-                        onClick={exportCsv}
-                        className="my-0 max-w-[200px] lg:w-fit text-[14px] h-[42px]"
+                        onExport={exportCsv}
                     />
                 </div>
             </div>
@@ -236,26 +214,23 @@ export default function InvestorManagementPage() {
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <Select
+                        <AdminHeaderFilter
                             value={sortBy}
-                            onValueChange={(v) => {
-                                setSortBy(v as SortBy);
+                            placeholder="Sort investors"
+                            options={[
+                                { value: "joinedDate", label: "Joined date" },
+                                { value: "name", label: "Name" },
+                                { value: "wallet", label: "Wallet balance" },
+                            ]}
+                            onChange={(value) => {
+                                setSortBy(value as SortBy);
                                 setPage(1);
                             }}
-                        >
-                            <SelectTrigger className="w-[150px] h-10 text-sm" aria-label="Sort investors">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="joinedDate">Joined date</SelectItem>
-                                <SelectItem value="name">Name</SelectItem>
-                                <SelectItem value="wallet">Wallet balance</SelectItem>
-                            </SelectContent>
-                        </Select>
+                        />
 
                         <button
                             type="button"
-                            className="h-10 rounded-md border border-[#EAEAEA] px-3 text-sm"
+                            className="h-[42px] min-w-[150px] rounded-lg border border-[#EAEAEA] bg-white px-3 text-[14px] transition-colors hover:!bg-[#B9C65B] hover:!text-[#11110F]"
                             onClick={() => {
                                 setDescending((value) => !value);
                                 setPage(1);
@@ -268,25 +243,15 @@ export default function InvestorManagementPage() {
                 </div>
 
                 {/* Tabs */}
-                <div className="flex items-center gap-6 border-b border-[#EAEAEA] overflow-x-auto scrollbar-hide -mx-4">
-                    {TABS.map((value) => (
-                        <button
-                            key={value}
-                            type="button"
-                            onClick={() => {
-                                setTab(value);
-                                setPage(1);
-                            }}
-                            className={`py-4 px-4 text-[14px] font-medium transition-colors relative whitespace-nowrap shrink-0 cursor-pointer ${tab === value ? "text-[#7BA147]" : "text-[#858585] hover:text-[#11110F]"
-                                }`}
-                        >
-                            {value}
-                            {tab === value && (
-                                <span className="absolute bottom-0 left-0 w-full h-[2px] bg-[#7BA147] rounded-full" />
-                            )}
-                        </button>
-                    ))}
-                </div>
+                <AdminTabs
+                    options={TABS.map((value) => ({ value, label: value }))}
+                    value={tab}
+                    onChange={(value) => {
+                        setTab(value as (typeof TABS)[number]);
+                        setPage(1);
+                    }}
+                    className="-mx-4"
+                />
 
                 {/* Table Content */}
                 {isLoading ? (

@@ -87,14 +87,12 @@ export function HelpCenter() {
             {/* Hero Text Banner Header */}
             <div className="text-center mx-auto mb-10">
                 <h1
-                    className="text-[24px] md:text-[28px] text-[#1A1A1A] mb-3 tracking-tight"
-                    style={TYPOGRAPHY.heading}
+                    className="text-page-title text-[#1A1A1A] mb-3"
                 >
                     Hello, how can we help
                 </h1>
                 <p
-                    className="text-[14px] md:text-[16px] text-[#666666]"
-                    style={TYPOGRAPHY.body}
+                    className="text-page-subtitle text-[#666666]"
                 >
                     Find answers to common questions, browse our guides, or get in touch with our support team
                 </p>

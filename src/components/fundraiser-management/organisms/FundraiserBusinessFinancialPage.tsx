@@ -352,7 +352,7 @@ export function FundraiserBusinessFinancialPage({
             <div>
               <p className="text-sm text-[#858585]">Stage 2 of 5</p>
               <div className="mt-2 flex items-center gap-3">
-                <h1 className="text-2xl font-semibold">
+                <h1 className="text-page-title">
                   Business &amp; Financial Review
                 </h1>
                 <FundraiserStatusBadge

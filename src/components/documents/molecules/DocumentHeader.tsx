@@ -3,7 +3,6 @@
 import React from 'react'
 import { UploadCloud } from 'lucide-react'
 import { OnboardingButton } from '@/components/onboarding/molecules/OnboardingButton'
-import { TYPOGRAPHY } from '@/constants/styles'
 
 interface DocumentHeaderProps {
     onUploadClick?: () => void
@@ -15,10 +14,10 @@ export function DocumentHeader({ onUploadClick }: DocumentHeaderProps) {
 
             {/* Title Block Framework */}
             <div className="space-y-1">
-                <h1 className="text-[20px] lg:text-[28px] text-[#1F1F1F]" style={TYPOGRAPHY.heading}>
+                <h1 className="text-page-title text-[#1F1F1F]">
                     Document Management
                 </h1>
-                <p className="text-[14px] lg:text-[16px] text-[#505050]" style={TYPOGRAPHY.body}>
+                <p className="text-page-subtitle text-[#505050]">
                     Offering documents repository and status tracker.
                 </p>
             </div>
