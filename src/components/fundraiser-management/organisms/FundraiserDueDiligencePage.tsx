@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, LockKeyhole, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -13,15 +12,6 @@ import {
 import {
   dueDiligenceStageRoute,
   formatDate,
-  hasMockBusinessStageAccess,
-  hasMockBusinessStageInReview,
-  hasMockCommitteeStageApproved,
-  hasMockCommitteeStageRejected,
-  hasMockManagementStageAccess,
-  hasMockManagementStageApproved,
-  hasMockManagementStageInReview,
-  markMockBusinessStageInReview,
-  markMockManagementStageInReview,
   type AdminDueDiligenceStage,
   type DueDiligenceStageStatus,
 } from "@/services/adminFundraiserApplicationsService";
@@ -128,43 +118,6 @@ export function FundraiserDueDiligencePage({
   const router = useRouter();
   const query = useAdminFundraiserDueDiligence(applicationId);
   const startMutation = useAdminFundraiserDueDiligenceMutation(applicationId);
-  const [mockBusinessStageAccess, setMockBusinessStageAccess] = useState(false);
-  const [mockBusinessStageInReview, setMockBusinessStageInReview] =
-    useState(false);
-  const [mockManagementStageAccess, setMockManagementStageAccess] =
-    useState(false);
-  const [mockManagementStageInReview, setMockManagementStageInReview] =
-    useState(false);
-  const [mockManagementStageApproved, setMockManagementStageApproved] =
-    useState(false);
-  const [mockCommitteeStageApproved, setMockCommitteeStageApproved] =
-    useState(false);
-  const [mockCommitteeStageRejected, setMockCommitteeStageRejected] =
-    useState(false);
-
-  useEffect(() => {
-    const syncMockStageState = () => {
-      setMockBusinessStageAccess(hasMockBusinessStageAccess(applicationId));
-      setMockBusinessStageInReview(hasMockBusinessStageInReview(applicationId));
-      setMockManagementStageAccess(hasMockManagementStageAccess(applicationId));
-      setMockManagementStageInReview(
-        hasMockManagementStageInReview(applicationId),
-      );
-      setMockManagementStageApproved(
-        hasMockManagementStageApproved(applicationId),
-      );
-      setMockCommitteeStageApproved(
-        hasMockCommitteeStageApproved(applicationId),
-      );
-      setMockCommitteeStageRejected(
-        hasMockCommitteeStageRejected(applicationId),
-      );
-    };
-    syncMockStageState();
-    window.addEventListener("pageshow", syncMockStageState);
-    return () => window.removeEventListener("pageshow", syncMockStageState);
-  }, [applicationId]);
-
   if (query.isLoading) return <PipelineSkeleton />;
   if (query.isError || !query.data) {
     return (
@@ -187,129 +140,7 @@ export function FundraiserDueDiligencePage({
     );
   }
 
-  const pipeline = mockCommitteeStageApproved
-    ? {
-        ...query.data,
-        currentStage: "RegulatoryClearance" as const,
-        stages: query.data.stages.map((stage) =>
-          stage.key === "LegalCompliance" ||
-          stage.key === "BusinessFinancial" ||
-          stage.key === "Management" ||
-          stage.key === "InvestmentCommittee"
-            ? {
-                ...stage,
-                status: "Completed" as const,
-                decision: "Approved",
-                canStart: false,
-              }
-            : stage.key === "RegulatoryClearance"
-              ? { ...stage, status: "NotStarted" as const, canStart: true }
-              : { ...stage, status: "NotStarted" as const, canStart: false },
-        ),
-      }
-    : mockCommitteeStageRejected
-      ? {
-          ...query.data,
-          currentStage: "InvestmentCommittee" as const,
-          stages: query.data.stages.map((stage) =>
-            stage.key === "LegalCompliance" ||
-            stage.key === "BusinessFinancial" ||
-            stage.key === "Management"
-              ? {
-                  ...stage,
-                  status: "Completed" as const,
-                  decision: "Approved",
-                  canStart: false,
-                }
-              : stage.key === "InvestmentCommittee"
-                ? {
-                    ...stage,
-                    status: "Rejected" as const,
-                    decision: "Rejected",
-                    canStart: false,
-                  }
-                : { ...stage, status: "Locked" as const, canStart: false },
-          ),
-        }
-      : mockManagementStageApproved
-        ? {
-            ...query.data,
-            currentStage: "InvestmentCommittee" as const,
-            stages: query.data.stages.map((stage) =>
-              stage.key === "LegalCompliance" ||
-              stage.key === "BusinessFinancial" ||
-              stage.key === "Management"
-                ? {
-                    ...stage,
-                    status: "Completed" as const,
-                    decision: "Approved",
-                    canStart: false,
-                  }
-                : stage.key === "InvestmentCommittee"
-                  ? { ...stage, status: "NotStarted" as const, canStart: true }
-                  : {
-                      ...stage,
-                      status: "NotStarted" as const,
-                      canStart: false,
-                    },
-            ),
-          }
-        : mockManagementStageAccess
-          ? {
-              ...query.data,
-              currentStage: "Management" as const,
-              stages: query.data.stages.map((stage) =>
-                stage.key === "LegalCompliance" ||
-                stage.key === "BusinessFinancial"
-                  ? {
-                      ...stage,
-                      status: "Completed" as const,
-                      decision: "Approved",
-                      canStart: false,
-                    }
-                  : stage.key === "Management"
-                    ? {
-                        ...stage,
-                        status: mockManagementStageInReview
-                          ? ("InReview" as const)
-                          : ("NotStarted" as const),
-                        canStart: !mockManagementStageInReview,
-                      }
-                    : {
-                        ...stage,
-                        status: "NotStarted" as const,
-                        canStart: false,
-                      },
-              ),
-            }
-          : mockBusinessStageAccess
-            ? {
-                ...query.data,
-                currentStage: "BusinessFinancial" as const,
-                stages: query.data.stages.map((stage) =>
-                  stage.key === "LegalCompliance"
-                    ? {
-                        ...stage,
-                        status: "Completed" as const,
-                        decision: "Approved",
-                        canStart: false,
-                      }
-                    : stage.key === "BusinessFinancial"
-                      ? {
-                          ...stage,
-                          status: mockBusinessStageInReview
-                            ? ("InReview" as const)
-                            : ("NotStarted" as const),
-                          canStart: !mockBusinessStageInReview,
-                        }
-                      : {
-                          ...stage,
-                          status: "NotStarted" as const,
-                          canStart: false,
-                        },
-                ),
-              }
-            : query.data;
+  const pipeline = query.data;
 
   const currentStage =
     pipeline.stages.find((stage) => stage.key === pipeline.currentStage) ??
@@ -324,23 +155,6 @@ export function FundraiserDueDiligencePage({
   };
 
   const startStage = (stageKey: AdminDueDiligenceStage["key"]) => {
-    if (
-      (mockBusinessStageAccess && stageKey === "BusinessFinancial") ||
-      (mockManagementStageAccess && stageKey === "Management") ||
-      (mockManagementStageApproved && stageKey === "InvestmentCommittee") ||
-      (mockCommitteeStageApproved && stageKey === "RegulatoryClearance")
-    ) {
-      if (stageKey === "Management") {
-        markMockManagementStageInReview(applicationId);
-        setMockManagementStageInReview(true);
-      }
-      if (stageKey === "BusinessFinancial") {
-        markMockBusinessStageInReview(applicationId);
-        setMockBusinessStageInReview(true);
-      }
-      navigateToStage(stageKey);
-      return;
-    }
     startMutation.mutate(stageKey, {
       onSuccess: () => navigateToStage(stageKey),
     });

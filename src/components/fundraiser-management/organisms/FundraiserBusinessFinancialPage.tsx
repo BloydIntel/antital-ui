@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -11,10 +11,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-import {
-  BUSINESS_FINANCIAL_MOCK,
-  type BusinessFinancialMockDocument,
-} from "@/components/fundraiser-management/data/businessFinancialMock";
 import { ChangeReviewerDialog } from "@/components/fundraiser-management/molecules/ChangeReviewerDialog";
 import { DecisionDialog } from "@/components/fundraiser-management/molecules/DecisionDialog";
 import { DocumentPreviewDialog } from "@/components/fundraiser-management/molecules/DocumentPreviewDialog";
@@ -45,15 +41,21 @@ import type { FundraiserDocument } from "@/components/fundraiser-management/type
 import { useAdminFundraiserApplication } from "@/hooks/use-admin-fundraiser-applications";
 import {
   adminFundraiserApplicationsService,
-  markMockBusinessStageApproved,
   toFundraiserApplication,
 } from "@/services/adminFundraiserApplicationsService";
 
 type Tab = "financial" | "supporting" | "requests";
 type Action = "preview" | "download" | "approve" | "reject" | "replace";
+type BusinessFinancialDocument = {
+  id: string;
+  name: string;
+  status: "Pending" | "Approved" | "Rejected" | "Changes Requested";
+  requestedBy?: string;
+  previewUrl?: string;
+};
 
 const toDocument = (
-  document: BusinessFinancialMockDocument,
+  document: BusinessFinancialDocument,
 ): FundraiserDocument => ({
   id: document.id,
   name: document.name,
@@ -71,7 +73,7 @@ const toDocument = (
         : document.status === "Changes Requested"
           ? "Replacement Requested"
           : "Pending Review",
-  reviewerName: "Sarah Jenkins",
+  reviewerName: document.requestedBy,
   revisions:
     document.status === "Approved"
       ? [
@@ -92,7 +94,7 @@ function DocumentRow({
   onMenu,
   onAction,
 }: {
-  document: BusinessFinancialMockDocument;
+  document: BusinessFinancialDocument;
   menuOpen: boolean;
   onMenu: () => void;
   onAction: (action: Action) => void;
@@ -170,9 +172,7 @@ export function FundraiserBusinessFinancialPage({
 }) {
   const router = useRouter();
   const detailQuery = useAdminFundraiserApplication(applicationId);
-  const [documents, setDocuments] = useState<BusinessFinancialMockDocument[]>(
-    BUSINESS_FINANCIAL_MOCK.financialDocuments,
-  );
+  const [documents, setDocuments] = useState<BusinessFinancialDocument[]>([]);
   const [tab, setTab] = useState<Tab>("financial");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [selectedDocument, setSelectedDocument] =
@@ -200,19 +200,36 @@ export function FundraiserBusinessFinancialPage({
   const [approvalNoticeDismissed, setApprovalNoticeDismissed] = useState(false);
   const [approveReviewOpen, setApproveReviewOpen] = useState(false);
   const [changeReviewerOpen, setChangeReviewerOpen] = useState(false);
-  const [reviewer, setReviewer] = useState("Sarah Jenkins");
+  const [reviewer, setReviewer] = useState("Unassigned");
   const allDocuments = useMemo(
-    () => [...documents, ...BUSINESS_FINANCIAL_MOCK.supportingDocuments],
+    () => [...documents],
     [documents],
   );
   const visibleDocuments =
     tab === "financial"
       ? documents
-      : BUSINESS_FINANCIAL_MOCK.supportingDocuments;
+      : [];
   const application = useMemo(
     () => (detailQuery.data ? toFundraiserApplication(detailQuery.data) : null),
     [detailQuery.data],
   );
+  useEffect(() => {
+    if (!application) return;
+    setDocuments(application.documents.map((document) => ({
+      id: document.id,
+      name: document.name,
+      status:
+        document.reviewStatus === "Reviewed"
+          ? "Approved"
+          : document.reviewStatus === "Rejected"
+            ? "Rejected"
+            : document.reviewStatus === "Replacement Requested"
+              ? "Changes Requested"
+              : "Pending",
+      requestedBy: document.reviewerName,
+      previewUrl: document.previewUrl,
+    })));
+  }, [application]);
   const companySocials = application
     ? [
         { kind: "linkedin" as const, value: application.company.linkedin },
@@ -224,13 +241,14 @@ export function FundraiserBusinessFinancialPage({
     (document) => document.status === "Approved",
   ).length;
   const stageReady =
+    documents.length > 0 &&
     reviewedCount === documents.length &&
     memoStatus === "Submitted" &&
     !stageApproved;
 
   const updateStatus = (
     id: string,
-    status: BusinessFinancialMockDocument["status"],
+    status: BusinessFinancialDocument["status"],
     message: string,
     closeDialog = true,
   ) => {
@@ -244,7 +262,7 @@ export function FundraiserBusinessFinancialPage({
   };
 
   const openAction = (
-    document: BusinessFinancialMockDocument,
+    document: BusinessFinancialDocument,
     action: Action,
   ) => {
     setOpenMenuId(null);
@@ -343,7 +361,7 @@ export function FundraiserBusinessFinancialPage({
               </div>
               {stageApproved && (
                 <p className="mt-2 text-xs text-[#858585]">
-                  {reviewer} • Nov 10, 2026
+                  {reviewer}
                 </p>
               )}
             </div>
@@ -376,7 +394,7 @@ export function FundraiserBusinessFinancialPage({
           {!stageApproved && (
             <DueDiligenceStageToolbar
               reviewer={reviewer}
-              reviewers={["Sarah Jenkins", "Daniel Okafor"]}
+              reviewers={[]}
               onReviewerChange={setReviewer}
               onChangeReviewer={() => setChangeReviewerOpen(true)}
               onPreviousStage={() => window.history.back()}
@@ -498,7 +516,7 @@ export function FundraiserBusinessFinancialPage({
               )}
             </FundraiserStageDocumentsPanel>
             <FundraiserStageInvestmentMemo
-              title="Techhub Solutions — business &amp; financial review memo"
+              title={`${application.companyName} — business & financial review memo`}
               status={memoStatus === "Submitted" ? "Submitted" : "Not Started"}
               reviewer={memoStatus === "Submitted" ? reviewer : undefined}
               actionLabel={memoStatus === "Submitted" ? "View" : "Start"}
@@ -516,7 +534,7 @@ export function FundraiserBusinessFinancialPage({
             />
             <FundraiserStageAuditTrail
               maxHeight="max-h-[520px]"
-              events={BUSINESS_FINANCIAL_MOCK.auditTrail}
+              events={[]}
             />
           </div>
         </div>
@@ -593,8 +611,8 @@ export function FundraiserBusinessFinancialPage({
       />
       <InvestmentMemoDialog
         open={memoOpen}
-        defaultTitle="Techhub Solutions — business & financial review memo"
-        reviewers={["Sarah Jenkins", "Daniel Okafor"]}
+        defaultTitle={`${application.companyName} — business & financial review memo`}
+        reviewers={[]}
         onClose={() => setMemoOpen(false)}
         onSaveDraft={() => {
           setMemoOpen(false);
@@ -611,7 +629,7 @@ export function FundraiserBusinessFinancialPage({
         open={memoViewOpen}
         companyName={application.companyName}
         reviewer={reviewer}
-        memoTitle="Techhub Solutions — financial review memo"
+        memoTitle={`${application.companyName} — financial review memo`}
         onClose={() => setMemoViewOpen(false)}
       />
       <ApproveLegalReviewDialog
@@ -621,7 +639,6 @@ export function FundraiserBusinessFinancialPage({
         onClose={() => setApproveReviewOpen(false)}
         onConfirm={() => {
           setStageApproved(true);
-          markMockBusinessStageApproved(applicationId);
           setApprovalNoticeDismissed(false);
           setFeedback("Business & Financial Review approved.");
         }}
@@ -631,7 +648,7 @@ export function FundraiserBusinessFinancialPage({
         stageName="Business & Financial Review"
         companyName={application.companyName}
         currentReviewer={reviewer}
-        reviewers={["Sarah Jenkins", "Daniel Okafor"]}
+        reviewers={[]}
         onClose={() => setChangeReviewerOpen(false)}
         onConfirm={(nextReviewer) => {
           setReviewer(nextReviewer);

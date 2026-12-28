@@ -23,7 +23,8 @@ import {
   type FundraiserStatus,
   type IntakeStatus,
 } from "@/services/adminFundraiserApplicationsService";
-import type { FundraiserManagementView } from "@/data/fundraiserManagementMock";
+
+type FundraiserManagementView = "intakeReview" | "fundraisers";
 
 const PAGE_SIZE = 7;
 const intakeStatusTabs: Array<{ label: string; value: IntakeStatus }> = [

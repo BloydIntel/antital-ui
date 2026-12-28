@@ -499,7 +499,7 @@ const sidebarMenuButtonVariants = cva(
         outline: "bg-background shadow-[0_0_0_1px_hsl(var(--sidebar-border))]",
       },
       size: {
-        default: "h-12 font-['DM_Sans'] text-[16px]",
+        default: "h-12 font-dm-sans text-[16px]",
         sm: "h-7 text-xs",
         lg: "h-12 text-sm",
       },

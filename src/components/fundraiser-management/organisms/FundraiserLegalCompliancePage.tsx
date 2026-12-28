@@ -49,7 +49,6 @@ import {
 } from "@/hooks/use-admin-fundraiser-applications";
 import {
   adminFundraiserApplicationsService,
-  markMockLegalStageApproved,
   toFundraiserApplication,
 } from "@/services/adminFundraiserApplicationsService";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -57,9 +56,6 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 interface FundraiserLegalCompliancePageProps {
   applicationId: string;
 }
-
-const MOCK_DOCUMENT_REVIEW = true;
-const MOCK_PITCH_DECK_REVISION_ID = 990001;
 
 type DocumentTab = "legal" | "supporting" | "requests";
 
@@ -74,16 +70,7 @@ const legalNames = [
   "Prospectus / Offering Disclosure",
 ];
 
-const reviewers = [
-  "Daniel Okafor",
-  "Sarah Jenkins",
-  "Olise Pietro",
-  "Aisha Bello",
-];
-const MOCK_NOT_STARTED_DOCUMENT_IDS = new Set([
-  "pitchDeck",
-  "cacRegistrationCertificate",
-]);
+const reviewers: string[] = [];
 
 function StatusBadge({ status }: { status: string }) {
   return <FundraiserStatusBadge status={status} variant="stage" />;
@@ -91,7 +78,7 @@ function StatusBadge({ status }: { status: string }) {
 
 type DocumentAction = "preview" | "download" | "approve" | "reject" | "replace";
 
-interface MockDocumentRequest {
+interface DocumentRequest {
   id: string;
   document: string;
   status: string;
@@ -99,6 +86,7 @@ interface MockDocumentRequest {
   action?: "view";
 }
 
+/* Removed legacy document request fixture:
 const MOCK_DOCUMENT_REQUEST_VIEW: DocumentRequestViewData = {
   title: "CAC Certificate of Incorporation",
   status: "Reviewed",
@@ -128,16 +116,16 @@ const MOCK_DOCUMENT_REQUEST_VIEW: DocumentRequestViewData = {
     "The CAC Registration Certificate has been reviewed and verified. The document is satisfactory, and all required details are present. No further changes or additional documentation are required at this stage.",
   reviewerName: "Temi Adisa",
   reviewedAt: "Just Now",
-};
+}; */
 
 function DocumentRequestRows({
   requests,
   onCancel,
   onView,
 }: {
-  requests: MockDocumentRequest[];
-  onCancel: (request: MockDocumentRequest) => void;
-  onView: (request: MockDocumentRequest) => void;
+  requests: DocumentRequest[];
+  onCancel: (request: DocumentRequest) => void;
+  onView: (request: DocumentRequest) => void;
 }) {
   return (
     <div className="overflow-hidden rounded-lg border border-[#E7E7E7]">
@@ -350,7 +338,7 @@ export function FundraiserLegalCompliancePage({
     readOnly: boolean;
   } | null>(null);
   const [selectedDocumentRequest, setSelectedDocumentRequest] =
-    useState<MockDocumentRequest | null>(null);
+    useState<DocumentRequest | null>(null);
   const [selectedDocumentRequestView, setSelectedDocumentRequestView] =
     useState<DocumentRequestViewData | null>(null);
 
@@ -400,21 +388,7 @@ export function FundraiserLegalCompliancePage({
               .includes(name.toLowerCase().slice(0, 10)),
           ) || !document.name.toLowerCase().includes("support"),
       ) ?? [];
-    if (process.env.NODE_ENV === "production") return documents;
-
-    // Temporary local fixture for testing the initial Legal & Compliance state.
-    return documents.map((document) =>
-      MOCK_NOT_STARTED_DOCUMENT_IDS.has(document.id)
-        ? {
-            ...document,
-            reviewStatus: "Pending Review" as const,
-            reviewedAt: undefined,
-            reviewerName: undefined,
-            reviewerRole: undefined,
-            internalNotes: undefined,
-          }
-        : document,
-    );
+    return documents;
   }, [application]);
   const supportingDocuments = useMemo(() => {
     const legalDocumentIds = new Set(
@@ -432,72 +406,8 @@ export function FundraiserLegalCompliancePage({
       document.reviewStatus === "Reviewed",
   ).length;
   const memoSubmitted = memoStatus === "Submitted";
-  const documentRequests: MockDocumentRequest[] =
-    process.env.NODE_ENV === "production"
-      ? []
-      : [
-          {
-            id: "mock-request-shareholding",
-            document: "Shareholding Agreement",
-            status: "Not Uploaded",
-            reviewer: "Olise Pietro",
-          },
-          {
-            id: "mock-request-memorandum",
-            document: "Memorandum Articles 2026",
-            status: "Not Uploaded",
-            reviewer: "Olise Pietro",
-          },
-          {
-            id: "mock-request-cac-certificate",
-            document: "CAC Certificate of Incorporation",
-            status: "Reviewed",
-            reviewer: "Olise Pietro",
-            action: "view",
-          },
-        ];
-  const changeRequests: ChangeRequestDialogRequest[] =
-    process.env.NODE_ENV === "production"
-      ? []
-      : [
-          {
-            id: "ICR-839837",
-            type: "Clarification",
-            date: "Oct 12, 2026",
-            time: "1:00 PM",
-            status: "Open",
-            requestedBy: "Amina Liman",
-            stage: "Legal Review",
-            details:
-              "Please clarify the registration details and provide the supporting explanation requested by the Legal Review team.",
-          },
-          {
-            id: "ICR-839837",
-            type: "Reassessment",
-            date: "Oct 12, 2026",
-            time: "1:00 PM",
-            status: "Open",
-            requestedBy: "Amina Liman",
-            stage: "Legal Review",
-            details:
-              "Please reassess the submitted information and confirm the updated supporting evidence for this review.",
-          },
-          {
-            id: "ICR-839837",
-            type: "Additional Document",
-            date: "Oct 12, 2026",
-            time: "1:00 PM",
-            status: "Closed",
-            requestedBy: "Amina Liman",
-            stage: "Legal Review",
-            details:
-              "Please provide the additional document requested during the Legal Review.",
-            response:
-              "The requested document has been provided and is ready for review.",
-            responseBy: "Temi Adisa",
-            responseDate: "Just Now",
-          },
-        ];
+  const documentRequests: DocumentRequest[] = [];
+  const changeRequests: ChangeRequestDialogRequest[] = [];
 
   if (detailQuery.isLoading || pipelineQuery.isLoading)
     return <DetailSkeleton />;
@@ -596,21 +506,6 @@ export function FundraiserLegalCompliancePage({
     document: FundraiserDocument,
     internalNote: string,
   ) => {
-    if (MOCK_DOCUMENT_REVIEW) {
-      setRejectedDocumentIds((current) => new Set(current).add(document.id));
-      setApprovedDocumentIds((current) => {
-        const next = new Set(current);
-        next.delete(document.id);
-        return next;
-      });
-      setReplacementDocumentIds((current) => {
-        const next = new Set(current);
-        next.delete(document.id);
-        return next;
-      });
-      setFeedback(`${document.name} rejected.`);
-      return;
-    }
     await mutations.rejectDocument.mutateAsync({
       documentKey: document.id,
       internalNotes: internalNote,
@@ -622,41 +517,6 @@ export function FundraiserLegalCompliancePage({
     internalNote: string,
     replacementRequested = false,
   ) => {
-    if (MOCK_DOCUMENT_REVIEW) {
-      if (replacementRequested) {
-        setReplacementDocumentIds((current) =>
-          new Set(current).add(document.id),
-        );
-        setApprovedDocumentIds((current) => {
-          const next = new Set(current);
-          next.delete(document.id);
-          return next;
-        });
-        setRejectedDocumentIds((current) => {
-          const next = new Set(current);
-          next.delete(document.id);
-          return next;
-        });
-      } else {
-        setApprovedDocumentIds((current) => new Set(current).add(document.id));
-        setRejectedDocumentIds((current) => {
-          const next = new Set(current);
-          next.delete(document.id);
-          return next;
-        });
-        setReplacementDocumentIds((current) => {
-          const next = new Set(current);
-          next.delete(document.id);
-          return next;
-        });
-      }
-      setFeedback(
-        replacementRequested
-          ? `Replacement requested for ${document.name}.`
-          : `${document.name} approved.`,
-      );
-      return;
-    }
     const result = replacementRequested
       ? await mutations.requestReplacement.mutateAsync({
           documentKey: document.id,
@@ -728,7 +588,6 @@ export function FundraiserLegalCompliancePage({
             disabled={!stageApproved && !stageReady}
             onClick={() => {
               if (stageApproved) {
-                markMockLegalStageApproved(applicationId);
                 router.push(`/fundraiser-management/due-diligence/${applicationId}/business-financial`);
               }
               else setApproveReviewOpen(true);
@@ -815,14 +674,14 @@ export function FundraiserLegalCompliancePage({
               <FundraiserStageRequestsPanel
                 documentRequestCount={documentRequests.length}
                 changeRequestCount={changeRequests.length}
-                documentContent={<DocumentRequestRows requests={documentRequests} onCancel={(request) => setSelectedDocumentRequest(request)} onView={() => setSelectedDocumentRequestView(MOCK_DOCUMENT_REQUEST_VIEW)} />}
+                documentContent={<DocumentRequestRows requests={documentRequests} onCancel={(request) => setSelectedDocumentRequest(request)} onView={() => setSelectedDocumentRequestView(null)} />}
                 changeContent={<ChangeRequestRows requests={changeRequests} onAction={(request) => setSelectedChangeRequest({ request, readOnly: request.status === "Closed" })} />}
                 onRequestMoreDocuments={() => setDecisionType("information")}
               />
             )}
             {tab !== "requests" && <div className="px-4 pb-4"><FundraiserRequestMoreDocumentsButton onClick={() => setDecisionType("information")} /></div>}
           </FundraiserStageDocumentsPanel>
-          <FundraiserStageInvestmentMemo title={memoStarted ? "Techhub Solutions — legal review memo" : "—"} status={memoSubmitted ? "Submitted" : memoStarted ? "In Review" : "Not Started"} reviewer={memoStarted ? reviewer : undefined} actionLabel={memoSubmitted ? "View" : "Start"} onAction={() => memoSubmitted ? setMemoViewOpen(true) : setInvestmentMemoOpen(true)} />
+          <FundraiserStageInvestmentMemo title={memoStarted ? `${application.companyName} — legal review memo` : "—"} status={memoSubmitted ? "Submitted" : memoStarted ? "In Review" : "Not Started"} reviewer={memoStarted ? reviewer : undefined} actionLabel={memoSubmitted ? "View" : "Start"} onAction={() => memoSubmitted ? setMemoViewOpen(true) : setInvestmentMemoOpen(true)} />
           <FundraiserStageReviewNotes value={note} onChange={setNote} onSave={() => void saveNote()} disabled={!note.trim()} />
           <FundraiserStageAuditTrail events={application.auditTrail} />
         </div>
@@ -845,8 +704,6 @@ export function FundraiserLegalCompliancePage({
         onReviewed={handleReviewed}
         onRejected={handleRejected}
         onAccessDocumentRevision={async (document, revision) => {
-          if (revision.id === MOCK_PITCH_DECK_REVISION_ID)
-            return document.previewUrl;
           const access =
             await adminFundraiserApplicationsService.accessDocumentRevision(
               applicationId,
@@ -879,7 +736,6 @@ export function FundraiserLegalCompliancePage({
         onClose={() => setApproveReviewOpen(false)}
         onConfirm={() => {
           setStageApproved(true);
-          markMockLegalStageApproved(applicationId);
           setApprovalNoticeDismissed(false);
           setFeedback("Legal & Compliance Review approved.");
         }}
@@ -953,7 +809,7 @@ export function FundraiserLegalCompliancePage({
               documentKey: documentId,
               internalNotes: note,
             });
-            if (MOCK_DOCUMENT_REVIEW && documentId) {
+            if (false && documentId) {
               setReplacementDocumentIds((current) =>
                 new Set(current).add(documentId),
               );

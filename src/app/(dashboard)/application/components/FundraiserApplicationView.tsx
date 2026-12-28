@@ -69,7 +69,7 @@ export function FundraiserApplicationView() {
                         applicationReference={viewModel.applicationReference}
                         submissionDateLabel={formatDisplayDate(viewModel.submissionDate)}
                         status={viewModel.status}
-                        onCreateFundraise={() => router.push("/campaigns")}
+                        onCreateFundraise={() => router.push("/campaigns/create")}
                     />
 
                     <KycVerificationCard
