@@ -1,7 +1,6 @@
 "use client"
 
 import { FileText, Download } from 'lucide-react'
-import { TYPOGRAPHY } from '@/constants/styles'
 import { OnboardingButton } from '../onboarding/molecules/OnboardingButton'
 
 interface AnalyticsHeaderProps {
@@ -12,10 +11,10 @@ export function AnalyticsHeader({ exportDisabled = true }: AnalyticsHeaderProps)
     return (
         <div className="w-full bg-transparent py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 font-sans border-b border-[#F4F5F7] mb-6">
             <div className="space-y-1">
-                <h1 className="text-[20px] lg:text-[28px] text-[#1F1F1F]" style={TYPOGRAPHY.heading}>
+                <h1 className="text-page-title text-[#1F1F1F]">
                     Advanced Analytics
                 </h1>
-                <p className="text-[14px] lg:text-[16px] text-[#505050]" style={TYPOGRAPHY.body}>
+                <p className="text-page-subtitle text-[#505050]">
                     Comprehensive campaign performance and performance insights.
                 </p>
             </div>

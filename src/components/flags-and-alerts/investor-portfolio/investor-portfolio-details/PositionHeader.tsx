@@ -54,7 +54,7 @@ export function PositionHeader({
 
                     <div>
                         <div className="flex flex-col lg:flex-row items-center gap-2 flex-wrap">
-                            <h1 className="text-[24px] font-medium text-[#11110F]">{title}</h1>
+                            <h1 className="text-page-title text-[#11110F]">{title}</h1>
                             <div className="space-x-4">
                                 <span className="bg-[#FCFCFC] border border-[#EAEAEA] text-[#137333] text-[12px] px-2 py-1 rounded-md">
                                     {status}

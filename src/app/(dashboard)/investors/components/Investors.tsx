@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { InboxFeed } from '@/components/investors/molecules/InboxFeed'
 import { QIIParticipation } from '@/components/investors/molecules/QIIParticipation'
 import { ResponseAnalytics } from '@/components/investors/molecules/ResponseAnalytics'
-import { TYPOGRAPHY } from '@/constants/styles'
 import {
     useFundraiserInvestorAnalytics,
     useFundraiserInvestorMessages,
@@ -57,10 +56,10 @@ export default function Investors() {
     return (
         <div>
             <div>
-                <h1 className="text-[20px] lg:text-[28px] text-[#1F1F1F]" style={TYPOGRAPHY.heading}>
+                <h1 className="text-page-title text-[#1F1F1F]">
                     Investors
                 </h1>
-                <p className="text-[14px] lg:text-[16px] text-[#505050]" style={TYPOGRAPHY.body}>
+                <p className="text-page-subtitle text-[#505050]">
                     Interact with investors
                 </p>
             </div>

@@ -73,7 +73,7 @@ export function ProfileHeader({
                     {/* Meta info */}
                     <div>
                         <div className="flex items-center gap-2.5">
-                            <h1 className="text-[24px] font-medium text-[#11110F]">
+                            <h1 className="text-page-title text-[#11110F]">
                                 {name}
                             </h1>
                             {isInvestorManagement ? (

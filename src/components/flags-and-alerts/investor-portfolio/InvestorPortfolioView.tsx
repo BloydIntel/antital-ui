@@ -105,7 +105,7 @@ export function InvestorPortfolioView({
 
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <h1 className="text-[28px] font-medium text-[#11110F] tracking-tight">
+                        <h1 className="text-page-title text-[#11110F]">
                             Full Portfolio: {investorName}
                         </h1>
                         <p className="text-[16px] text-[#505050] mt-0.5">

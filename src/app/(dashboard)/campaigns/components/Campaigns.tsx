@@ -39,8 +39,8 @@ export default function Campaign() {
         <div>
             <div className="flex items-start justify-between gap-6">
                 <div>
-                    <h1 className="text-[20px] lg:text-[24px] text-[#1F1F1F]" style={TYPOGRAPHY.heading}>My Campaigns</h1>
-                    <p className="text-[14px] lg:text-[16px] text-[#505050]" style={TYPOGRAPHY.body}>Every campaign for your company, from draft to completion</p>
+                    <h1 className="text-page-title text-[#1F1F1F]">My Campaigns</h1>
+                    <p className="text-page-subtitle text-[#505050]">Every campaign for your company, from draft to completion</p>
                 </div>
                 <button type="button" onClick={() => router.push("/campaigns/create")} disabled={!canCreateCampaign} className="hidden lg:inline-flex h-11 shrink-0 items-center gap-3 rounded-lg bg-[#385F57] px-6 text-[15px] font-medium text-white hover:bg-[#2F514A] disabled:cursor-not-allowed disabled:opacity-50"><Plus className="h-5 w-5" />Create Campaign</button>
             </div>

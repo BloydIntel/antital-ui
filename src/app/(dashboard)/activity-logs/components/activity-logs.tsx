@@ -144,8 +144,8 @@ export function ActivityLogs() {
 
       <section className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
         <div>
-          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.02em] text-[#1F1F1F]">Activity Logs</h1>
-          <p className="mt-1 text-base text-[#5F625F]">View operational events, user activities, financial updates, compliance alerts and system logs.</p>
+          <h1 className="text-page-title text-[#1F1F1F]">Activity Logs</h1>
+          <p className="text-page-subtitle mt-1 text-[#5F625F]">View operational events, user activities, financial updates, compliance alerts and system logs.</p>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row">
           <Select value={priority} onValueChange={updateFilter(setPriority)}>

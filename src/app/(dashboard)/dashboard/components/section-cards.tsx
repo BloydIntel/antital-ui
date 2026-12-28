@@ -75,7 +75,7 @@ function SummaryCard({
           {/* Bottom Content Area */}
           <div className="space-y-2">
             <p className={cn(
-              "text-[16px] uppercase font-medium tracking-wider leading-none",
+              "admin-card-label",
               isPrimary ? "text-[#F4F5F7]" : "text-[#555555]"
             )}
               style={TYPOGRAPHY.body}
@@ -83,7 +83,7 @@ function SummaryCard({
               {title}
             </p>
             <h3 className={cn(
-              "text-[28px] font-bold leading-none tracking-tight",
+              "admin-card-value",
               isPrimary ? "text-white" : "text-[#1A1C1E]",
               isLoading && "animate-pulse opacity-60"
             )}

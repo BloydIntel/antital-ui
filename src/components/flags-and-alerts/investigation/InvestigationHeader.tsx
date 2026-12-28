@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, LockKeyhole } from "lucide-react";
 import { OnboardingButton } from "@/components/onboarding/molecules/OnboardingButton";
-import { TYPOGRAPHY } from "@/constants/styles";
 
 interface InvestigationHeaderProps {
     flagId: string;
@@ -28,7 +27,7 @@ export function InvestigationHeader({
 
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-[24px] md:text-[28px] text-[#1B1B1B]" style={TYPOGRAPHY.body}>
+                    <h1 className="text-page-title text-[#1B1B1B]">
                         Investigation: {flagId}
                     </h1>
                     <p className="text-[14px] text-[#505050] mt-0.5">{title}</p>

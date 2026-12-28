@@ -100,7 +100,7 @@ export function NavMain({
                               )}
                             />
                           )}
-                          <span className={cn("text-[16px]", isLocked && "text-[#EAEAEA]")}>
+                          <span className={cn("text-ui-label", isLocked && "text-[#EAEAEA]")}>
                             {item.title}
                           </span>
                         </Link>
@@ -155,7 +155,7 @@ export function NavMain({
                         )}
                       />
                     )}
-                    <span className={cn("text-[16px]", isLocked && "text-[#EAEAEA]")}>
+                    <span className={cn("text-ui-label", isLocked && "text-[#EAEAEA]")}>
                       {logoutMutation.isPending ? "Logging out…" : item.title}
                     </span>
                   </SidebarMenuButton>
@@ -183,7 +183,7 @@ export function NavMain({
                           )}
                         />
                       )}
-                      <span className={cn("text-[16px]", isLocked && "text-[#EAEAEA]")}>
+                      <span className={cn("text-ui-label", isLocked && "text-[#EAEAEA]")}>
                         {item.title}
                       </span>
                     </Link>

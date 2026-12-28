@@ -39,17 +39,17 @@ export function FundingProgress({
     return (
         <Card className="w-full border-[#EAEAEA] shadow-none rounded-md bg-white overflow-hidden px-6 py-4">
             <CardHeader className="flex flex-row items-center justify-between p-0 space-y-0">
-                <CardTitle className="text-[16px] text-[#051635]" style={{ ...TYPOGRAPHY.body, fontWeight: 600 }}>
+                <CardTitle className="admin-section-title text-[#051635]">
                     Funding Progress
                 </CardTitle>
-                <div className="flex items-center gap-4 text-xs font-medium">
+                <div className="admin-table flex items-center gap-4 font-medium">
                     <div className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 rounded-full bg-[#7D8A26]" />
-                        <span className="text-[#051635] tex-[14px]" style={TYPOGRAPHY.body}>Raised</span>
+                        <span className="text-[#051635]">Raised</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                         <span className="w-2.5 h-2.5 rounded-full bg-[#EDF1D6]" />
-                        <span className="text-[#051635] text-[14px]" style={TYPOGRAPHY.body}>Target</span>
+                        <span className="text-[#051635]">Target</span>
                     </div>
                 </div>
             </CardHeader>
@@ -82,19 +82,19 @@ export function FundingProgress({
 
                     <div className="space-y-6 w-full">
                         <div>
-                            <h2 className="text-[28px] tracking-tight text-[#1B1B1B] leading-none" style={TYPOGRAPHY.heading}>
+                            <h2 className="admin-card-value text-[#1B1B1B]">
                                 {isLoading ? "₦0" : formatToMillions(raisedAmount)}
                             </h2>
-                            <p className="text-[16px] text-[#505050] mt-2">
+                            <p className="admin-section-description text-[#505050] mt-2">
                                 of {formatToMillions(targetAmount)} funding target
                             </p>
                         </div>
 
                         <div className="space-y-4">
                             <div className="space-y-1.5">
-                                <div className="flex justify-between text-[14px] text-[#505050]" style={TYPOGRAPHY.body} >
+                                <div className="admin-table flex justify-between text-[#505050]" >
                                     <span>Minimum threshold reached</span>
-                                    <span className="font-medium text-[16px] text-[#505050]">{formatToMillions(minimumThreshold)}</span>
+                                    <span className="admin-table-primary font-medium text-[#505050]">{formatToMillions(minimumThreshold)}</span>
                                 </div>
                                 <div className="w-full h-2 bg-[#EFF3E4] rounded-full overflow-hidden">
                                     <div
@@ -112,9 +112,9 @@ export function FundingProgress({
                             </div>
 
                             <div className="space-y-1.5">
-                                <div className="flex justify-between text-[14px] text-[#505050]" style={TYPOGRAPHY.body} >
+                                <div className="admin-table flex justify-between text-[#505050]" >
                                     <span>Maximum cap</span>
-                                    <span className="font-medium text-[16px] text-[#505050]">{formatToMillions(targetAmount)}</span>
+                                    <span className="admin-table-primary font-medium text-[#505050]">{formatToMillions(targetAmount)}</span>
                                 </div>
                                 <div className="w-full h-2 bg-[#EFF3E4] rounded-full overflow-hidden">
                                     <div
@@ -129,18 +129,18 @@ export function FundingProgress({
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 bg-[#F4F5F7] p-3 text-center md:text-left" style={TYPOGRAPHY.body}>
                     <div className="border-b lg:border-b-0 lg:border-r pb-2 lg:pb-0 border-[#A8A8A8]">
-                        <p className="text-[14px] text-[#858585] tracking-wider">Minimum threshold</p>
-                        <p className="text-sm md:text-base font-medium text-[#2C2C2C] mt-0.5">
+                        <p className="admin-section-description text-[#858585] tracking-wider">Minimum threshold</p>
+                        <p className="admin-table-primary font-medium text-[#2C2C2C] mt-0.5">
                             ₦{new Intl.NumberFormat("en-NG").format(minimumThreshold)}
                         </p>
                     </div>
                     <div className="border-b lg:border-b-0 lg:border-r py-2 lg:py-0 border-[#A8A8A8] md:pl-6">
-                        <p className="text-[14px] text-[#858585] tracking-wider">Current velocity</p>
-                        <p className="text-sm md:text-base font-medium text-[#2C2C2C] mt-0.5">{currentVelocity}</p>
+                        <p className="admin-section-description text-[#858585] tracking-wider">Current velocity</p>
+                        <p className="admin-table-primary font-medium text-[#2C2C2C] mt-0.5">{currentVelocity}</p>
                     </div>
                     <div className="md:pl-6 pt-2 lg:pt-0">
-                        <p className="text-[14px] text-[#858585] tracking-wider">Confidence rate</p>
-                        <p className="text-sm md:text-base font-medium text-[#2C2C2C] mt-0.5">{confidenceRate}%</p>
+                        <p className="admin-section-description text-[#858585] tracking-wider">Confidence rate</p>
+                        <p className="admin-table-primary font-medium text-[#2C2C2C] mt-0.5">{confidenceRate}%</p>
                     </div>
                 </div>
             </CardContent>

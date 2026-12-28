@@ -23,8 +23,8 @@ export function InvestorTable({
                 <OnboardingButton
                     label="View Profile"
                     variant="plain"
+                    size="table-action"
                     onClick={() => onViewProfile(investor)}
-                    className="my-0 max-w-[150px] !py-1.5 !px-4 text-[14px] font-normal"
                 />
             );
         }
@@ -34,8 +34,8 @@ export function InvestorTable({
                 <OnboardingButton
                     label="Review Document"
                     variant="plain"
+                    size="table-action"
                     onClick={() => onReviewDocument(investor)}
-                    className="my-0 max-w-[150px] !py-1.5 !px-4 text-[14px] font-normal"
                 />
             );
         }
@@ -44,36 +44,36 @@ export function InvestorTable({
             <OnboardingButton
                 label="Review Case"
                 variant="plain"
+                size="table-action"
                 onClick={() => onReviewCase(investor)}
-                className="my-0 max-w-[150px] !py-1.5 !px-4 text-[14px] font-normal"
             />
         );
     };
 
     return (
         <div className="overflow-x-auto scrollbar-hide">
-            <table className="w-full text-left text-[14px] border-collapse">
+            <table className="admin-table w-full text-left border-collapse">
                 <thead>
-                    <tr className="border-b border-[#EAEAEA] text-[#858585] font-normal">
-                        <th className="py-3.5 px-4 font-normal whitespace-nowrap">Investor</th>
-                        <th className="py-3.5 px-4 font-normal whitespace-nowrap text-right">Wallet Balance</th>
-                        <th className="py-3.5 px-4 font-normal whitespace-nowrap text-center">Joined Date</th>
-                        <th className="py-3.5 px-4 font-normal whitespace-nowrap text-center">Status</th>
-                        <th className="py-3.5 px-4 font-normal whitespace-nowrap text-center">Action</th>
+                    <tr className="admin-table-header border-b border-[#EAEAEA] text-[#858585]">
+                        <th className="admin-table-header-cell">Investor</th>
+                        <th className="admin-table-header-cell text-right">Wallet Balance</th>
+                        <th className="admin-table-header-cell text-center">Joined Date</th>
+                        <th className="admin-table-header-cell text-center">Status</th>
+                        <th className="admin-table-header-cell text-center">Action</th>
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EAEAEA] text-[#2C2C2C]">
                     {investors.map((investor) => (
                         <tr key={investor.id} className="hover:bg-[#FAFAFA]/60">
                             {/* Investor Identity Column */}
-                            <td className="py-4 px-4 whitespace-nowrap">
+                            <td className="admin-table-cell whitespace-nowrap">
                                 <div className="flex items-center gap-3">
                                     <div className="w-10 h-10 rounded-full bg-[#EAEAEA] text-[#1B1B1B] font-medium flex items-center justify-center text-[16px] shrink-0">
                                         {investor.initials}
                                     </div>
                                     <div className="space-y-2">
-                                        <p className="text-[#11110F] text-[14px]">{investor.name}</p>
-                                        <p className="text-[14px] text-[#858585]">
+                                        <p className="admin-table-primary text-[#11110F]">{investor.name}</p>
+                                        <p className="admin-table-meta text-[#858585]">
                                             {investor.id} • {investor.email}
                                         </p>
                                     </div>
@@ -81,22 +81,22 @@ export function InvestorTable({
                             </td>
 
                             {/* Wallet Balance */}
-                            <td className="py-4 px-4 text-right text-[#11110F] text-[14px] whitespace-nowrap">
+                            <td className="admin-table-cell text-right text-[#11110F] text-[14px] whitespace-nowrap">
                                 {investor.walletBalance}
                             </td>
 
                             {/* Joined Date */}
-                            <td className="py-4 px-4 text-[#505050] text-[14px] whitespace-nowrap text-center">
+                            <td className="admin-table-cell text-[#505050] text-[14px] whitespace-nowrap text-center">
                                 {investor.joinedDate}
                             </td>
 
                             {/* Status */}
-                            <td className="py-4 px-4 whitespace-nowrap text-center">
+                            <td className="admin-table-cell whitespace-nowrap text-center">
                                 <InvestorStatusBadge status={investor.status} />
                             </td>
 
                             {/* Action Button */}
-                            <td className="py-4 px-4 whitespace-nowrap text-center">
+                            <td className="admin-table-cell whitespace-nowrap text-center">
                                 <div className="flex justify-center">
                                     {renderActionButton(investor)}
                                 </div>

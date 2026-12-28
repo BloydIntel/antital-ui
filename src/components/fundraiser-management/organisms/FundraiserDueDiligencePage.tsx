@@ -183,7 +183,7 @@ export function FundraiserDueDiligencePage({
             </span>
             <div>
               <div className="flex flex-wrap items-center gap-3">
-                <h1 className="text-2xl font-semibold text-[#252525]">
+                <h1 className="text-page-title text-[#252525]">
                   {pipeline.company.name}
                 </h1>
                 <Badge

@@ -35,7 +35,7 @@ export function ReviewCaseHeader({ user, investorId, onEscalateStr, onLiftSuspen
                 </div>
                 <div>
                     <div className="flex items-center gap-2.5">
-                        <h1 className="text-[24px]" style={TYPOGRAPHY.heading}>{user.name}</h1>
+                        <h1 className="text-page-title">{user.name}</h1>
                         <span className="text-xs px-2.5 py-0.5 rounded-md bg-[#FCFCFC] border border-[#EAEAEA] text-[#D4001A] font-medium">
                             {user.status}
                         </span>
