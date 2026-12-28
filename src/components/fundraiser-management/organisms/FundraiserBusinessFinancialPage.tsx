@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -213,6 +213,23 @@ export function FundraiserBusinessFinancialPage({
     () => (detailQuery.data ? toFundraiserApplication(detailQuery.data) : null),
     [detailQuery.data],
   );
+  useEffect(() => {
+    if (!application) return;
+    setDocuments(application.documents.map((document) => ({
+      id: document.id,
+      name: document.name,
+      status:
+        document.reviewStatus === "Reviewed"
+          ? "Approved"
+          : document.reviewStatus === "Rejected"
+            ? "Rejected"
+            : document.reviewStatus === "Replacement Requested"
+              ? "Changes Requested"
+              : "Pending",
+      requestedBy: document.reviewerName,
+      previewUrl: document.previewUrl,
+    })));
+  }, [application]);
   const companySocials = application
     ? [
         { kind: "linkedin" as const, value: application.company.linkedin },
@@ -224,6 +241,7 @@ export function FundraiserBusinessFinancialPage({
     (document) => document.status === "Approved",
   ).length;
   const stageReady =
+    documents.length > 0 &&
     reviewedCount === documents.length &&
     memoStatus === "Submitted" &&
     !stageApproved;

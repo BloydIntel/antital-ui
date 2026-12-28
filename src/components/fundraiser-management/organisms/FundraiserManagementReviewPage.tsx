@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, CheckCircle2, FileText, MoreHorizontal, X } from "lucide-react"
 
@@ -89,6 +89,19 @@ export function FundraiserManagementReviewPage({ applicationId }: { applicationI
   const [changeReviewerOpen, setChangeReviewerOpen] = useState(false)
   const [reviewer, setReviewer] = useState("Unassigned")
   const application = useMemo(() => detailQuery.data ? toFundraiserApplication(detailQuery.data) : null, [detailQuery.data])
+  useEffect(() => {
+    if (!application) return
+    const toManagementDocument = (document: FundraiserDocument): ManagementDocument => ({
+      id: document.id,
+      name: document.name,
+      status: document.reviewStatus === "Reviewed" ? "Approved" : document.reviewStatus === "Rejected" ? "Rejected" : document.reviewStatus === "Replacement Requested" ? "Changes Requested" : "Pending",
+      requestedBy: document.reviewerName,
+      previewUrl: document.previewUrl,
+    })
+    const persistedDocuments = application.documents.map(toManagementDocument)
+    setDocuments(persistedDocuments.filter((document) => !document.name.toLowerCase().includes("support")))
+    setSupportingDocuments(persistedDocuments.filter((document) => document.name.toLowerCase().includes("support")))
+  }, [application])
   const visibleDocuments = tab === "management" ? documents : supportingDocuments
   const allDocuments = useMemo(() => [...documents, ...supportingDocuments].map(toDocument), [documents, supportingDocuments])
   const companySocials = application ? [
@@ -97,7 +110,7 @@ export function FundraiserManagementReviewPage({ applicationId }: { applicationI
     { kind: "instagram" as const, value: application.company.instagram },
   ].filter((social) => Boolean(social.value)) : []
   const reviewedCount = documents.filter((document) => document.status === "Approved").length
-  const stageReady = reviewedCount === documents.length && memoStatus === "Submitted" && !stageApproved
+  const stageReady = documents.length > 0 && reviewedCount === documents.length && memoStatus === "Submitted" && !stageApproved
 
   const updateStatus = (id: string, status: ManagementDocument["status"], message: string, closeDialog = true) => {
     setDocuments((current) => current.map((document) => document.id === id ? { ...document, status } : document))

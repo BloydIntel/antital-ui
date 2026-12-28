@@ -506,21 +506,6 @@ export function FundraiserLegalCompliancePage({
     document: FundraiserDocument,
     internalNote: string,
   ) => {
-    if (false) {
-      setRejectedDocumentIds((current) => new Set(current).add(document.id));
-      setApprovedDocumentIds((current) => {
-        const next = new Set(current);
-        next.delete(document.id);
-        return next;
-      });
-      setReplacementDocumentIds((current) => {
-        const next = new Set(current);
-        next.delete(document.id);
-        return next;
-      });
-      setFeedback(`${document.name} rejected.`);
-      return;
-    }
     await mutations.rejectDocument.mutateAsync({
       documentKey: document.id,
       internalNotes: internalNote,
@@ -532,41 +517,6 @@ export function FundraiserLegalCompliancePage({
     internalNote: string,
     replacementRequested = false,
   ) => {
-    if (false) {
-      if (replacementRequested) {
-        setReplacementDocumentIds((current) =>
-          new Set(current).add(document.id),
-        );
-        setApprovedDocumentIds((current) => {
-          const next = new Set(current);
-          next.delete(document.id);
-          return next;
-        });
-        setRejectedDocumentIds((current) => {
-          const next = new Set(current);
-          next.delete(document.id);
-          return next;
-        });
-      } else {
-        setApprovedDocumentIds((current) => new Set(current).add(document.id));
-        setRejectedDocumentIds((current) => {
-          const next = new Set(current);
-          next.delete(document.id);
-          return next;
-        });
-        setReplacementDocumentIds((current) => {
-          const next = new Set(current);
-          next.delete(document.id);
-          return next;
-        });
-      }
-      setFeedback(
-        replacementRequested
-          ? `Replacement requested for ${document.name}.`
-          : `${document.name} approved.`,
-      );
-      return;
-    }
     const result = replacementRequested
       ? await mutations.requestReplacement.mutateAsync({
           documentKey: document.id,
@@ -754,8 +704,6 @@ export function FundraiserLegalCompliancePage({
         onReviewed={handleReviewed}
         onRejected={handleRejected}
         onAccessDocumentRevision={async (document, revision) => {
-          if (false)
-            return document.previewUrl;
           const access =
             await adminFundraiserApplicationsService.accessDocumentRevision(
               applicationId,
