@@ -199,6 +199,8 @@ export interface OnboardingResponse {
   currentStep: ApiOnboardingStep;
   status?: ApiOnboardingStatus;
   fundraiserScreeningStatus?: FundraiserScreeningStatus | string | null;
+  fundraiserApplicationId?: number | null;
+  canCreateCampaign?: boolean;
   submittedAt?: string | null;
   applicationReference?: string | null;
   personalInfo?: OnboardingPersonalInfoDto | null;

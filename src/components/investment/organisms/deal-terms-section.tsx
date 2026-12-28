@@ -10,9 +10,10 @@ interface DealTermsSectionProps {
   companyName: string
   offeringId: number
   slug: string
+  interactive?: boolean
 }
 
-export function DealTermsSection({ dealTerms, companyName, offeringId, slug }: DealTermsSectionProps) {
+export function DealTermsSection({ dealTerms, companyName, offeringId, slug, interactive = true }: DealTermsSectionProps) {
   const startCheckout = useStartInvestmentCheckout()
   const deadline = new Date(dealTerms.deadline).toLocaleDateString('en-US', {
     year: 'numeric',
@@ -75,13 +76,14 @@ export function DealTermsSection({ dealTerms, companyName, offeringId, slug }: D
           />
         </div>
 
-        <ActionButton
+      <ActionButton
           text="Start trading"
           variant="primary"
           width="100%"
           height="48px"
           onClick={() => startCheckout({ offeringId, slug })}
-        />
+          disabled={!interactive}
+      />
       </div>
     </div>
   )

@@ -328,6 +328,61 @@ html {
 
 @layer utilities {
 
+  /* Shared appearance for campaign values inherited from onboarding. */
+  .campaign-prefilled-field:disabled {
+    background-color: #F8F8F8 !important;
+    cursor: not-allowed !important;
+  }
+
+  .campaign-setup-read-only input,
+  .campaign-setup-read-only select,
+  .campaign-setup-read-only textarea {
+    background-color: #F8F8F8 !important;
+    color: #858585 !important;
+    cursor: not-allowed !important;
+  }
+
+  .campaign-setup-read-only button:not([aria-label^="Collapse"]):not([aria-label^="Expand"]) {
+    cursor: not-allowed !important;
+    opacity: 0.5;
+  }
+
+  /* Shared dark-green CTA treatment, including the raised hover effect. */
+  .campaign-primary-cta {
+    border: 1px solid #F4F6F5;
+    background-color: #042E27;
+    color: #FFFFFF;
+    box-shadow: none;
+    transition: all 300ms;
+  }
+
+  .campaign-primary-cta:hover {
+    background-color: #042E27;
+    box-shadow: 0 6px 0 #0C4037;
+  }
+
+  .campaign-primary-cta:active {
+    transform: translateY(1px);
+    box-shadow: 0 3px 0 #0C4037;
+  }
+
+  .campaign-primary-cta:focus-visible {
+    outline: 2px solid #365852;
+    outline-offset: 2px;
+  }
+
+  /* Shared light-green hover treatment for campaign secondary actions. */
+  .campaign-secondary-cta {
+    border: 1px solid #EAEAEA;
+    background-color: #FFFFFF;
+    color: #2C2C2C;
+    transition: background-color 150ms;
+  }
+
+  .campaign-secondary-cta:hover {
+    background-color: #B9C65B;
+  }
+
   /* This creates the "fade away" look at the bottom */
   .mask-gradient {
     -webkit-mask-image: linear-gradient(to bottom,

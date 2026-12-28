@@ -10,17 +10,20 @@ import { displayNameFromPathOrKey } from "@/lib/onboarding-file-upload";
 export function mapOnboardingStatusToScreeningStatus(
     onboarding?: OnboardingResponse | null
 ): FundraiserScreeningStatus {
-    const raw = String(onboarding?.status ?? "").trim().toLowerCase();
-    if (raw === "activated" || raw === "preapproved" || raw === "pre-approved") {
+    const raw = String(onboarding?.fundraiserScreeningStatus ?? onboarding?.status ?? "")
+        .trim()
+        .toLowerCase()
+        .replace(/[\s_-]/g, "");
+    if (raw === "activated" || raw === "preapproved") {
         return "PreApproved";
     }
-    if (raw === "informationrequested" || raw === "information-requested") {
+    if (raw === "informationrequested") {
         return "InformationRequested";
     }
     if (raw === "rejected") {
         return "Rejected";
     }
-    if (raw === "underreassessment" || raw === "under-reassessment") {
+    if (raw === "underreassessment") {
         return "UnderReassessment";
     }
     return "PendingScreening";
@@ -29,6 +32,7 @@ export function mapOnboardingStatusToScreeningStatus(
 export function isFundraiserPreApproved(
     onboarding?: OnboardingResponse | null
 ): boolean {
+    if (onboarding?.canCreateCampaign === true) return true;
     return mapOnboardingStatusToScreeningStatus(onboarding) === "PreApproved";
 }
 

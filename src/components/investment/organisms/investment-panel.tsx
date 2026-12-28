@@ -21,9 +21,10 @@ interface InvestmentPanelProps {
   offeringId: number
   slug: string
   funding: OfferingFunding
+  interactive?: boolean
 }
 
-export function InvestmentPanel({ offeringId, slug, funding }: InvestmentPanelProps) {
+export function InvestmentPanel({ offeringId, slug, funding, interactive = true }: InvestmentPanelProps) {
   const router = useRouter()
   const startCheckout = useStartInvestmentCheckout()
   const { data: status, isLoading: isStatusLoading } = useWatchlistStatus(offeringId)
@@ -118,9 +119,10 @@ export function InvestmentPanel({ offeringId, slug, funding }: InvestmentPanelPr
 
             <div className="relative flex-1 lg:max-w-[176px] h-11">
               <div className="absolute left-3 top-1/2 -translate-y-1/2 text-[#858585] font-dm-sans">₦</div>
-              <Input
+                <Input
                 type="number"
                 placeholder="0"
+                  disabled={!interactive}
                 className="w-full h-11 border border-[#B9CCFF] rounded pl-8 pr-3 text-[#2A2A2A] bg-white dark:bg-white font-dm-sans text-xl"
               />
             </div>
@@ -133,6 +135,7 @@ export function InvestmentPanel({ offeringId, slug, funding }: InvestmentPanelPr
               width="100%"
               height="48px"
               onClick={handleStartTrading}
+              disabled={!interactive}
             />
             <ActionButton
               text={watchlistLabel}
@@ -142,7 +145,9 @@ export function InvestmentPanel({ offeringId, slug, funding }: InvestmentPanelPr
               width="100%"
               height="48px"
               onClick={isWatchlisted || isStatusLoading ? undefined : handleAddToWatchlist}
+              disabled={!interactive || isWatchlisted || isStatusLoading}
             />
+            {!interactive && <p className="w-full rounded-lg bg-[#F7FBE8] px-4 py-3 text-center text-sm text-[#505050]">Investor actions are disabled in private preview.</p>}
           </div>
         </div>
       </div>

@@ -73,57 +73,14 @@ interface PersistedCommitteeState {
 
 const COMMITTEE_QUORUM = 3;
 
-const INITIAL_COMMITTEE_MEMBERS: CommitteeMember[] = [
-  {
-    id: "member-aisha",
-    name: "Aisha Bello",
-    role: "Committee Chair",
-    status: "Pending",
-  },
-  {
-    id: "member-femi",
-    name: "Femi Adebayo",
-    role: "Independent Member",
-    status: "Pending",
-  },
-  {
-    id: "member-halima",
-    name: "Halima Bello",
-    role: "Risk & Compliance Member",
-    status: "Pending",
-  },
-  {
-    id: "member-kunle",
-    name: "Kunle Ajayi",
-    role: "Investment Lead",
-    status: "Pending",
-  },
-  {
-    id: "member-grace",
-    name: "Grace Etim",
-    role: "Legal Counsel",
-    status: "Pending",
-  },
-];
+const INITIAL_COMMITTEE_MEMBERS: CommitteeMember[] = [];
 
 const COMMITTEE_REVIEWERS = INITIAL_COMMITTEE_MEMBERS.map((m) => m.name);
 
-const INITIAL_DISCUSSIONS: DiscussionEntry[] = [
-  {
-    id: "disc-1",
-    author: "Kunle Ajayi",
-    role: "Investment Lead",
-    timestamp: "Nov 10, 2026, 04:43 PM",
-    body: "I believe we should proceed with this based on conditioning. We might still need to review things from the legal part.",
-  },
-];
+const INITIAL_DISCUSSIONS: DiscussionEntry[] = [];
 
 function getCommitteeStorageKey(applicationId: string): string {
   return `antital_committee_stage_state_${applicationId}`;
-}
-
-function getDueDiligenceTransitionStorageKey(applicationId: string): string {
-  return `mock-due-diligence-transition:${applicationId}`;
 }
 
 function CommitteePageSkeleton() {
@@ -386,10 +343,6 @@ export function FundraiserInvestmentCommitteePage({
     if (typeof window !== "undefined") {
       try {
         window.localStorage.removeItem(getCommitteeStorageKey(applicationId));
-        window.localStorage.setItem(
-          getDueDiligenceTransitionStorageKey(applicationId),
-          "InvestmentCommittee",
-        );
       } catch {
         // Ignore storage errors during local test reset
       }

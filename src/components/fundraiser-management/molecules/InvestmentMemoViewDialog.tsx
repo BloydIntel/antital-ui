@@ -13,28 +13,14 @@ interface InvestmentMemoViewDialogProps {
   onClose: () => void;
 }
 
-const mockMemo = {
-  title: "Techhub Solutions — legal review memo",
-  reviewSummary:
-    "Thorough legal and corporate compliance due diligence performed on Techhub Solutions. The evaluation covered corporate structure, cap table integrity, intellectual property (IP) assignments, pending or historical litigation, and material commercial agreements.",
-  keyFinding:
-    "Corporate governance documents are properly structured and in good standing. All core software code and proprietary technologies are legally assigned to the corporate entity via signed Proprietary Information and Inventions Agreements (PIIA) from all founders and early engineers.",
-  identifiedRisks:
-    "1. Standard employment contracts for two overseas contractors require formal updating to align with local data privacy and IP protection standards.\n2. Minor gap in trademark filings for secondary product sub-brands in international jurisdictions.",
-  supportingEvidence:
-    "1. Certificate of Incorporation, Memorandum, and Articles of Association.\n2. Fully executed capitalization table and historical stock option ledger.\n3. IP assignment logs and standard customer/vendor template agreements.",
-  recommendation: "Proceed",
-  rationale:
-    "The core legal framework is clean, with no material litigation or existential liabilities identified. The minor contractor and trademark items are administrative and can be resolved as a condition precedent prior to SEC filing and final capital deployment.",
-};
-
 export function InvestmentMemoViewDialog({
   open,
   memoTitle,
   onClose,
 }: InvestmentMemoViewDialogProps) {
   if (!open) return null;
-  const title = memoTitle ?? mockMemo.title;
+  const title = memoTitle ?? "Investment memo";
+  const unavailable = "No persisted memo data is available.";
 
   return (
     <div
@@ -77,30 +63,24 @@ export function InvestmentMemoViewDialog({
         <div className="min-h-0 overflow-y-auto px-6 py-6">
           <div className="space-y-5 text-sm">
             <MemoSection label="Memo Title" value={title} />
-            <MemoSection label="Review Summary" value={mockMemo.reviewSummary} />
-            <MemoSection label="Key Finding" value={mockMemo.keyFinding} />
-            <MemoSection label="Identified Risks" value={mockMemo.identifiedRisks} />
+            <MemoSection label="Review Summary" value={unavailable} />
+            <MemoSection label="Key Finding" value={unavailable} />
+            <MemoSection label="Identified Risks" value={unavailable} />
             <MemoSection
               label="Supporting Evidence"
-              value={mockMemo.supportingEvidence}
+              value={unavailable}
             />
             <div className="border-t border-[#EEEEEE] pt-4">
               <MemoSection
                 label="Reviewer Recommendation"
-                value={mockMemo.recommendation}
+                value={unavailable}
               />
               <div className="mt-5">
                 <MemoSection
                   label="Decision Rationale"
-                  value={mockMemo.rationale}
+                  value={unavailable}
                 />
               </div>
-            </div>
-            <div className="flex items-center gap-2 text-xs text-[#858585]">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E8ECEC] text-[10px] font-medium text-[#5D5D5D]">
-                TA
-              </span>
-              <span>Added by Temi Adisa · Just Now</span>
             </div>
           </div>
         </div>

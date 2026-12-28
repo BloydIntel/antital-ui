@@ -53,145 +53,6 @@ export function dueDiligenceStageRoute(
   return `/fundraiser-management/due-diligence/${applicationId}/${DUE_DILIGENCE_STAGE_PATHS[stageKey]}`;
 }
 
-const mockDueDiligenceTransitionKey = (applicationId: string) =>
-  `mock-due-diligence-transition:${applicationId}`;
-
-export function markMockLegalStageApproved(applicationId: string) {
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(
-      mockDueDiligenceTransitionKey(applicationId),
-      "BusinessFinancial",
-    );
-  }
-}
-
-export function markMockBusinessStageApproved(applicationId: string) {
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(
-      mockDueDiligenceTransitionKey(applicationId),
-      "Management",
-    );
-  }
-}
-
-export function hasMockBusinessStageAccess(applicationId: string) {
-  return (
-    typeof window !== "undefined" &&
-    ["BusinessFinancial", "BusinessFinancialInReview"].includes(
-      window.localStorage.getItem(
-        mockDueDiligenceTransitionKey(applicationId),
-      ) ?? "",
-    )
-  );
-}
-
-export function markMockBusinessStageInReview(applicationId: string) {
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(
-      mockDueDiligenceTransitionKey(applicationId),
-      "BusinessFinancialInReview",
-    );
-  }
-}
-
-export function hasMockBusinessStageInReview(applicationId: string) {
-  return (
-    typeof window !== "undefined" &&
-    window.localStorage.getItem(
-      mockDueDiligenceTransitionKey(applicationId),
-    ) === "BusinessFinancialInReview"
-  );
-}
-
-export function hasMockManagementStageAccess(applicationId: string) {
-  return (
-    typeof window !== "undefined" &&
-    [
-      "Management",
-      "ManagementInReview",
-      "InvestmentCommittee",
-      "RegulatoryClearance",
-      "InvestmentCommitteeRejected",
-    ].includes(
-      window.localStorage.getItem(
-        mockDueDiligenceTransitionKey(applicationId),
-      ) ?? "",
-    )
-  );
-}
-
-export function markMockManagementStageInReview(applicationId: string) {
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(
-      mockDueDiligenceTransitionKey(applicationId),
-      "ManagementInReview",
-    );
-  }
-}
-
-export function hasMockManagementStageInReview(applicationId: string) {
-  return (
-    typeof window !== "undefined" &&
-    window.localStorage.getItem(
-      mockDueDiligenceTransitionKey(applicationId),
-    ) === "ManagementInReview"
-  );
-}
-
-export function markMockManagementStageApproved(applicationId: string) {
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(
-      mockDueDiligenceTransitionKey(applicationId),
-      "InvestmentCommittee",
-    );
-  }
-}
-
-export function hasMockManagementStageApproved(applicationId: string) {
-  return (
-    typeof window !== "undefined" &&
-    window.localStorage.getItem(
-      mockDueDiligenceTransitionKey(applicationId),
-    ) === "InvestmentCommittee"
-  );
-}
-
-export function markMockCommitteeStageApproved(applicationId: string) {
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(
-      mockDueDiligenceTransitionKey(applicationId),
-      "RegulatoryClearance",
-    );
-  }
-}
-
-export function hasMockCommitteeStageApproved(applicationId: string) {
-  return (
-    typeof window !== "undefined" &&
-    window.localStorage.getItem(
-      mockDueDiligenceTransitionKey(applicationId),
-    ) === "RegulatoryClearance"
-  );
-}
-
-export function markMockCommitteeStageRejected(applicationId: string) {
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(
-      mockDueDiligenceTransitionKey(applicationId),
-      "InvestmentCommitteeRejected",
-    );
-  }
-}
-
-export function hasMockCommitteeStageRejected(applicationId: string) {
-  return (
-    typeof window !== "undefined" &&
-    window.localStorage.getItem(
-      mockDueDiligenceTransitionKey(applicationId),
-    ) === "InvestmentCommitteeRejected"
-  );
-}
-
 export interface AdminApplicationListItem {
   id: number;
   applicationReference: string;
@@ -598,12 +459,6 @@ export const adminFundraiserApplicationsService = {
       attachment?: File | null;
     },
   ) {
-    if (payload.outcome === "approve") {
-      markMockCommitteeStageApproved(applicationId);
-    } else {
-      markMockCommitteeStageRejected(applicationId);
-    }
-
     try {
       await this.addNote(
         applicationId,
@@ -626,7 +481,7 @@ export const adminFundraiserApplicationsService = {
         payload.applicantReason,
       );
     } catch {
-      // Backend committee outcome endpoint is not wired yet; rely on local mock transition state
+      // Keep the current persisted pipeline when the optional committee mutation fails.
     }
 
     return this.getDueDiligence(applicationId);

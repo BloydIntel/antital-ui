@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react'
-import { VideoSection } from '@/components/investment/organisms/video-section'
 import { InvestmentPanel } from '@/components/investment/organisms/investment-panel'
 import { DealTermsSection } from '@/components/investment/organisms/deal-terms-section'
 import { DaysLeftBadge } from '@/components/investment/molecules/days-left-badge'
@@ -9,7 +8,6 @@ import { ProblemSection } from '@/components/investment/molecules/problem-sectio
 import { NavigationTabs } from '@/components/investment/molecules/navigation-tabs'
 import { HighlightsSection } from '@/components/investment/organisms/highlights-section'
 import { ProprietaryEdgeSection } from '@/components/investment/organisms/proprietary-edge-section'
-import { ImagePlaceholder } from '@/components/investment/molecules/image-placeholder'
 import { MarketTractionSection } from '@/components/investment/organisms/market-traction-section'
 import { TLDRSection } from '@/components/investment/organisms/tldr-section'
 import { ActionButton } from '@/components/investment/molecules/action-button'
@@ -19,14 +17,12 @@ import { RisksMitigationSection } from '@/components/investment/organisms/risks-
 import { DocumentsSection } from '@/components/investment/organisms/documents-section'
 import { UpdatesSection } from '@/components/investment/organisms/updates-section'
 import { AskQuestionSection } from '@/components/investment/organisms/ask-question-section'
-import { MediaThumbnails } from '@/components/investment/molecules/media-thumbnails'
 import { TestimonialsSection } from '@/components/investment/organisms/testimonials-section'
+import { InvestorPageGallery, InvestorPageHeroMedia } from '@/components/investor-page/investor-page-media'
 import type { InvestmentDetailBundle } from '@/types/investment'
 import {
   findContentBlockByKey,
   findContentBlockByType,
-  getMediaThumbnails,
-  getVideoUrl,
   mapBlockItems,
   splitHighlights,
 } from '@/lib/investment-mappers'
@@ -86,18 +82,6 @@ export function InvestmentDetailPageContent({ detail }: InvestmentDetailPageCont
   const useOfProceedsIntroBlock = useMemo(
     () => findContentBlockByKey(contentBlocks, 'use-of-proceeds-intro'),
     [contentBlocks]
-  )
-
-  const thumbnails = useMemo(() => getMediaThumbnails(media), [media])
-  const videoUrl = useMemo(() => getVideoUrl(media), [media])
-
-  const galleryImages = useMemo(
-    () =>
-      media
-        .filter((m) => m.assetType.toLowerCase() === 'image')
-        .sort((a, b) => a.sortOrder - b.sortOrder)
-        .map((m) => m.url),
-    [media]
   )
 
   const [activeTab, setActiveTab] = useState('overview')
@@ -215,19 +199,7 @@ export function InvestmentDetailPageContent({ detail }: InvestmentDetailPageCont
         <section className="w-full mt-16">
           <div className="flex flex-col lg:flex-row gap-8 w-full items-start">
             <div className="flex flex-col w-full lg:w-auto lg:flex-1" style={{ maxWidth: '816px' }}>
-              <VideoSection videoUrl={videoUrl} coverImageUrl={offering.coverImageUrl} />
-
-              {(thumbnails.length > 0 || offering.coverImageUrl) && (
-                <div className="w-full mt-4">
-                  <MediaThumbnails
-                    thumbnails={
-                      thumbnails.length > 0
-                        ? thumbnails
-                        : [offering.coverImageUrl]
-                    }
-                  />
-                </div>
-              )}
+              <InvestorPageHeroMedia media={media} coverImageUrl={offering.coverImageUrl} />
 
               <div className="flex flex-col gap-12 w-full mt-16">
                 <h1
@@ -257,13 +229,7 @@ export function InvestmentDetailPageContent({ detail }: InvestmentDetailPageCont
                       />
                     )}
 
-                    {galleryImages.length > 0 && (
-                      <div className="flex flex-col gap-4 w-full" style={{ maxWidth: '816px' }}>
-                        {galleryImages.map((url) => (
-                          <ImagePlaceholder key={url} width="816px" height="352px" imageUrl={url} />
-                        ))}
-                      </div>
-                    )}
+                    <InvestorPageGallery media={media} />
 
                     {marketTractionBlock && (
                       <MarketTractionSection

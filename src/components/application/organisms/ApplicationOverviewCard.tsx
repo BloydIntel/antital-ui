@@ -293,7 +293,7 @@ export function ApplicationOverviewCard({
                         </div>
 
                         <OnboardingButton
-                            label="Create Fundraise"
+                            label="Setup Campaign"
                             onClick={() => onCreateFundraise?.()}
                             icon={<ArrowRight className="w-4 h-4" />}
                             className="w-full h-11 flex-row-reverse"
